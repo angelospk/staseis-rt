@@ -41,7 +41,7 @@ browser code can read the server's `Date`. Times are Unix seconds.
 ```bash
 # Health and GTFS version
 curl -s https://transit.haroldpoi.dev/v1/status
-# {"ok":true,"gtfs_version":"2026-07-08","gtfs_expires":"2026-10-06","updated_at":1791229867,"lines_active":236,"budget_rps":4}
+# {"ok":true,"gtfs_version":"2026-07-08","gtfs_expires":"2026-10-06","updated_at":1791229867,"lines_active":236,"budget_rps":4,"rev":"<40-hex sha>","contract_rev":24}
 
 # Vehicles of line 040
 curl -s https://transit.haroldpoi.dev/v1/lines/040
@@ -169,7 +169,7 @@ Full field rules: [`CONTRACT.md`](CONTRACT.md#unified-api-v2-rev-8); terms:
 |---|---|---|
 | `GET /v2/lines` | every Line of every mode | 1 h |
 | `GET /v2/lines/{id}` | one Line, its Patterns (stop order + shape) and Stops | 1 h |
-| `GET /v2/lines/{id}/vehicles` | the Line's vehicles now | until `next_update_at` |
+| `GET /v2/lines/{id}/vehicles` | the Line's vehicles now, and how its stretches between stops run now (`segments`, rev 23) | until `next_update_at` |
 | `GET /v2/stops` | every Stop, compact rows `[id, name, lat, lon, modes, lines]` | 1 h |
 | `GET /v2/stops/{id}` | one Stop, its Lines and the next Arrivals (2 h, 4 per Line + headsign, 30 in all); OASA stops add OASA's own predictions for buses the backend does not have | 15 s |
 | `GET /v2/vehicles`, `/v2/vehicles/tiles/{z}/{x}/{y}` | buses and trolleys (as `/v1/vehicles` and its tiles) | until `next_update_at` |
@@ -209,6 +209,33 @@ curl -s "https://transit.haroldpoi.dev/v2/stops/$(jq -rn '"stasy:συνταγμ�
 # Every metro and tram train now, then every suburban train
 curl -s --compressed https://transit.haroldpoi.dev/v2/vehicles/rail | jq -r '.vehicles[] | [.line, .headsign, .position.kind] | @tsv'
 curl -s --compressed https://transit.haroldpoi.dev/v2/vehicles/suburban | jq -r '.vehicles[] | [.line, .label, .position.kind] | @tsv'
+```
+
+### Live quality: now against the usual (rev 23)
+
+Every bus and trolley Vehicle has `quality`, and `/v2/lines/{id}/vehicles` has `segments`: one
+scale everywhere, `normal` / `worse` / `much_worse` / `unknown` (green, yellow, red, grey), always
+against the usual service at the same hour and day type. No extra OASA request: the backend learns
+both from its own fixes. Athens and Thessaloniki; not citybus.gr (#168).
+
+- A bus on a frequent direction (usual headway at its stop ≤ 10 min) is rated by its gap to the
+  bus ahead at the last stop it passed (`basis: headway`, `gap_s`, `usual_headway_s`, `bunched`);
+  on a sparse one by `delay_s` (`basis: schedule`, `early`).
+- A segment (the road between two stops of a Pattern) is rated by the median speed of the buses
+  of any line that crossed it in the last 15 min over its usual speed (`ratio`, `speed`,
+  `usual_speed` in m/s, `n` buses). Fewer than 2 buses: `unknown`. A segment not listed is
+  `unknown`.
+
+Thresholds and wording: [`CONTRACT.md`](CONTRACT.md#live-quality-rev-23) and
+[`QUALITY.md`](QUALITY.md).
+
+```bash
+# Line 040: each bus's level and the slow stretches
+L=$(jq -rn '"oasa:040"|@uri')
+curl -s --compressed "https://transit.haroldpoi.dev/v2/lines/$L/vehicles" \
+  | jq -r '.vehicles[] | [.label, .quality.level, .quality.basis, .quality.gap_s, .delay_s] | @tsv'
+curl -s --compressed "https://transit.haroldpoi.dev/v2/lines/$L/vehicles" \
+  | jq -r '.segments[] | select(.level != "normal") | [.from, .to, .level, (.speed*3.6|floor), ((.usual_speed // 0)*3.6|floor)] | @tsv'
 ```
 
 ### Service disruptions (`/v2/alerts`)
@@ -447,6 +474,9 @@ the earlier files, but `index.json` and `latest.json` skip them):
 | `by_line[]` | every line with a fix: `line`, `fixes`, `vehicles`, `dist_m`, `time_s` |
 | `trips` | scheduled trips of the day and how many ran (below); missing when the server had no static GTFS of the day's history |
 | `start_delay` | how late the runs of OASA's daily schedule left (below); missing when no run of the day was measured (every day before the field shipped) |
+| `headways` | regularity (headway adherence) of the high-frequency lines of OASA's daily schedule (below); missing when no direction qualifies (every day before the field shipped; Thessaloniki days before 2026-11-13) |
+| `frequency` | citybus.gr cities only: scheduled frequency band of each line and direction (below); missing when no direction has 4 daytime departures |
+| `origin_otp` | citybus.gr cities only: on-time performance at the route origin (below); missing when no run of the day was seen |
 
 Speed in km/h = `dist_m / time_s * 3.6`; `time_s` 0 means no speed. Sums, not averages, so
 several days add up exactly. A speed sample is two consecutive fixes of one vehicle on the
@@ -467,7 +497,7 @@ hour repeated when clocks go back, both hours are summed into one entry.
 | `schedule_source` | where the planned trips come from: `oasa_daily` (OASA's daily schedule of the day), `gtfs`, or `mixed` (some lines each). Missing on days written before 2026-11 (they are `gtfs`) |
 | `min_coverage` | share of a trip's route a vehicle must cover for the trip to count as run (0.5) |
 | `planned`, `run`, `partial`, `missed`, `unmeasured` | trips the day planned, and how they split: covered at least `min_coverage`; seen but covered less; never seen; no usable shape, so not measured (`run + partial + missed + unmeasured = planned`) |
-| `short_turn`, `vanished` | bus runs cut short (contract rev 23; missing on days written before it): left mid-route for the other direction or the start; stopped reporting mid-route. Counted next to the planned trips, not part of their sum |
+| `short_turn`, `vanished` | bus runs cut short (contract rev 25; missing on days written before it): left mid-route for the other direction or the start; stopped reporting mid-route. Counted next to the planned trips, not part of their sum |
 | `by_line[]` | every line with a planned trip: `line`, `schedule_source` (`oasa_daily` or `gtfs`), the same five counts, `short_turn`, `vanished`, `missed_trips` (by start time; `null` when none): GTFS `trip_id`s on a `gtfs` line, and `go HH:MM` / `come HH:MM` (local departure time of OASA's Go or Come run) on an `oasa_daily` line |
 
 A day plans every trip whose scheduled start falls in it (a trip at 24:10 of Monday's service
@@ -541,6 +571,120 @@ scheduled departure. Only while the static GTFS is expired (the server pairs bus
 runs only then). Runs whose departure was not seen (the bus appeared on its way), lines whose daily
 schedule did not load, and short-headway runs that two buses could have taken are not measured,
 so `runs` is a sample, not every run.
+
+### Headway regularity (`headways`)
+
+```json
+"headways": {"from_h": 7, "to_h": 21, "at": 0.5, "max_headway_s": 600, "by_line": [
+  {"line": "040", "dir": 0, "n": 96, "mean_headway_s": 512, "median_headway_s": 480, "cv_h": 0.412, "wait_min": 4.99, "ewt_min": 0.72, "off_headway_share": 0.208, "los": "D"}
+]}
+```
+
+The measures follow TCQSM 4th edition (TCRP Research Report 262, 2026, chapter 5), with one
+difference: the reference is the mean **observed** headway, because the scheduled headway at
+mid-route is not known. So `cv_h` measures how even the buses ran, not whether they kept the
+promised frequency.
+
+| Field | Meaning |
+|---|---|
+| `from_h`, `to_h` | local hours of the window: passes from 07:00 to before 21:00 count |
+| `at` | the reference point: share of the route (0.5 = mid-route) a bus passes |
+| `max_headway_s` | limit on `mean_headway_s` of the listed directions: 600 (Athens) or 900 (Thessaloniki, where no direction runs at 10 min or less). Above 600 the TCQSM bands are only indicative: some riders follow the timetable instead of arriving at random |
+| `by_line[]` | one entry per direction of a line, by line then `dir`. Athens: `dir` 0 Go, 1 Come of OASA's daily schedule. Thessaloniki: `dir` is the GTFS `direction_id` |
+| `n` | headways measured (at least 8) |
+| `mean_headway_s` | mean observed headway (at most `max_headway_s`; 600 s is the 10 min of TCQSM Exhibit 5-9) |
+| `median_headway_s` | median observed headway |
+| `cv_h` | headway adherence: population stddev of the headways / `mean_headway_s` |
+| `wait_min` | average wait in minutes of a passenger who arrives at random: 0.5 · mean · (1 + cv_h²) (TCQSM Eq. 5-1) |
+| `ewt_min` | excess wait in minutes: `wait_min` minus half the mean headway (0 for perfectly even buses) |
+| `off_headway_share` | share of headways off the mean by more than half of it, either bunched (too short) or a gap (too long); measured, not derived from `cv_h` |
+| `los` | band of `cv_h`, TCQSM Exhibit 5-9: A ≤ 0.21 (like clockwork), B ≤ 0.30 (slightly off headway), C ≤ 0.39 (often off headway), D ≤ 0.52 (irregular, some bunching), E ≤ 0.74 (frequent bunching), F above (most bunched). The 4th edition gives the bands without letters; the letters are ours |
+
+Days written before 2026-11-13 used the median as the reference and 12 min as the limit: they
+have `ref_headway_median_s` and no `median_headway_s`, `wait_min` or `off_headway_share`.
+
+A pass is the time a bus run of a daily direction (same bus runs as `trips`) crosses `at` of the
+route, interpolated between two fixes at most 5 min apart; a run first seen past the point has
+no pass. Headways are the gaps between consecutive passes of the direction in the window. In
+Athens, only lines planned from OASA's daily schedule (`oasa_daily`). Thessaloniki has no daily
+schedule: there a pass is the time a GTFS trip's matched bus crosses `at` of the trip's own stop
+span (one pass per trip, the earliest when two buses were matched to it; two fixes on different
+trips of the same direction and stop span also place one, since the matcher can move a bus on the way), and a direction is the
+line's trips with one GTFS `direction_id`, across route variants. A bus without working telematics has no pass,
+so two headways merge into one: `mean_headway_s`, `cv_h`, `wait_min`, `ewt_min` and
+`off_headway_share` are biased, usually up, but a missing bus can also hide a bunch and lower them.
+
+### Frequency bands (`frequency`, citybus.gr cities)
+
+```json
+"frequency": {"from_h": 7, "to_h": 21, "min_trips": 4, "by_line": [
+  {"line": "pat:601", "dir": 0, "trips": 28, "headway_min": 30.4, "band": "16-30"}
+]}
+```
+
+From the city's timetable only (TCQSM 4th edition, Exhibit 5-6), so it is there also in the
+cities with no live buses. Athens and Thessaloniki do not have it.
+
+| Field | Meaning |
+|---|---|
+| `from_h`, `to_h` | local hours of the window: departures from 07:00 to before 21:00 count |
+| `min_trips` | a direction with fewer departures in the window is left out (school runs, duplicate entries) |
+| `by_line[]` | one entry per direction of a line, by line then `dir` (0 or 1, the citybus.gr direction 1 or 2). All route variants of a direction count together; two at the same minute are one departure |
+| `trips` | departures in the window |
+| `headway_min` | mean scheduled headway: (last − first departure) / (`trips` − 1), minutes, one decimal |
+| `band` | TCQSM band of `headway_min` rounded to whole minutes: `<=5`, `6-10`, `11-15`, `16-30`, `31-59`, `60`, `>60` |
+
+A daily mean hides a peak: a line every 15 min at the peak and every 60 min at midday reads as
+`31-59`. A city whose timetable has no trip that weekday (Agrinio; Veroia from Wednesday to
+Friday, rt#157) has no `frequency`. JSON encoders write `<` and `>` as `\u003c` and `\u003e`;
+a JSON parser reads them back.
+
+### On-time performance at the origin (`origin_otp`, citybus.gr cities)
+
+```json
+"origin_otp": {"at_m": 100, "max_gap_s": 60, "early_s": 60, "late_s": 300,
+  "runs": 902, "measured": 728, "on_time": 532, "early": 155, "late": 41, "share": 0.731, "band": "70-79",
+  "by_line": [
+    {"line": "pat:601", "runs": 40, "measured": 31, "on_time": 22, "early": 6, "late": 3, "share": 0.71}
+  ]}
+```
+
+TCQSM 4th edition, Exhibit 5-8: a departure from the route origin 0 to 5 min late is on time. Here
+it is 1 min early to 5 min late (since 2026-11-13, rt#178): timetables have whole minutes, and most
+early runs leave 0-60 s before the minute. A departure more than 1 min early is not on time (a
+passenger who comes on time misses the bus), and is counted apart in `early`. Day files written
+before that have no `early_s` and count any early departure as early.
+
+| Field | Meaning |
+|---|---|
+| `at_m` | the departure is the time the bus crosses this metre of the route's shape (it left the stand) |
+| `max_gap_s` | the two sightings around that crossing must be at most this far apart; the time is interpolated between them |
+| `early_s`, `late_s` | a departure from `early_s` s before to `late_s` s after the schedule is on time |
+| `runs` | runs of the day seen with a run code, measured or not |
+| `measured` | runs whose departure was placed (`on_time + early + late = measured`) |
+| `on_time`, `early`, `late` | measured runs that left from `early_s` s before to `late_s` s after the schedule, earlier, or later |
+| `share` | `on_time / measured`, three decimals; missing when nothing was measured |
+| `band` | TCQSM band of `share` in whole percent, rounded down: `95-100`, `90-94`, `80-89`, `70-79`, `<70`; missing with `share` |
+| `by_line[]` | every line with a run, by id: `line` and the same counts and `share` |
+
+A run is a vehicle code of the trip-slot form (`pat:20261112_4_0100000_17_20`: the 17:20 run of
+the service day 2026-11-12); its scheduled departure is the time in the code, so no timetable
+match is needed. A bus with a device id (a long number) has no run and does not count, even when
+the server matched it to a run. A run counts for the day of its scheduled departure. It is
+measured when the sighting before the crossing of `at_m` and the one after it are at most
+`max_gap_s` apart, and the sighting after the crossing is from 10 min before to 60 min after the schedule. When the
+bus crosses more than once (GPS jitter at the stand), the first crossing counts. A run first seen
+past `at_m`, or with a gap, is counted in `runs` only.
+
+Limits: a citybus.gr row carries the time the stop board was read, not the GPS time of the
+position, and a position can be up to 120 s old; the lag is not measured
+([#168](https://github.com/angelospk/staseis-rt/issues/168)). A lag makes a departure look later
+than it was, which moves runs from `early` to `on_time` or from `on_time` to `late`. That is why
+mid-route and terminal on-time performance (window −1 to +5 min) are not given. `at_m` is metre
+100 of the shape, not 100 m after the first stop: on the few routes whose first stop is further
+along the shape (in Kozani about half of them, 50–150 m), a bus that waits at the stand has
+already crossed it, so its run can look early. Some codes do not match the timetable (Kavala's
+runs leave 9–21 min before their code).
 
 ## GTFS-Realtime details
 

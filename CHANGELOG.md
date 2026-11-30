@@ -8,9 +8,27 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
 
 ## Unreleased
 
+### Cut runs in the daily stats (contract rev 25)
 - Daily stats: `trips` and each line count bus runs cut short, `short_turn` (left mid-route for the
-  other direction or the start) and `vanished` (no fix for 15 min or more mid-route); contract rev 23
+  other direction or the start) and `vanished` (no fix for 15 min or more mid-route); contract rev 25
   ([#100](https://github.com/angelospk/staseis-rt/issues/100)).
+
+### Build in /v1/status (contract rev 24)
+- `/v1/status` and the citybus `/{city}/v1/status` get `rev` (the git commit the server was built
+  from; `dev` for a local build without VCS info) and `contract_rev` (the contract revision, 24).
+  Additive. The nightly promotion gate uses them to confirm which commit each host runs (#188)
+  ([#190](https://github.com/angelospk/staseis-rt/issues/190)).
+
+### Live quality (contract rev 23)
+- `/v2` bus and trolley Vehicles get `quality`: their level now against the usual service
+  (`normal | worse | much_worse | unknown`). On a frequent direction (usual headway at the stop
+  ≤ 10 min) it is the gap to the bus ahead at the last stop passed against the usual headway
+  (`gap_s`, `usual_headway_s`, `bunched`); on a sparse one the delay against the timetable
+  (`early`). `/v2/lines/{id}/vehicles` gets `segments`: the median speed of the buses of any line
+  that crossed each stop-to-stop stretch in the last 15 min against its usual speed at this hour
+  (`ratio`, `speed`, `usual_speed`, `n`). Athens and Thessaloniki, from the fixes already polled
+  (no new OASA request); citybus.gr has neither (#168). `atrt quality-replay` rates an hour of the
+  fix history the same way ([#173](https://github.com/angelospk/staseis-rt/issues/173)).
 
 ### citybus.gr cities
 - `atrt serve --city citybus --cities all|<list>`: one process serves the 28 cities of citybus.gr,
@@ -29,6 +47,22 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
   fix-history CSV format ([#142](https://github.com/angelospk/staseis-rt/issues/142)).
 
 ### Statistics
+- citybus.gr cities: the daily stats gain two TCQSM 4th-edition blocks. `frequency` gives each
+  line and direction its mean scheduled headway from 07:00 to 21:00 and its Exhibit 5-6 band, from
+  the timetable only (also in the cities with no live buses). `origin_otp` gives the on-time
+  performance at the route origin (Exhibit 5-8, 0 to +5 min): the scheduled departure is the time
+  in the vehicle code, the actual one the crossing of shape metre 100 between two sightings at most
+  60 s apart; early departures are counted apart and are not on time. Per line and per city, with
+  the city's band. Athens and Thessaloniki days do not change
+  ([#167](https://github.com/angelospk/staseis-rt/issues/167)).
+- `headways` in the daily stats follows TCQSM 4th edition (TCRP Research Report 262): `cv_h` divides
+  by the mean observed headway (was the median), only directions at a mean headway of 10 min or less
+  are listed (was a median of 12 min), and each direction gains `wait_min` (TCQSM Eq. 5-1),
+  `off_headway_share` (headways off the mean by more than half) and `median_headway_s`, which
+  replaces `ref_headway_median_s` ([#162](https://github.com/angelospk/staseis-rt/issues/162)).
+- Thessaloniki daily stats gain the `headways` block. OASTH has no daily schedule, so the passes
+  come from the GTFS trips: each trip's mid-route pass from its matched fixes, by line and GTFS
+  `direction_id` ([#164](https://github.com/angelospk/staseis-rt/issues/164)).
 - The `trips` block of the daily stats plans from OASA's daily schedule when the static GTFS has
   expired: one planned trip per OASA run, paired with the buses that left near its time, instead
   of the trips of the summer timetable. A line without a daily schedule keeps the GTFS plan.
@@ -49,6 +83,10 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
   `start_delay_s` ([#72](https://github.com/angelospk/athens-transit-rt/issues/72)).
 
 ### Live API
+- Thessaloniki: after its GTFS expired, no bus was polled until the next feed (16 Nov 2026: 0
+  trips, `lines_active` 0, no vehicles). OSETH feeds have an empty `calendar.txt` and list every
+  running date in `calendar_dates.txt`; the expired-feed rule (same weekday inside the feed) now
+  reads those dates too, and the feed's start and end come from them.
 - An OASA Stop gets `code`, the code on the stop sign (GTFS `stop_code`, e.g. `040054` for
   `oasa:40054`), also in the `stop` of `/v1/stops/{stop_id}`, so a client can show the number a
   rider sees on the pole (contract rev 21).

@@ -21,6 +21,12 @@ cities; `/` and `/{city}/debug` show the rotation state.
 - `/v2` ids are namespaced per city: `her:1235` (stop), `her:01` (line),
   `her:0932` (pattern), `her:run:<trip>:<YYYY-MM-DD>` (run). The bridge used `oasa:`.
 - `/v1` keeps bare codes, as in Athens.
+- After a start, a city is `warming_up` until its model is loaded **and** its first stop board
+  (empty or not) has come in (#185): `/v1/vehicles/tiles/...` and `/v1/lines/{code}` answer
+  `503 {"error":"warming_up"}`, every `/v2` body with `sources` has the Source `warming_up` and is
+  cached 5 s (`/v2/alerts` has no `sources`; citybus has no alerts).
+  Before that board an empty vehicle list would read as «no bus running» and clear the map.
+  `/v1/cities` `ready` and `/v1/status` `ok` still mean «model loaded».
 - A stop answer (`/v1/stops/{code}`, `/v2/stops/{id}`) never waits for citybus.gr (#136). With a
   board of the stop in the cache (up to 120 s old) its rows are the live arrivals. With none, the
   live arrivals are estimates from the buses the city already tracks, marked `"estimate": true`
@@ -59,18 +65,51 @@ cities; `/` and `/{city}/debug` show the rotation state.
   city code (`cfu:2A`, `cfu:20261110_4_0100000_17_20`: codes repeat across cities), `fix_t` is the
   time the board was read, `trip_id` the run from the code (empty when none), `s_m` the metre on
   the route shape; `shape_id`, `delay_s`, `run_start`, `start_delay_s` are empty. Off by default.
+- History releases (#152): `atrt history-release` uploads each finished local day of the shared
+  history (all cities, the rows as written) as `citybus-history-YYYY-MM-DD.csv.gz` to the GitHub
+  Release `history-citybus-YYYY-MM` (created when missing, never marked latest). A day goes up only
+  when it is over by `Settle` (4 h), every hour it needs is gzipped and the history holds a file
+  older than its start (so not the first, partial day, nor a pruned one). A day whose asset exists
+  is skipped, so re-runs upload nothing twice. On the VPS: `deploy/atrt-history-release.{service,timer}`,
+  token in `GITHUB_TOKEN` (Contents: write on this repo only). `veh` holds the citybus.gr vehicle
+  code: a run slot, or for some buses the tracker's device id, both already public in `/v1/vehicles`.
+  Install on oracle-vm (once, by a person, #175). The deploy script `atrt-citybus-deploy` does not
+  install it. From the repo root:
+  ```bash
+  scp deploy/atrt-history-release.service deploy/atrt-history-release.timer oracle-vm:/tmp/
+  ssh -t oracle-vm 'set -e
+    sudo install -d -m 700 /etc/atrt
+    read -rsp "token: " T; echo
+    printf "GITHUB_TOKEN=%s\n" "$T" | sudo install -m 600 /dev/stdin /etc/atrt/history-release.env
+    sudo install -m 644 /tmp/atrt-history-release.service /tmp/atrt-history-release.timer /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now atrt-history-release.timer   # first, so retries run even if the next line fails
+    sudo systemctl start atrt-history-release.service || true # first run: every finished day now
+    sudo journalctl -u atrt-history-release --no-pager -n 20'
+  ```
+  The token is fine-grained: Contents read and write on `angelospk/staseis-rt` only. Check:
+  `gh release list -R angelospk/staseis-rt | grep history-citybus`.
 - Daily statistics (#151), with `--history` only: every hour each city sums its finished days from
   its own rows (`line` starts with its code) into `<state>/<slug>/stats`, in the format of
   [API.md](API.md#daily-statistics), served at `/{code}/v1/stats` and `/{code}/v1/stats/days/{date}`.
   Speed counts only pairs that moved: `fix_t` is the board's time, so a stale GPS place looks like
   a standing bus. `trips` count against the citybus.gr timetable (`schedule_source:
   citybus_timetable`); a device-id bus is matched to a run about 3 times in 4, so `missed` is an
-  upper bound. No `start_delay`. A day with no row of the city gets a `.none` marker instead, so it
+  upper bound. No `start_delay` and no `headways`; instead `frequency` (scheduled headway bands)
+  and `origin_otp` (on-time performance at the origin), see
+  [API.md](API.md#frequency-bands-frequency-citybusgr-cities) (#167). A day with no row of the city and no `frequency` gets a `.none` marker instead, so it
   is not read again. The `stats` workflow copies the days to `v1/<slug>/` on the `stats` branch,
   listed in `v1/cities.json`.
+- No live quality (contract rev 23): `/v2` Vehicles have no `quality` and
+  `/{code}/v2/lines/{id}/vehicles` no `segments`. The live levels need the time a bus passed a
+  stop to within seconds, and a row's time here is when the board was read, with a GPS lag of up
+  to 120 s that is not measured yet (#168). Turn it on only after #168 measures the lag.
 - `gtfs_version` (`/v1/status`, `static/v1/lines.json`) is the Athens day of the first build with
-  the city's current data (a sha256 of it, saved in `static.json`). A daily reload of the same data
-  keeps it, so the bot's alerts and the web's stop index (`trips-<city>.json`) stay valid.
+  the city's current lines, stops, stop orders and shapes (a sha256 of them, `stopsHash` in
+  `static.json`). The trips are left out: citybus.gr renumbers them and moves stop times by a minute
+  almost every day (#179). A reload with the same stops keeps the version, so the bot's alerts and the
+  web's stop index (`trips-<city>.json`) stay valid. The stats plan and the history rows use the full
+  version, trips included (`hash`/`version` in `static.json`), since their trip ids are the day's.
 - A city's 3-letter code (`her`) is IATA where the city has its own airport, else three letters of
   the name. The slug (`heraklion`) stays for the web's `/{city}` paths and the state dir, so a code
   does not reset the state on disk.

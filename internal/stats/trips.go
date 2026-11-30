@@ -1,6 +1,7 @@
 package stats
 
 import (
+	"math"
 	"sort"
 	"strconv"
 	"time"
@@ -54,11 +55,11 @@ const (
 type PlanTrip struct {
 	ID    string  `json:"id"`
 	Line  string  `json:"line"`
+	Dir   int     `json:"dir"`   // GTFS direction_id
 	Start int64   `json:"start"` // unix s
 	End   int64   `json:"end"`
 	FromM float64 `json:"from_m"`
 	ToM   float64 `json:"to_m"`
-	Dir   int     `json:"dir,omitempty"` // GTFS direction_id (0 or 1)
 }
 
 // Plan is the schedule of one local day, from the GTFS feed version GTFS: the GTFS trips, and
@@ -69,6 +70,15 @@ type Plan struct {
 	Source  string     `json:"source,omitempty"` // where the GTFS trips come from; "" = SourceGTFS
 	Trips   []PlanTrip `json:"trips"`
 	Daily   []DailyDir `json:"daily,omitempty"`
+	// GTFSHeadways: the headways also measure the GTFS trips, by line and direction_id (a city
+	// without OASA's daily schedule: Thessaloniki, #164).
+	GTFSHeadways bool `json:"gtfs_headways,omitempty"`
+	// Frequency: the day gets the frequency band of each line and direction of Trips (a
+	// citybus.gr city, #167).
+	Frequency bool `json:"frequency,omitempty"`
+	// RunDeparture reads a vehicle code as a run: its scheduled departure (unix s). When set, the
+	// day gets the on-time performance at the origin (a citybus.gr city, #167).
+	RunDeparture func(veh string) (int64, bool) `json:"-"`
 }
 
 // Span is the metres along a trip's shape of its first and last stop; equal when the trip has
@@ -181,8 +191,8 @@ func NewPlan(f *gtfs.Feed, version, date string, loc *time.Location) (*Plan, err
 			if s.Before(start) || !s.Before(end) {
 				continue
 			}
-			pt := PlanTrip{ID: t.ID, Line: f.Line(t), Start: s.Unix(),
-				End: sd.Add(time.Duration(f.End(t)) * time.Second).Unix(), Dir: int(t.Dir)}
+			pt := PlanTrip{ID: t.ID, Line: f.Line(t), Dir: int(t.Dir), Start: s.Unix(),
+				End: sd.Add(time.Duration(f.End(t)) * time.Second).Unix()}
 			sp := SpanOf(m, t)
 			pt.FromM, pt.ToM = sp.FromM, sp.ToM
 			p.Trips = append(p.Trips, pt)
@@ -207,7 +217,10 @@ type tripCounter struct {
 	dailyOf       map[string]int        // GTFS trip id -> index in plan.Daily (the first direction with it)
 	cur           map[busKey]*busRun    // the latest bus run of each vehicle on a daily direction
 	buses         []*busRun             // all bus runs on the daily directions
+	tripAt        map[dirVeh]tripAt     // GTFSHeadways: the last measured fix of a vehicle on a direction
+	tripPass      []int64               // GTFSHeadways: the earliest pass of each plan trip (0: none)
 	stamped, ours int                   // rows of the day with a feed version, and those of the plan's
+	fixMin        map[int64]int         // fixes of every line by minute (unix time / 60): outages in the headways
 	from, to      int64                 // the day (unix s): runs that start in it are counted
 	runs          map[string]*cutRun    // the latest run of each vehicle (CutLow)
 	cuts          map[string]*TripCount // ShortTurn and Vanished per line
@@ -220,6 +233,21 @@ type cutRun struct {
 	after       int64   // the vehicle's first row after last, matched or not (0: none yet)
 	at, hi      float64 // share of the shape at the last fix, and the most it reached
 	fixes       int
+}
+
+// dirVeh is a vehicle on the GTFS trips of one line and direction: the matcher can move a bus
+// between them on the way (#131), so a pass is found across a switch between trips of one span.
+type dirVeh struct {
+	line string
+	dir  int
+	veh  string
+}
+
+// tripAt is the share of its trip's span sp at a vehicle's last measured fix, at time t.
+type tripAt struct {
+	at float64
+	t  int64
+	sp Span
 }
 
 type tripSeen struct {
@@ -241,6 +269,8 @@ type busRun struct {
 	span              Span
 	first, last, near int64   // first and last fix; last fix near the start (0: none)
 	at                float64 // share of the route at the last measured fix (-1: none)
+	atT               int64   // time of that fix
+	pass              int64   // when the bus passed HeadwayAt of the route (0: not seen)
 }
 
 // left is when the bus left its start (DailyDir).
@@ -255,6 +285,9 @@ func newTripCounter(plan *Plan) *tripCounter {
 	c := &tripCounter{plan: plan, byID: map[string][]int{}, state: make([]tripSeen, len(plan.Trips)),
 		dailyOf: map[string]int{}, cur: map[busKey]*busRun{}, runs: map[string]*cutRun{},
 		cuts: map[string]*TripCount{}}
+	if plan.GTFSHeadways {
+		c.tripAt, c.tripPass = map[dirVeh]tripAt{}, make([]int64, len(plan.Trips))
+	}
 	for i, pt := range plan.Trips {
 		c.byID[pt.ID] = append(c.byID[pt.ID], i)
 	}
@@ -283,6 +316,15 @@ func (s *tripSeen) note(sm float64, sp Span) {
 	}
 }
 
+// noteFix counts one fix of any line, matched or not, at unix time t: the city-wide fixes of
+// each minute say when the backend collected nothing (headways drops the passes across that).
+func (c *tripCounter) noteFix(t int64) {
+	if c.fixMin == nil {
+		c.fixMin = map[int64]int{}
+	}
+	c.fixMin[t/60]++
+}
+
 // add counts one matched row: fix time t, vehicle, trip id, feed version and metres along the
 // shape (< 0 when unknown).
 func (c *tripCounter) add(t int64, veh, trip, gtfsVer string, sm float64) {
@@ -297,6 +339,20 @@ func (c *tripCounter) add(t int64, veh, trip, gtfsVer string, sm float64) {
 			continue
 		}
 		c.state[k].note(sm, Span{pt.FromM, pt.ToM})
+		if c.tripPass != nil && sm >= 0 && pt.ToM > pt.FromM {
+			share := min(max((sm-pt.FromM)/(pt.ToM-pt.FromM), 0), 1)
+			kv := dirVeh{pt.Line, pt.Dir, veh}
+			sp := Span{pt.FromM, pt.ToM}
+			prev, ok := c.tripAt[kv]
+			if ok && t <= prev.t {
+				continue // a copy of an older row
+			}
+			ok = ok && prev.sp == sp // shares of another span (a route variant) do not compare
+			if p, crossed := crossing(prev.at, prev.t, share, t); ok && crossed && (c.tripPass[k] == 0 || p < c.tripPass[k]) {
+				c.tripPass[k] = p
+			}
+			c.tripAt[kv] = tripAt{share, t, sp}
+		}
 	}
 	if d, ok := c.dailyOf[trip]; ok && d >= 0 {
 		sp := c.plan.Daily[d].Trips[trip]
@@ -317,7 +373,10 @@ func (c *tripCounter) add(t int64, veh, trip, gtfsVer string, sm float64) {
 			c.buses = append(c.buses, b)
 		}
 		if t >= b.last && share >= 0 {
-			b.at = share
+			if p, ok := crossing(b.at, b.atT, share, t); b.pass == 0 && ok {
+				b.pass = p
+			}
+			b.at, b.atT = share, t
 		}
 		b.first, b.last = min(b.first, t), max(b.last, t)
 		if sm >= 0 && sm-sp.FromM <= RunNearM {
@@ -397,6 +456,16 @@ func (c *tripCounter) endRun(r *cutRun, next int64, turned bool) {
 	case turned:
 		n.ShortTurn++
 	}
+}
+
+// crossing is when a bus at share at0 at time t0 (at0 < 0: no fix) and at share at1 at t1 passed
+// HeadwayAt of the route, interpolated; false when it did not cross it between the two fixes or
+// they are more than HeadwayMaxGap apart.
+func crossing(at0 float64, t0 int64, at1 float64, t1 int64) (int64, bool) {
+	if at0 < 0 || at0 >= HeadwayAt || at1 < HeadwayAt || t1 <= t0 || t1-t0 > int64(HeadwayMaxGap/time.Second) {
+		return 0, false
+	}
+	return t0 + int64(math.Round(float64(t1-t0)*(HeadwayAt-at0)/(at1-at0))), true
 }
 
 // stamp counts one row of the day (matched or not) by the feed version it was written with.

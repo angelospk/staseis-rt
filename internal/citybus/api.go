@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/angelospk/athens-transit-rt/internal/buildinfo"
 )
 
 // The answers, in the atrt contract shapes (docs/CONTRACT.md: /v1 tiles, lines, stops; /v2), as
@@ -63,7 +65,7 @@ func (c *City) sourcesLocked() []obj {
 		newest = n
 	}
 	state := "warming_up"
-	if c.model != nil {
+	if c.model != nil && c.boarded {
 		state = "ok"
 	}
 	return []obj{{"id": c.Conf.ID, "state": state, "updated_at": newest}}
@@ -162,11 +164,11 @@ func (c *City) status() obj {
 	}
 	version := ""
 	if c.model != nil {
-		version = c.model.Version
+		version = c.model.StopsVersion
 	}
 	gap := c.up.pacer().gapNow()
 	return obj{"ok": c.model != nil, "gtfs_version": version, "gtfs_expires": "", "updated_at": now, "lines_active": len(lines),
-		"budget_rps": math.Round(float64(time.Second)/float64(gap)*100) / 100}
+		"budget_rps": math.Round(float64(time.Second)/float64(gap)*100) / 100, "rev": buildinfo.Rev(), "contract_rev": buildinfo.ContractRev}
 }
 
 // healthReport: which lines sent a live bus in the last Days; it survives a restart in health.json.
@@ -194,7 +196,7 @@ func (c *City) staticLines() obj {
 	for _, l := range c.model.Lines {
 		lines = append(lines, obj{"id": l.Code, "name": l.Name, "name_en": "", "color": l.Color, "text_color": l.TextColor, "kind": "bus"})
 	}
-	return obj{"gtfs_version": c.model.Version, "lines": lines}
+	return obj{"gtfs_version": c.model.StopsVersion, "lines": lines}
 }
 
 func (c *City) staticLine(code string) obj {
