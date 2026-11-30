@@ -116,6 +116,30 @@ func TestNoCutForAGapAFullRunOrASwitchInADirection(t *testing.T) {
 	}
 }
 
+// Variants of one direction with different lengths (a 3000 m shape and a 10000 m one that share
+// the start): a bus that goes on forward from 2400 m of the short one to 2500 m of the long one
+// did not turn back, though its share of the route fell from 80% to 25%.
+func TestNoShortTurnWhenTheVariantChangesLength(t *testing.T) {
+	at := func(h, m int) time.Time { return local(2026, 10, 6, h, m, 0) }
+	dir := t.TempDir()
+	writeRows(t, dir, at(8, 0),
+		vrow(at(8, 0), "L", "a", "G", 200, "g"), vrow(at(8, 10), "L", "a", "G", 1500, "g"),
+		vrow(at(8, 20), "L", "a", "G", 2400, "g"),
+		vrow(at(8, 21), "L", "a", "H", 2500, "g"), vrow(at(8, 40), "L", "a", "H", 3000, "g"),
+	)
+	plan := &Plan{GTFS: "g", Trips: []PlanTrip{
+		{ID: "G", Line: "L", Start: at(8, 0).Unix(), End: at(8, 40).Unix(), ToM: 3000},
+		{ID: "H", Line: "L", Start: at(8, 0).Unix(), End: at(8, 50).Unix(), ToM: 10000},
+	}}
+	d, err := Compute("2026-10-06", athens, inputs(t, dir, "2026-10-06"), time.Unix(0, 0), plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := d.Trips.TripCount; got.ShortTurn != 0 {
+		t.Fatalf("short_turn = %d, want 0 (%+v)", got.ShortTurn, got)
+	}
+}
+
 // A loop line: the bus reaches the end of its shape, which is its first stop, and the next run
 // starts at 0 m on the same daily direction.
 func TestNoCutOnALoopLine(t *testing.T) {
