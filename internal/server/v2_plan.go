@@ -518,8 +518,9 @@ func parsePoint(s string) (planPoint, bool) {
 	return planPoint{lat, lon}, true
 }
 
-func inAttica(p planPoint) bool {
-	return p.Lat >= 37.6 && p.Lat <= 38.4 && p.Lon >= 23.2 && p.Lon <= 24.2
+// inPlanArea reports whether p lies inside the city's PlanBox.
+func inPlanArea(b TileBox, p planPoint) bool {
+	return p.Lat >= b.South && p.Lat <= b.North && p.Lon >= b.West && p.Lon <= b.East
 }
 
 func planError(w http.ResponseWriter, code string) {
@@ -539,7 +540,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		planError(w, "bad_to")
 		return
 	}
-	if !inAttica(from) || !inAttica(to) {
+	if !inPlanArea(a.city.PlanBox, from) || !inPlanArea(a.city.PlanBox, to) {
 		planError(w, "outside_area")
 		return
 	}
