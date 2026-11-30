@@ -1018,7 +1018,7 @@ GET /v2/plan?from=37.97527,23.73552&to=37.87390,23.75400&after=1793227800&last=t
 
 | Parameter | Required | Meaning |
 |---|---|---|
-| `from`, `to` | yes | `lat,lon`, decimal degrees. Outside Attica (lat 37.6-38.4, lon 23.2-24.2): `400 outside_area`. |
+| `from`, `to` | yes | `lat,lon`, decimal degrees. Outside the city's area: `400 outside_area`. Athens: lat 37.6-38.4, lon 23.2-24.2. Thessaloniki: lat 40.3-41.0, lon 22.6-23.4. |
 | `after` | no | Unix seconds; default now. No option leaves `from` before it. It must lie before the end of the current service day (below), and in that day or at most 1 h before now: else `400 bad_after`. |
 | `last` | no | `true`: the last `n` options of the service day that leave at or after `after`. Default `false`: the first `n` options that leave at or after `after`. |
 | `n` | no | 1-5, default 3. |

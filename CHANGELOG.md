@@ -8,6 +8,11 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
 
 ## Unreleased
 
+### Trip planner in Thessaloniki
+- `/v2/plan` accepted only Attica points, so the Thessaloniki instance answered `400 outside_area` for
+  every real trip. Each city now has its own plan area (Athens as before; Thessaloniki lat 40.3-41.0,
+  lon 22.6-23.4).
+
 ### Cut runs in the daily stats (contract rev 25)
 - Daily stats: `trips` and each line count bus runs cut short, `short_turn` (left mid-route for the
   other direction or the start) and `vanished` (no fix for 15 min or more mid-route); contract rev 25

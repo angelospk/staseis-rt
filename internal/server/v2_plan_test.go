@@ -265,6 +265,8 @@ func TestV2PlanExpiredGTFSNoDailySchedule(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// The fixture stops sit at Athens coordinates: widen the area so they pass the gate.
+		c.PlanBox = TileBox{37.6, 23.2, 40.0, 24.2}
 		a.city = c
 	})
 	var p v2Plan
@@ -507,5 +509,34 @@ func TestPlanSTASYAfterMidnightStart(t *testing.T) {
 	a.planTick(now.Add(time.Minute))
 	if _, ok := a.planner.snap().tt.Run("stasy:run:M2-6:2026-10-28"); !ok {
 		t.Error("the STASY timetable that loaded after midnight is not in the planner")
+	}
+}
+
+// Each city plans inside its own area: Thessaloniki points pass on the Thessaloniki instance and
+// fail on the Athens one, and the other way round.
+func TestV2PlanAreaPerCity(t *testing.T) {
+	const thessA, thessB = "40.6401,22.9444", "40.5937,22.9600"
+	now := monday1020
+	for _, tc := range []struct {
+		city, from, to string
+		outside        bool
+	}{
+		{"athens", thessA, thessB, true},
+		{"athens", atS0, atS3, false},
+		{"thessaloniki", thessA, thessB, false},
+		{"thessaloniki", atS0, atS3, true},
+	} {
+		a := planAt(t, &now, func(a *App) {
+			c, err := CityByID(tc.city)
+			if err != nil {
+				t.Fatal(err)
+			}
+			a.city = c
+		})
+		res, body := get(t, a, "/v2/plan?from="+tc.from+"&to="+tc.to)
+		got := res.StatusCode == 400 && string(body) == `{"error":"outside_area"}`
+		if got != tc.outside {
+			t.Errorf("%s %s>%s: %d %s, outside_area=%v want %v", tc.city, tc.from, tc.to, res.StatusCode, body, got, tc.outside)
+		}
 	}
 }

@@ -1762,7 +1762,7 @@ paths:
         - name: from
           in: query
           required: true
-          description: "`lat,lon`, decimal degrees, inside Attica (lat 37.6-38.4, lon 23.2-24.2)."
+          description: "`lat,lon`, decimal degrees, inside the city's area (Athens lat 37.6-38.4, lon 23.2-24.2; Thessaloniki lat 40.3-41.0, lon 22.6-23.4)."
           schema: {type: string}
           example: "37.97527,23.73552"
         - name: to
@@ -1824,7 +1824,7 @@ paths:
                   - {id: proastiakos, state: ok, updated_at: 1793227500}
         "400":
           description: |
-            `bad_from`, `bad_to` (not `lat,lon`), `outside_area` (a point outside Attica),
+            `bad_from`, `bad_to` (not `lat,lon`), `outside_area` (a point outside the city's area),
             `bad_after` (not Unix seconds, or outside the allowed span), `bad_n` (not 1-5).
           content:
             application/json:
