@@ -266,6 +266,7 @@ func TestV2PlanExpiredGTFSNoDailySchedule(t *testing.T) {
 			t.Fatal(err)
 		}
 		a.city = c
+		a.city.PlanBox = TileBox{37.6, 23.2, 38.4, 24.2} // the test feed sits in Athens
 	})
 	var p v2Plan
 	_, ma := v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3+"&n=5", &p)
@@ -274,6 +275,34 @@ func TestV2PlanExpiredGTFSNoDailySchedule(t *testing.T) {
 	}
 	if run := p.Itineraries[0].Legs[1].Run; run != "oasa:run:T02:2026-10-12" {
 		t.Errorf("first ride %s, want the GTFS trip T02 of the same weekday", run)
+	}
+}
+
+// /v2/plan accepts the points of the served city only: Thessaloniki's points pass on a
+// Thessaloniki server and fail with outside_area on an Athens one, and the other way round.
+func TestV2PlanAreaPerCity(t *testing.T) {
+	const (
+		thA = "40.64,22.94"
+		thB = "40.62,22.96"
+	)
+	now := expiredMonday
+	th := planAt(t, &now, func(a *App) {
+		c, err := CityByID("thessaloniki")
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.city = c
+	})
+	var p v2Plan
+	if code, _ := v2get(t, th, "/v2/plan?from="+thA+"&to="+thB, &p); code != 200 {
+		t.Errorf("thessaloniki points on a thessaloniki server: %d", code)
+	}
+	if code, _ := v2get(t, th, "/v2/plan?from="+atS0+"&to="+atS3, nil); code != 400 {
+		t.Errorf("athens points on a thessaloniki server: %d, want 400", code)
+	}
+	at := planAt(t, &now)
+	if code, _ := v2get(t, at, "/v2/plan?from="+thA+"&to="+thB, nil); code != 400 {
+		t.Errorf("thessaloniki points on an athens server: %d, want 400", code)
 	}
 }
 

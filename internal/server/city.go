@@ -17,6 +17,7 @@ type City struct {
 	ID      string
 	Lat0    float64 // reference latitude of the geo projection
 	TileBox TileBox // the area vehicle tiles exist for
+	PlanBox TileBox // the area /v2/plan accepts points in
 	// Rail turns on everything Athens-only besides the buses: STASY metro and tram, Proastiakos,
 	// the OASA alerts poller and the municipal bus layer.
 	Rail          bool
@@ -32,10 +33,12 @@ type City struct {
 func CityByID(id string) (City, error) {
 	switch id {
 	case "", "athens":
-		return City{ID: "athens", Lat0: 37.98, TileBox: TileBox{37.5, 22.9, 38.5, 24.5}, Rail: true,
+		return City{ID: "athens", Lat0: 37.98, TileBox: TileBox{37.5, 22.9, 38.5, 24.5},
+			PlanBox: TileBox{37.6, 23.2, 38.4, 24.2}, Rail: true,
 			TelematicsURL: telematics.BaseURL}, nil
 	case "thessaloniki":
 		return City{ID: "thessaloniki", Lat0: 40.63, TileBox: TileBox{40.3, 22.6, 41.0, 23.4},
+			PlanBox:       TileBox{40.3, 22.6, 41.0, 23.4},
 			TelematicsURL: "https://telematics.oasth.gr/api/", GTFSStopIDs: true,
 			OSETHURL: "https://oseth.com.gr/el/telematics-api",
 			// OSETH slices, one zip per period; the server picks the one that covers today.

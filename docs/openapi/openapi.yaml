@@ -1824,7 +1824,7 @@ paths:
                   - {id: proastiakos, state: ok, updated_at: 1793227500}
         "400":
           description: |
-            `bad_from`, `bad_to` (not `lat,lon`), `outside_area` (a point outside Attica),
+            `bad_from`, `bad_to` (not `lat,lon`), `outside_area` (a point outside the served city),
             `bad_after` (not Unix seconds, or outside the allowed span), `bad_n` (not 1-5).
           content:
             application/json:
