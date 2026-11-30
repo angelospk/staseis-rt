@@ -8,6 +8,12 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
 
 ## Unreleased
 
+### Stop-board ETAs follow today's traffic
+- `/v1/stops` and the `/v2` stop boards time the way to the stop with the live road speeds (buses
+  of any line in the last 20 min, as `path_speeds` already did) blended into the 14-day typical
+  speed; a stretch no bus crossed lately keeps the typical or timetable time. No contract change
+  ([#107](https://github.com/angelospk/staseis-rt/pull/107), by @GreekCaptain).
+
 ### Cut runs in the daily stats (contract rev 25)
 - Daily stats: `trips` and each line count bus runs cut short, `short_turn` (left mid-route for the
   other direction or the start) and `vanished` (no fix for 15 min or more mid-route); contract rev 25

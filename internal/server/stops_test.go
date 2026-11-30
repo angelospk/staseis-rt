@@ -15,6 +15,7 @@ import (
 	"github.com/angelospk/athens-transit-rt/internal/livespeed"
 	"github.com/angelospk/athens-transit-rt/internal/match"
 	"github.com/angelospk/athens-transit-rt/internal/sched"
+	"github.com/angelospk/athens-transit-rt/internal/segspeed"
 )
 
 func stopBody(t *testing.T, a *App, id string) (StopResponse, int) {
@@ -363,6 +364,35 @@ func TestStopBoardTravelFollowsLiveSpeeds(t *testing.T) {
 	live := boardTravel(f, g, f.ShapeID(trip), nil, roads, now, 0, trip, from, to)
 	if want := to - from; math.Abs(live-want) > 1 {
 		t.Fatalf("with live speeds: %.0f s, want %.0f (1 m/s over %.0f m), timetable alone %.0f", live, want, to-from, base)
+	}
+	// Live on part of a bin only: each piece at its live time or at the timetable's own time
+	// there, so a stop's dwell in the bin stays where it is (staseis-rt#107 review).
+	stop := g.StopAlong[3]
+	b0 := math.Floor(stop/segspeed.BinM) * segspeed.BinM
+	b1 := b0 + segspeed.BinM
+	part := livespeed.New()
+	for _, id := range []string{"A", "B"} {
+		part.Pass(id, g.Line, b1-50, b1, now-110, now-60)
+	}
+	want, liveM, liveS := 0.0, 0.0, 0.0
+	for p := b0; p < b1; p += boardPieceM {
+		q := min(b1, p+boardPieceM)
+		if v, ok := part.Over(g.Line, p, q, nil, now); ok {
+			want += (q - p) / max(v, boardMinBinMS)
+			liveM, liveS = liveM+q-p, liveS+(q-p)/max(v, boardMinBinMS)
+		} else {
+			want += schedAt(f, g, trip, q, false) - schedAt(f, g, trip, p, false)
+		}
+	}
+	fixed := boardTravel(f, g, f.ShapeID(trip), nil, nil, now, 0, trip, b0, b1)
+	if liveM == 0 || liveM >= b1-b0 || stop >= b1-liveM {
+		t.Fatalf("test road: live over %.0f m of [%.0f, %.0f), stop at %.0f", liveM, b0, b1, stop)
+	}
+	if prorated := liveS + (b1-b0-liveM)*fixed/(b1-b0); math.Abs(prorated-want) < 5 {
+		t.Fatalf("the test needs a bin where the dwell is not spread evenly: %.0f vs %.0f", prorated, want)
+	}
+	if got := boardTravel(f, g, f.ShapeID(trip), nil, part, now, 0, trip, b0, b1); math.Abs(got-want) > 1 {
+		t.Fatalf("partly live bin: %.0f s, want %.0f (timetable alone %.0f)", got, want, fixed)
 	}
 	// A stretch nobody crossed: as before.
 	if got := boardTravel(f, g, f.ShapeID(trip), nil, roads, now, 0, trip, g.StopAlong[0], g.StopAlong[1]); math.Abs(got-base) > 1 {

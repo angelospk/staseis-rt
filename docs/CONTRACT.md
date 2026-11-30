@@ -320,8 +320,9 @@ the others keep their usual rate. `stop_id` is the GTFS `stop_id`, as in
   the pass is clear (as for `speed`), else left out.
 - `at`: `position_at` plus the time to drive the `distance_m` metres along the shape: per 200 m
   the typical speed of the last 14 days at that day type and hour (as `path_speeds`), where
-  there is none the timetable's running time (matched) or 3.5 m/s (unmatched); waits at stops
-  and lights are included. A matched bus waiting at its first stop leaves at its scheduled
+  there is none the timetable's running time (matched) or 3.5 m/s (unmatched); where two or more
+  buses of any line crossed a stretch in the last 20 min, its live speed counts at 0.7 (as
+  `path_speeds`; alone where there is no typical speed); waits at stops and lights are included. A matched bus waiting at its first stop leaves at its scheduled
   departure, or now when that is past. An unmatched bus standing at its first stop has no
   time and is left out. A bus not past the stop by its last fix is never overdue: late, it is
   due now (`at` = now). `eta_s` = `at` − now.

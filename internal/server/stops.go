@@ -28,6 +28,9 @@ const (
 	// boardDefaultMS is the speed where neither typical speeds nor a timetable say anything
 	// (an unmatched vehicle off the history): about the lines through the centre, stops included.
 	boardDefaultMS = 3.5
+	// boardPieceM is the step over a bin with no typical speed, so live and timetable time each
+	// count only where they apply
+	boardPieceM = 25.0
 	// boardMinBinMS: a slower typical bin counts this fast. The history counts layovers at
 	// terminals as driving time there.
 	boardMinBinMS = 0.5
@@ -419,14 +422,25 @@ func boardTravel(f *gtfs.Feed, g *geo.Geometry, shape string, tab *segspeed.Tabl
 			v = max(v, boardMinBinMS)
 			typical = &v
 		}
-		if v, ok := roads.Over(g.Line, x, end, typical, now); ok {
-			secs += (end - x) / max(v, boardMinBinMS)
-		} else if typical != nil {
-			secs += (end - x) / *typical
-		} else if trip != nil {
-			secs += schedAt(f, g, trip, end, end == to) - schedAt(f, g, trip, x, false)
-		} else {
-			secs += (end - x) / boardDefaultMS
+		switch {
+		case typical != nil:
+			if v, ok := roads.Over(g.Line, x, end, typical, now); ok {
+				secs += (end - x) / max(v, boardMinBinMS)
+			} else {
+				secs += (end - x) / *typical
+			}
+		default: // piece by piece: live where buses crossed, else the timetable's own time there
+			for p := x; p < end; {
+				q := min(end, p+boardPieceM)
+				if v, ok := roads.Over(g.Line, p, q, nil, now); ok {
+					secs += (q - p) / max(v, boardMinBinMS)
+				} else if trip != nil {
+					secs += schedAt(f, g, trip, q, q == to) - schedAt(f, g, trip, p, false)
+				} else {
+					secs += (q - p) / boardDefaultMS
+				}
+				p = q
+			}
 		}
 		x = end
 	}
