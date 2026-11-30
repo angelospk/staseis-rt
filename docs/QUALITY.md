@@ -137,7 +137,8 @@ City facts that change what is possible:
   hours). Athens runs in a
   200 MB container (`compose.yaml`); oracle-vm (citybus) gets none of it.
 - Day files are written once after the day ends. A changed formula applies to new days only,
-  unless old days are rewritten with `--force` (production; ask Harold).
+  unless old days are rewritten with `--force` (production; ask Harold). For Thessaloniki pass
+  `--city thessaloniki` too, or the rewritten days have no `headways` (rt#183).
 
 ## What the user sees (web `athens-transit-map`, app `athens-transit-app`)
 
