@@ -229,6 +229,8 @@
   "partial": 0,
   "missed": 0,
   "unmeasured": 0,
+  "short_turn": 0,
+  "vanished": 2,
   "by_line": [
    {
     "line": "L",
@@ -238,6 +240,8 @@
     "partial": 0,
     "missed": 0,
     "unmeasured": 0,
+    "short_turn": 0,
+    "vanished": 1,
     "missed_trips": null
    },
    {
@@ -248,6 +252,8 @@
     "partial": 0,
     "missed": 0,
     "unmeasured": 0,
+    "short_turn": 0,
+    "vanished": 1,
     "missed_trips": null
    }
   ]

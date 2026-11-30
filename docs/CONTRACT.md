@@ -14,7 +14,10 @@ Source of truth: `athens-transit-rt/docs/CONTRACT.md`. The frontend keeps a copy
   frontend repo by whoever made it (backend thread opens the copy as a commit or
   issue on the frontend repo).
 
-Revision: 24 (2026-11-14): `/v1/status` and the citybus `/{city}/v1/status` get `rev` and
+Revision: 25 (2026-11-30): the `trips` of the daily statistics files (and each of its `by_line[]`)
+get `short_turn` and `vanished`, bus runs cut short mid-route ([API.md](API.md#daily-statistics));
+days written before have neither;
+rev 24 (2026-11-14): `/v1/status` and the citybus `/{city}/v1/status` get `rev` and
 `contract_rev`, the build that answers ([below](#get-v1status));
 rev 23 (2026-11-13): `/v2` bus and trolley Vehicles get `quality`, their live level
 against the usual service, and `/v2/lines/{id}/vehicles` gets `segments`, the live level of each

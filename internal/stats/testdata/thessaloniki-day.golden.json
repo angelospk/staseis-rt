@@ -222,6 +222,8 @@
   "partial": 0,
   "missed": 0,
   "unmeasured": 0,
+  "short_turn": 0,
+  "vanished": 9,
   "by_line": [
    {
     "line": "T",
@@ -231,6 +233,8 @@
     "partial": 0,
     "missed": 0,
     "unmeasured": 0,
+    "short_turn": 0,
+    "vanished": 9,
     "missed_trips": null
    }
   ]
