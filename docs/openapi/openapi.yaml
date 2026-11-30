@@ -2556,10 +2556,16 @@ components:
           description: By shape id (the live `variant`).
           additionalProperties:
             type: object
-            required: [headsign, direction, shape, stops]
+            required: [headsign, direction, length_m, shape, stops]
             properties:
               headsign: {type: string}
               direction: {type: integer, enum: [0, 1]}
+              length_m:
+                type: integer
+                minimum: 0
+                description: |
+                  Rev 20: the length of `shape` in the server's metres, the unit of a live
+                  vehicle's `along_m` (CONTRACT.md, "Along the static shape").
               shape:
                 type: array
                 items:
