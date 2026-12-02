@@ -82,18 +82,29 @@ func planInput(m *Model, ns, date string) (*plan.Input, PlanCounts, error) {
 				}
 				calls = calls[:0]
 				back := false
+				timed, outside := false, false
 				for k, x := range t.Times {
-					if x == NoTime || k >= len(r.Stops) || m.Stops[r.Stops[k]] == nil {
+					if x == NoTime {
 						continue
 					}
 					at := wall(day, x, base)
+					if !timed { // the first timed call, at a known stop or not, places the trip
+						timed = true
+						if at < lo || at >= hi {
+							outside = true
+							break
+						}
+					}
+					if k >= len(r.Stops) || m.Stops[r.Stops[k]] == nil {
+						continue
+					}
 					if len(calls) > 0 && at < calls[len(calls)-1].at {
 						back = true
 						break
 					}
 					calls = append(calls, call{r.Stops[k], at})
 				}
-				if len(calls) == 0 || calls[0].at < lo || calls[0].at >= hi {
+				if !timed || outside {
 					continue // no time at all, or outside the window: not this day's trip
 				}
 				if back || len(calls) < 2 {

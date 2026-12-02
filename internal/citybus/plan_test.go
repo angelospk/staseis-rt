@@ -196,3 +196,17 @@ func TestPlanInputSkippedTripAddsNoStop(t *testing.T) {
 		t.Fatalf("counts %+v", n)
 	}
 }
+
+// The first timed call places a trip in the window, also when its stop is not in the model.
+func TestPlanInputWindowUsesTheFirstTimedCall(t *testing.T) {
+	m := &Model{
+		Stops: map[string]*Stop{"B": {Code: "B", Lat: 38, Lon: 21.71}, "C": {Code: "C", Lat: 38, Lon: 21.72}},
+		Routes: map[string]*Route{"10": {Code: "10", Line: "1", Stops: []string{"A", "B", "C"}, Trips: []Trip{
+			{ID: "a", Day: 3, Times: []int{2*3600 + 59*60, 3*3600 + 5*60, 3*3600 + 10*60}}, // A unknown, 02:59: out
+		}}},
+	}
+	in, n, err := planInput(m, "t", "2026-12-02")
+	if err != nil || len(in.Trips) != 0 || n.Skipped != 0 || len(in.Stops) != 0 {
+		t.Fatalf("%+v %+v %v", in, n, err)
+	}
+}
