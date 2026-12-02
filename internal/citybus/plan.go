@@ -31,90 +31,72 @@ func (c *City) PlanInput(date string) (*plan.Input, PlanCounts, error) {
 }
 
 // planInput: the trips of the weekday of date whose first call is from 03:00, and those of the
-// next weekday whose first call is before 03:00 (times past 24 h). Model times are seconds after
-// midnight of the trip's own day (hours past 24 for a trip that runs past midnight); Input times
-// are seconds from the reference of date, so a trip of the next day adds the length of date (24 h,
-// 23 h or 25 h on a night the clocks change). Stops are the ones a trip calls at, "<ns>:<code>";
-// a call with no time, or at a stop the model lacks, is left out of its trip.
+// next weekday whose first call is before 03:00 (times past 24 h). Model times are the wall clock
+// on the stop's sign, seconds after midnight of the trip's own day (hours past 24 for a trip that
+// runs past midnight, as runDeparture reads them); Input times are seconds from the reference of
+// date. So a time is resolved on its Athens civil date first (01:00 on the night the clocks go
+// back is 25 h after Saturday's reference), then the reference is taken off. Stops are the ones a
+// kept trip calls at, "<ns>:<code>"; a call with no time, or at a stop the model lacks, is left
+// out of its trip.
 func planInput(m *Model, ns, date string) (*plan.Input, PlanCounts, error) {
 	var n PlanCounts
 	if m == nil {
 		return nil, n, errors.New("no static model yet")
 	}
-	base, weekday, ok := dayBase(date)
+	base, _, ok := dayBase(date)
 	if !ok {
 		return nil, n, fmt.Errorf("bad date %q", date)
 	}
 	d, _ := time.ParseInLocation(time.DateOnly, date, athensLoc)
-	next := d.AddDate(0, 0, 1).Format(time.DateOnly)
-	nextBase, nextWeekday, _ := dayBase(next)
-	lo := int32(time.Date(d.Year(), d.Month(), d.Day(), planFrom, 0, 0, 0, athensLoc).Unix() - base)
-	hi := int32(time.Date(d.Year(), d.Month(), d.Day()+1, planFrom, 0, 0, 0, athensLoc).Unix() - base)
+	lo := wall(d, planFrom*3600, base)
+	hi := wall(d.AddDate(0, 0, 1), planFrom*3600, base)
 
 	in := &plan.Input{Day: date, Ref: time.Unix(base, 0).In(athensLoc)}
 	stopIdx := map[string]int32{}
-	stop := func(code string) (int32, bool) {
+	stop := func(code string) int32 {
 		if i, ok := stopIdx[code]; ok {
-			return i, true
+			return i
 		}
 		s := m.Stops[code]
-		if s == nil {
-			return 0, false
-		}
 		i := int32(len(in.Stops))
 		in.Stops = append(in.Stops, plan.Stop{ID: ns + ":" + code, Lat: s.Lat, Lon: s.Lon})
 		stopIdx[code] = i
-		return i, true
+		return i
 	}
-	days := []struct {
-		date    string
-		weekday int
-		shift   int32 // seconds from the reference of date to midnight of the trip's day
-	}{{date, weekday, 0}, {next, nextWeekday, int32(nextBase - base)}}
-
+	type call struct {
+		code string
+		at   int32
+	}
+	var calls []call // scratch of one trip
 	for _, code := range sortedRouteCodes(m) {
 		r := m.Routes[code]
 		shape := int32(-2) // not made yet; -1 none
-		for _, day := range days {
+		for dd := 0; dd <= 1; dd++ {
+			day := d.AddDate(0, 0, dd)
+			dayDate := day.Format(time.DateOnly)
+			weekday := int(day.Weekday())
 			for j := range r.Trips {
 				t := &r.Trips[j]
-				if t.Day != day.weekday {
+				if t.Day != weekday {
 					continue
 				}
-				first := -1
+				calls = calls[:0]
+				back := false
 				for k, x := range t.Times {
-					if x != NoTime {
-						first = k
-						break
-					}
-				}
-				if first < 0 {
-					continue // a trip with no time at all: no window to be in
-				}
-				if f := int32(t.Times[first]) + day.shift; f < lo || f >= hi {
-					continue
-				}
-				pt := plan.Trip{Line: ns + ":" + r.Line, Mode: "bus", Headsign: r.Name, Pattern: ns + ":" + r.Code,
-					Run: ns + ":run:" + t.ID + ":" + day.date, Shape: -1, Times: make([]plan.StopTime, 0, len(t.Times))}
-				prev := int32(-1 << 30)
-				good := true
-				for k, x := range t.Times {
-					if x == NoTime || k >= len(r.Stops) {
+					if x == NoTime || k >= len(r.Stops) || m.Stops[r.Stops[k]] == nil {
 						continue
 					}
-					si, ok := stop(r.Stops[k])
-					if !ok {
-						continue
-					}
-					at := int32(x) + day.shift
-					if at < prev {
-						good = false
+					at := wall(day, x, base)
+					if len(calls) > 0 && at < calls[len(calls)-1].at {
+						back = true
 						break
 					}
-					prev = at
-					pt.Times = append(pt.Times, plan.StopTime{Stop: si, Arr: at, Dep: at})
+					calls = append(calls, call{r.Stops[k], at})
 				}
-				if !good || len(pt.Times) < 2 {
+				if len(calls) == 0 || calls[0].at < lo || calls[0].at >= hi {
+					continue // no time at all, or outside the window: not this day's trip
+				}
+				if back || len(calls) < 2 {
 					n.Skipped++
 					continue
 				}
@@ -129,13 +111,22 @@ func planInput(m *Model, ns, date string) (*plan.Input, PlanCounts, error) {
 						in.Shapes = append(in.Shapes, pts)
 					}
 				}
-				pt.Shape = shape
+				pt := plan.Trip{Line: ns + ":" + r.Line, Mode: "bus", Headsign: r.Name, Pattern: ns + ":" + r.Code,
+					Run: ns + ":run:" + t.ID + ":" + dayDate, Shape: shape, Times: make([]plan.StopTime, len(calls))}
+				for i, c := range calls {
+					pt.Times[i] = plan.StopTime{Stop: stop(c.code), Arr: c.at, Dep: c.at}
+				}
 				in.Trips = append(in.Trips, pt)
-				n.Events += len(pt.Times)
+				n.Events += len(calls)
 			}
 		}
 	}
-	// plan.Build sorts the trips; a skipped trip may have added a stop that no other trip calls at.
 	n.Stops, n.Trips = len(in.Stops), len(in.Trips)
 	return in, n, nil
+}
+
+// wall is the wall-clock time x (seconds after midnight of the civil date day, may pass 24 h) as
+// seconds from base (unix s).
+func wall(day time.Time, x int, base int64) int32 {
+	return int32(time.Date(day.Year(), day.Month(), day.Day(), 0, 0, x, 0, athensLoc).Unix() - base)
 }

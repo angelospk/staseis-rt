@@ -136,8 +136,8 @@ func TestPlanInputDaysAndErrors(t *testing.T) {
 	}
 }
 
-// The clocks go back on Sunday 2026-10-25: Saturday's service day is 25 h long, so a trip of
-// Sunday at 01:00 counts 25 h + 1 h from Saturday's reference.
+// The clocks go back on Sunday 2026-10-25 at 04:00: Saturday's service day is 25 h long, and a
+// trip on Sunday's sign at 01:00 leaves 25 h after Saturday's reference (not 26 h).
 func TestPlanInputOnTheNightTheClocksChange(t *testing.T) {
 	m := &Model{
 		Stops: map[string]*Stop{"A": {Code: "A", Lat: 38, Lon: 21.7}, "B": {Code: "B", Lat: 38, Lon: 21.71}},
@@ -148,7 +148,51 @@ func TestPlanInputOnTheNightTheClocksChange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(in.Trips) != 1 || in.Trips[0].Times[0].Dep != 25*3600+3600 || in.Trips[0].Run != "t:run:1:2026-10-25" {
+	if len(in.Trips) != 1 || in.Trips[0].Times[0].Dep != 90000 || in.Trips[0].Run != "t:run:1:2026-10-25" {
 		t.Fatalf("trips %+v", in.Trips)
+	}
+}
+
+// The window of a day is [03:00, 03:00 of the next day): 03:00 is in, 02:59 is the night before.
+func TestPlanInputWindowEdges(t *testing.T) {
+	hm := func(h, m int) int { return h*3600 + m*60 }
+	m := &Model{
+		Stops: map[string]*Stop{"A": {Code: "A", Lat: 38, Lon: 21.7}, "B": {Code: "B", Lat: 38, Lon: 21.71}},
+		Routes: map[string]*Route{"10": {Code: "10", Line: "1", Stops: []string{"A", "B"}, Trips: []Trip{
+			{ID: "a", Day: 3, Times: []int{hm(2, 59), hm(3, 5)}}, // D 02:59: out
+			{ID: "b", Day: 3, Times: []int{hm(3, 0), hm(3, 5)}},  // D 03:00: in
+			{ID: "c", Day: 4, Times: []int{hm(2, 59), hm(3, 5)}}, // D+1 02:59: in
+			{ID: "d", Day: 4, Times: []int{hm(3, 0), hm(3, 5)}},  // D+1 03:00: out
+		}}},
+	}
+	in, n, err := planInput(m, "t", "2026-12-02")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var runs []string
+	for _, tr := range in.Trips {
+		runs = append(runs, tr.Run)
+	}
+	if fmt.Sprint(runs) != "[t:run:b:2026-12-02 t:run:c:2026-12-03]" || n.Skipped != 0 {
+		t.Fatalf("runs %v counts %+v", runs, n)
+	}
+}
+
+// A skipped trip leaves no stop behind: a stop that only it calls at is not in the Input.
+func TestPlanInputSkippedTripAddsNoStop(t *testing.T) {
+	m := planModel() // route 20 trips 7 (one call) and 8 (goes back) call at C and D; E only in trip 9
+	m.Routes["20"].Trips = m.Routes["20"].Trips[1:3]
+	m.Routes["20"].Stops = []string{"D", "E", "C"}
+	in, n, err := planInput(m, "t", "2026-12-02")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range in.Stops {
+		if s.ID == "t:D" || s.ID == "t:E" {
+			t.Fatalf("stop %s only a skipped trip calls at: %+v", s.ID, in.Stops)
+		}
+	}
+	if n.Skipped != 2 || n.Stops != 3 {
+		t.Fatalf("counts %+v", n)
 	}
 }
