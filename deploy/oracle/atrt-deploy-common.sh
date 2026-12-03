@@ -1,4 +1,4 @@
-# Shared by atrt-thess-deploy and atrt-citybus-deploy on oracle-vm (#185). Sourced, not run.
+# Shared by atrt-thess-deploy and atrt-citybus-deploy on vps-atrt (oracle-vm until 2026-11-29; #185). Sourced, not run.
 # One deploy at a time on the host, never on a busy host, and a time limit on the pull.
 # Env: ATRT_MIN_AVAIL_MB (250), ATRT_MAX_LOAD (4), DRY_RUN=1 (log what a deploy would do; no container is touched,
 # but the pull still updates the local image).
