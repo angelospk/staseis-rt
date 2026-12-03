@@ -168,7 +168,7 @@ and says «Προχθές» instead of «Χθες». Neither file: no pill.
 - The direction control under the pill is always the two-segment control; the header shows the
   line chip and the line name.
 
-The app shows none of it yet. The web stats view (`src/lib/ui/StatsView.svelte`) shows trips run, buses on the road, network speed and slowest/fastest lines.
+The app (`athens-transit-app`, v0.4.0, main 2f50c93) shows the same pill on the line card (`lib/ui/quality_pill.dart`: 3-bar meter, a tap opens the day and the last 7 days), a level ring round each bus of the open line and of the starred lines, and a yellow or red halo on slow parts of the open line (`lib/ui/map_screen.dart`, live levels above). The web stats view (`src/lib/ui/StatsView.svelte`) shows trips run, buses on the road, network speed and slowest/fastest lines.
 
 Agreed design (Harold, 2026-11-13; mockup `athens-transit-map/docs/mockups/quality-v2.html`, refined
 by v3 above: neutral copy, level meter instead of words like «Αραιά»;
