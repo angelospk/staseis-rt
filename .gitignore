@@ -1,5 +1,6 @@
 /atrt
-/data/
+/data/*
+!/data/metro/
 /out/
 /site/
 *.sqlite

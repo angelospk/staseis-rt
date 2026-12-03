@@ -1,0 +1,4147 @@
+{
+ "generated": "2026-12-01",
+ "source": "OpenStreetMap contributors, ODbL (Overpass API)",
+ "input_sha256": "e2caf597077b1327fe6deeb782a252edf1c30d7f40dd7657ca51ab8c87a58b65",
+ "model": {
+  "walk_speed_m_s": 1.2,
+  "detour": 1.3,
+  "box_radius_m": 25,
+  "vertical_speed_m_s": 0.5,
+  "min_vertical_m": 4,
+  "gate_in_s": 15,
+  "gate_out_s": 10,
+  "platform_s": 30,
+  "fallback_entrance_dist_m": 41
+ },
+ "stations": [
+  {
+   "osm_id": 5369377228,
+   "stasy_id": "stasy:πειραιασ-metro",
+   "name_el": "Πειραιάς",
+   "name_en": "Piraeus",
+   "lat": 37.9481439,
+   "lon": 23.6434303,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 terminal, M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 70,
+     "exit_s_median": 65
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 8630212892,
+     "lat": 37.947844,
+     "lon": 23.6429186,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 56,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 12356089139,
+     "lat": 37.9479803,
+     "lon": 23.6433867,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 19,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 70,
+   "exit_s_median": 65
+  },
+  {
+   "osm_id": 9664750374,
+   "stasy_id": "stasy:φαληρο-metro",
+   "name_el": "Φάληρο",
+   "name_en": "Faliro",
+   "lat": 37.9450534,
+   "lon": 23.6652663,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 5,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 5,
+     "depth_source": "estimate",
+     "note": "M1 at grade; concourse on a bridge or underpass above or below the platforms",
+     "enter_s_median": 55,
+     "exit_s_median": 50
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2253052698,
+     "lat": 37.944704,
+     "lon": 23.6646768,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 65,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 2253052759,
+     "lat": 37.944858,
+     "lon": 23.6653061,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 22,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13208545212,
+     "lat": 37.9450115,
+     "lon": 23.6651937,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 8,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13208545222,
+     "lat": 37.9450101,
+     "lon": 23.6650596,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 19,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13208545239,
+     "lat": 37.9448745,
+     "lon": 23.6652974,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 20,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13208545240,
+     "lat": 37.9448654,
+     "lon": 23.6652825,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 21,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13208545244,
+     "lat": 37.9448208,
+     "lon": 23.6652053,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 26,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 55,
+   "exit_s_median": 50
+  },
+  {
+   "osm_id": 5369290564,
+   "stasy_id": "stasy:μοσχατο-metro",
+   "name_el": "Μοσχάτο",
+   "name_en": "Moschato",
+   "lat": 37.9552355,
+   "lon": 23.6802925,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 75,
+     "exit_s_median": 70
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 13942318191,
+     "lat": 37.9550271,
+     "lon": 23.6798395,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 46,
+     "enter_s": 75,
+     "exit_s": 70
+    },
+    {
+     "osm_id": 13942339005,
+     "lat": 37.9551807,
+     "lon": 23.6797205,
+     "name": "",
+     "dist_station_m": 51,
+     "enter_s": 80,
+     "exit_s": 75
+    },
+    {
+     "osm_id": 13942339034,
+     "lat": 37.9551327,
+     "lon": 23.6797904,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 46,
+     "enter_s": 75,
+     "exit_s": 70
+    }
+   ],
+   "enter_s_median": 75,
+   "exit_s_median": 70
+  },
+  {
+   "osm_id": 2264949791,
+   "stasy_id": "stasy:καλλιθεα-metro",
+   "name_el": "Καλλιθέα",
+   "name_en": "Kallithea",
+   "lat": 37.9604095,
+   "lon": 23.6969304,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 55,
+     "exit_s_median": 50
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2264918683,
+     "lat": 37.9603885,
+     "lon": 23.6971597,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 20,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13158412846,
+     "lat": 37.9604632,
+     "lon": 23.6967383,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 18,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 55,
+   "exit_s_median": 50
+  },
+  {
+   "osm_id": 2278849834,
+   "stasy_id": "stasy:ταυροσ-metro",
+   "name_el": "Ταύρος-Ελευθέριος Βενιζέλος",
+   "name_en": "Tavros-Eleftherios Venizelos",
+   "lat": 37.9624859,
+   "lon": 23.7034811,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 55,
+     "exit_s_median": 50
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2278849921,
+     "lat": 37.962443,
+     "lon": 23.7036082,
+     "name": "",
+     "dist_station_m": 12,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 2278849947,
+     "lat": 37.9626153,
+     "lon": 23.7034782,
+     "name": "",
+     "dist_station_m": 14,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 55,
+   "exit_s_median": 50
+  },
+  {
+   "osm_id": 2278849833,
+   "stasy_id": "stasy:πετραλωνα-metro",
+   "name_el": "Πετράλωνα",
+   "name_en": "Petralona",
+   "lat": 37.968347,
+   "lon": 23.7090441,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 5,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 5,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street",
+     "enter_s_median": 80,
+     "exit_s_median": 75
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2278850004,
+     "lat": 37.967929,
+     "lon": 23.7089417,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 47,
+     "enter_s": 80,
+     "exit_s": 75
+    },
+    {
+     "osm_id": 2278850011,
+     "lat": 37.9680008,
+     "lon": 23.7087298,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 47,
+     "enter_s": 80,
+     "exit_s": 75
+    }
+   ],
+   "enter_s_median": 80,
+   "exit_s_median": 75
+  },
+  {
+   "osm_id": 2284727248,
+   "stasy_id": "stasy:θησειο-metro",
+   "name_el": "Θησείο",
+   "name_en": "Thiseio",
+   "lat": 37.9767658,
+   "lon": 23.7203289,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 6,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street",
+     "enter_s_median": 75,
+     "exit_s_median": 70
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 11821437162,
+     "lat": 37.9768278,
+     "lon": 23.7208419,
+     "name": "Οδός Αδριανού",
+     "wheelchair": "yes",
+     "dist_station_m": 46,
+     "enter_s": 80,
+     "exit_s": 75
+    },
+    {
+     "osm_id": 13727647659,
+     "lat": 37.9765283,
+     "lon": 23.7205593,
+     "name": "προς οδό Αποστόλου Παύλου",
+     "wheelchair": "yes",
+     "dist_station_m": 33,
+     "enter_s": 65,
+     "exit_s": 60
+    }
+   ],
+   "enter_s_median": 75,
+   "exit_s_median": 70
+  },
+  {
+   "osm_id": 9666216537,
+   "stasy_id": "stasy:μοναστηρακι-metro",
+   "name_el": "Μοναστηράκι",
+   "name_en": "Monastiraki",
+   "lat": 37.9760959,
+   "lon": 23.7256297,
+   "lines": [
+    "M1",
+    "M3"
+   ],
+   "depth_m": 32,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 10,
+     "depth_source": "estimate",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Μοναστηράκι_(Μετρό_Αθήνας)",
+     "note": "M1 platforms in an open cut below ground level, much higher than the M3 platforms (el.wikipedia)",
+     "enter_s_median": 65,
+     "exit_s_median": 60
+    },
+    {
+     "line": "M3",
+     "depth_m": 32,
+     "depth_source": "sourced",
+     "source": "https://www.carandmotor.gr/nea/metro-se-ti-bathos-kinoyntai-oi-syrmoi-stin-athina",
+     "note": "also el.wikipedia: Σταθμός Μοναστηράκι (Μετρό Αθήνας)",
+     "enter_s_median": 110,
+     "exit_s_median": 105
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 4017006485,
+     "lat": 37.9769951,
+     "lon": 23.7261111,
+     "name": "Οδός Αθηνάς",
+     "wheelchair": "no",
+     "dist_station_m": 109,
+     "enter_s": 200,
+     "exit_s": 195,
+     "by_line": {
+      "M1": {
+       "enter_s": 155,
+       "exit_s": 150
+      },
+      "M3": {
+       "enter_s": 200,
+       "exit_s": 195
+      }
+     }
+    },
+    {
+     "osm_id": 12843875720,
+     "lat": 37.9770481,
+     "lon": 23.7258091,
+     "name": "Οδός Θέμιδος",
+     "dist_station_m": 107,
+     "enter_s": 200,
+     "exit_s": 195,
+     "by_line": {
+      "M1": {
+       "enter_s": 155,
+       "exit_s": 150
+      },
+      "M3": {
+       "enter_s": 200,
+       "exit_s": 195
+      }
+     }
+    },
+    {
+     "osm_id": 12843875721,
+     "lat": 37.9770115,
+     "lon": 23.7258413,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 104,
+     "enter_s": 195,
+     "exit_s": 190,
+     "by_line": {
+      "M1": {
+       "enter_s": 150,
+       "exit_s": 145
+      },
+      "M3": {
+       "enter_s": 195,
+       "exit_s": 190
+      }
+     }
+    },
+    {
+     "osm_id": 13717353056,
+     "lat": 37.9759181,
+     "lon": 23.7257485,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 22,
+     "enter_s": 110,
+     "exit_s": 105,
+     "by_line": {
+      "M1": {
+       "enter_s": 65,
+       "exit_s": 60
+      },
+      "M3": {
+       "enter_s": 110,
+       "exit_s": 105
+      }
+     }
+    },
+    {
+     "osm_id": 13717353057,
+     "lat": 37.9760822,
+     "lon": 23.7257648,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 12,
+     "enter_s": 110,
+     "exit_s": 105,
+     "by_line": {
+      "M1": {
+       "enter_s": 65,
+       "exit_s": 60
+      },
+      "M3": {
+       "enter_s": 110,
+       "exit_s": 105
+      }
+     }
+    },
+    {
+     "osm_id": 13717353058,
+     "lat": 37.9762005,
+     "lon": 23.725642,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 12,
+     "enter_s": 110,
+     "exit_s": 105,
+     "by_line": {
+      "M1": {
+       "enter_s": 65,
+       "exit_s": 60
+      },
+      "M3": {
+       "enter_s": 110,
+       "exit_s": 105
+      }
+     }
+    },
+    {
+     "osm_id": 13717353059,
+     "lat": 37.9762136,
+     "lon": 23.7254913,
+     "name": "",
+     "dist_station_m": 18,
+     "enter_s": 110,
+     "exit_s": 105,
+     "by_line": {
+      "M1": {
+       "enter_s": 65,
+       "exit_s": 60
+      },
+      "M3": {
+       "enter_s": 110,
+       "exit_s": 105
+      }
+     }
+    }
+   ],
+   "enter_s_median": 110,
+   "exit_s_median": 105
+  },
+  {
+   "osm_id": 5374594466,
+   "stasy_id": "stasy:ομονοια-metro",
+   "name_el": "Ομόνοια",
+   "name_en": "Omonia",
+   "lat": 37.9841128,
+   "lon": 23.7279901,
+   "lines": [
+    "M1",
+    "M2"
+   ],
+   "depth_m": 20,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 8,
+     "depth_source": "estimate",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Ομόνοια_(Μετρό_Αθήνας)",
+     "note": "M1 cut-and-cover station of 1930, excavated about 8 m deep (el.wikipedia)",
+     "enter_s_median": 90,
+     "exit_s_median": 85
+    },
+    {
+     "line": "M2",
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 115,
+     "exit_s_median": 110
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 956501896,
+     "lat": 37.9837385,
+     "lon": 23.7276281,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 52,
+     "enter_s": 115,
+     "exit_s": 110,
+     "by_line": {
+      "M1": {
+       "enter_s": 90,
+       "exit_s": 85
+      },
+      "M2": {
+       "enter_s": 115,
+       "exit_s": 110
+      }
+     }
+    },
+    {
+     "osm_id": 956501907,
+     "lat": 37.9843741,
+     "lon": 23.7276763,
+     "name": "Αγ. Κωνσταντίνου/Κοτοπούλη",
+     "wheelchair": "no",
+     "dist_station_m": 40,
+     "enter_s": 100,
+     "exit_s": 95,
+     "by_line": {
+      "M1": {
+       "enter_s": 75,
+       "exit_s": 70
+      },
+      "M2": {
+       "enter_s": 100,
+       "exit_s": 95
+      }
+     }
+    },
+    {
+     "osm_id": 956501980,
+     "lat": 37.9844424,
+     "lon": 23.7283776,
+     "name": "3ης Σεπτεμβρίου",
+     "wheelchair": "yes",
+     "dist_station_m": 50,
+     "enter_s": 110,
+     "exit_s": 105,
+     "by_line": {
+      "M1": {
+       "enter_s": 90,
+       "exit_s": 85
+      },
+      "M2": {
+       "enter_s": 110,
+       "exit_s": 105
+      }
+     }
+    },
+    {
+     "osm_id": 956502034,
+     "lat": 37.9836581,
+     "lon": 23.7281706,
+     "name": "Αθηνάς/Σταδίου",
+     "wheelchair": "no",
+     "dist_station_m": 53,
+     "enter_s": 115,
+     "exit_s": 110,
+     "by_line": {
+      "M1": {
+       "enter_s": 90,
+       "exit_s": 85
+      },
+      "M2": {
+       "enter_s": 115,
+       "exit_s": 110
+      }
+     }
+    },
+    {
+     "osm_id": 956502123,
+     "lat": 37.9844964,
+     "lon": 23.7278242,
+     "name": "Μαρ. Κοτοπούλη",
+     "wheelchair": "no",
+     "dist_station_m": 45,
+     "enter_s": 105,
+     "exit_s": 100,
+     "by_line": {
+      "M1": {
+       "enter_s": 85,
+       "exit_s": 80
+      },
+      "M2": {
+       "enter_s": 105,
+       "exit_s": 100
+      }
+     }
+    },
+    {
+     "osm_id": 956502242,
+     "lat": 37.9842105,
+     "lon": 23.7286513,
+     "name": "Πανεπιστημίου",
+     "wheelchair": "no",
+     "dist_station_m": 59,
+     "enter_s": 120,
+     "exit_s": 115,
+     "by_line": {
+      "M1": {
+       "enter_s": 100,
+       "exit_s": 95
+      },
+      "M2": {
+       "enter_s": 120,
+       "exit_s": 115
+      }
+     }
+    },
+    {
+     "osm_id": 3013373059,
+     "lat": 37.983862,
+     "lon": 23.7286582,
+     "name": "Πανεπιστημίου/Σταδίου",
+     "wheelchair": "no",
+     "dist_station_m": 65,
+     "enter_s": 130,
+     "exit_s": 125,
+     "by_line": {
+      "M1": {
+       "enter_s": 105,
+       "exit_s": 100
+      },
+      "M2": {
+       "enter_s": 130,
+       "exit_s": 125
+      }
+     }
+    },
+    {
+     "osm_id": 3013373077,
+     "lat": 37.9840032,
+     "lon": 23.7275785,
+     "name": "Πειραιώς/Αγ.Κωνσταντίνου",
+     "wheelchair": "no",
+     "dist_station_m": 38,
+     "enter_s": 100,
+     "exit_s": 95,
+     "by_line": {
+      "M1": {
+       "enter_s": 75,
+       "exit_s": 70
+      },
+      "M2": {
+       "enter_s": 100,
+       "exit_s": 95
+      }
+     }
+    },
+    {
+     "osm_id": 11746775584,
+     "lat": 37.9845337,
+     "lon": 23.727757,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 51,
+     "enter_s": 115,
+     "exit_s": 110,
+     "by_line": {
+      "M1": {
+       "enter_s": 90,
+       "exit_s": 85
+      },
+      "M2": {
+       "enter_s": 115,
+       "exit_s": 110
+      }
+     }
+    }
+   ],
+   "enter_s_median": 115,
+   "exit_s_median": 110
+  },
+  {
+   "osm_id": 251082983,
+   "stasy_id": "stasy:βικτωρια-metro",
+   "name_el": "Βικτώρια",
+   "name_en": "Victoria",
+   "lat": 37.9930729,
+   "lon": 23.7302665,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 8,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 8,
+     "depth_source": "estimate",
+     "note": "M1 underground, cut and cover; shallow",
+     "enter_s_median": 65,
+     "exit_s_median": 60
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1240862068,
+     "lat": 37.9931283,
+     "lon": 23.7300518,
+     "name": "Βικτώρια",
+     "wheelchair": "yes",
+     "dist_station_m": 20,
+     "enter_s": 60,
+     "exit_s": 55
+    },
+    {
+     "osm_id": 1609046913,
+     "lat": 37.9930814,
+     "lon": 23.7304312,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 14,
+     "enter_s": 60,
+     "exit_s": 55
+    },
+    {
+     "osm_id": 12377085816,
+     "lat": 37.9929713,
+     "lon": 23.7306097,
+     "name": "Βικτώρια",
+     "wheelchair": "no",
+     "dist_station_m": 32,
+     "enter_s": 70,
+     "exit_s": 65
+    },
+    {
+     "osm_id": 12377085817,
+     "lat": 37.9930402,
+     "lon": 23.7306246,
+     "name": "Βικτώρια",
+     "wheelchair": "no",
+     "dist_station_m": 32,
+     "enter_s": 70,
+     "exit_s": 65
+    },
+    {
+     "osm_id": 12377085818,
+     "lat": 37.9929491,
+     "lon": 23.7307556,
+     "name": "Βικτώρια",
+     "wheelchair": "no",
+     "dist_station_m": 45,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 12377085819,
+     "lat": 37.9930174,
+     "lon": 23.730763,
+     "name": "Βικτώρια",
+     "wheelchair": "no",
+     "dist_station_m": 44,
+     "enter_s": 80,
+     "exit_s": 75
+    },
+    {
+     "osm_id": 12381056608,
+     "lat": 37.9931075,
+     "lon": 23.7299495,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 28,
+     "enter_s": 65,
+     "exit_s": 60
+    },
+    {
+     "osm_id": 12381056611,
+     "lat": 37.9931862,
+     "lon": 23.729961,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 30,
+     "enter_s": 65,
+     "exit_s": 60
+    },
+    {
+     "osm_id": 12381056717,
+     "lat": 37.9932017,
+     "lon": 23.7300863,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 21,
+     "enter_s": 60,
+     "exit_s": 55
+    }
+   ],
+   "enter_s_median": 65,
+   "exit_s_median": 60
+  },
+  {
+   "osm_id": 1956875655,
+   "stasy_id": "stasy:αττικη-metro",
+   "name_el": "Αττική",
+   "name_en": "Attiki",
+   "lat": 37.9995238,
+   "lon": 23.7228379,
+   "lines": [
+    "M1",
+    "M2"
+   ],
+   "depth_m": 20,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 10,
+     "depth_source": "estimate",
+     "note": "M1 underground, cut and cover; shallow",
+     "enter_s_median": 90,
+     "exit_s_median": 85
+    },
+    {
+     "line": "M2",
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 110,
+     "exit_s_median": 105
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 624533835,
+     "lat": 37.9992895,
+     "lon": 23.7220889,
+     "name": "Λιοσίων [149-169]",
+     "wheelchair": "no",
+     "dist_station_m": 71,
+     "enter_s": 135,
+     "exit_s": 130,
+     "by_line": {
+      "M1": {
+       "enter_s": 115,
+       "exit_s": 110
+      },
+      "M2": {
+       "enter_s": 135,
+       "exit_s": 130
+      }
+     }
+    },
+    {
+     "osm_id": 663730536,
+     "lat": 37.9993075,
+     "lon": 23.7224987,
+     "name": "Λιοσίων",
+     "wheelchair": "no",
+     "dist_station_m": 38,
+     "enter_s": 100,
+     "exit_s": 95,
+     "by_line": {
+      "M1": {
+       "enter_s": 80,
+       "exit_s": 75
+      },
+      "M2": {
+       "enter_s": 100,
+       "exit_s": 95
+      }
+     }
+    },
+    {
+     "osm_id": 663730537,
+     "lat": 37.9994409,
+     "lon": 23.7233505,
+     "name": "Αδμητού",
+     "wheelchair": "yes",
+     "dist_station_m": 46,
+     "enter_s": 110,
+     "exit_s": 105,
+     "by_line": {
+      "M1": {
+       "enter_s": 90,
+       "exit_s": 85
+      },
+      "M2": {
+       "enter_s": 110,
+       "exit_s": 105
+      }
+     }
+    }
+   ],
+   "enter_s_median": 110,
+   "exit_s_median": 105
+  },
+  {
+   "osm_id": 2973313515,
+   "stasy_id": "stasy:αγιοσ-νικολαοσ-metro",
+   "name_el": "Άγιος Νικόλαος",
+   "name_en": "Agios Nikolaos",
+   "lat": 38.0069885,
+   "lon": 23.7277049,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 6,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street",
+     "enter_s_median": 75,
+     "exit_s_median": 70
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 75,
+   "exit_s_median": 70
+  },
+  {
+   "osm_id": 957182474,
+   "stasy_id": "stasy:κατω-πατησια-metro",
+   "name_el": "Κάτω Πατήσια",
+   "name_en": "Kato Patisia",
+   "lat": 38.0119232,
+   "lon": 23.7286475,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 6,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street",
+     "enter_s_median": 75,
+     "exit_s_median": 70
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 75,
+   "exit_s_median": 70
+  },
+  {
+   "osm_id": 957182417,
+   "stasy_id": "stasy:αγιοσ-ελευθεριοσ-metro",
+   "name_el": "Άγιος Ελευθέριος",
+   "name_en": "Agios Eleftherios",
+   "lat": 38.0200358,
+   "lon": 23.7317451,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 6,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street",
+     "enter_s_median": 75,
+     "exit_s_median": 70
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 75,
+   "exit_s_median": 70
+  },
+  {
+   "osm_id": 957178130,
+   "stasy_id": "stasy:ανω-πατησια-metro",
+   "name_el": "Άνω Πατήσια",
+   "name_en": "Ano Patisia",
+   "lat": 38.0238389,
+   "lon": 23.7360222,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 6,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street",
+     "enter_s_median": 75,
+     "exit_s_median": 70
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 75,
+   "exit_s_median": 70
+  },
+  {
+   "osm_id": 957178322,
+   "stasy_id": "stasy:περισσοσ-metro",
+   "name_el": "Περισσός",
+   "name_en": "Perissos",
+   "lat": 38.0328448,
+   "lon": 23.7447123,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 6,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street",
+     "enter_s_median": 75,
+     "exit_s_median": 70
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 75,
+   "exit_s_median": 70
+  },
+  {
+   "osm_id": 957178135,
+   "stasy_id": "stasy:πευκακια-metro",
+   "name_el": "Πευκάκια",
+   "name_en": "Pefkakia",
+   "lat": 38.0371241,
+   "lon": 23.7501217,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 70,
+     "exit_s_median": 65
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 70,
+   "exit_s_median": 65
+  },
+  {
+   "osm_id": 957178165,
+   "stasy_id": "stasy:νεα-ιωνια-metro",
+   "name_el": "Νέα Ιωνία",
+   "name_en": "Nea Ionia",
+   "lat": 38.0414993,
+   "lon": 23.7549034,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 55,
+     "exit_s_median": 50
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 13230494471,
+     "lat": 38.04164,
+     "lon": 23.755031,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 19,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13230494477,
+     "lat": 38.0414781,
+     "lon": 23.7550834,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 16,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 55,
+   "exit_s_median": 50
+  },
+  {
+   "osm_id": 3951242228,
+   "stasy_id": "stasy:ηρακλειο-metro",
+   "name_el": "Ηράκλειο",
+   "name_en": "Irakleio",
+   "lat": 38.0462663,
+   "lon": 23.766037,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 55,
+     "exit_s_median": 50
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 13101878753,
+     "lat": 38.0463054,
+     "lon": 23.7662764,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 21,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13101878760,
+     "lat": 38.0461241,
+     "lon": 23.7660473,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 16,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 55,
+   "exit_s_median": 50
+  },
+  {
+   "osm_id": 4998101321,
+   "stasy_id": "stasy:ειρηνη-metro",
+   "name_el": "Ειρήνη",
+   "name_en": "Eirini",
+   "lat": 38.0433749,
+   "lon": 23.7830457,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 55,
+     "exit_s_median": 50
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 13096440902,
+     "lat": 38.0430236,
+     "lon": 23.783807,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 77,
+     "enter_s": 110,
+     "exit_s": 105
+    },
+    {
+     "osm_id": 13096440912,
+     "lat": 38.0435865,
+     "lon": 23.7829567,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 25,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 13096440914,
+     "lat": 38.043347,
+     "lon": 23.7833694,
+     "name": "",
+     "wheelchair": "limited",
+     "dist_station_m": 29,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 55,
+   "exit_s_median": 50
+  },
+  {
+   "osm_id": 10700888566,
+   "stasy_id": "stasy:νερατζιωτισσα-metro",
+   "name_el": "Νερατζιώτισσα",
+   "name_en": "Neratziotissa",
+   "lat": 38.0450998,
+   "lon": 23.7931826,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 100,
+     "exit_s_median": 95
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 939520845,
+     "lat": 38.0447092,
+     "lon": 23.7925712,
+     "name": "",
+     "wheelchair": "limited",
+     "dist_station_m": 69,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 12842943428,
+     "lat": 38.0455897,
+     "lon": 23.7933436,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 56,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 12842943432,
+     "lat": 38.0447886,
+     "lon": 23.7924594,
+     "name": "",
+     "wheelchair": "limited",
+     "dist_station_m": 72,
+     "enter_s": 105,
+     "exit_s": 100
+    }
+   ],
+   "enter_s_median": 100,
+   "exit_s_median": 95
+  },
+  {
+   "osm_id": 5374496212,
+   "stasy_id": "stasy:μαρουσι-metro",
+   "name_el": "Μαρούσι",
+   "name_en": "Marousi",
+   "lat": 38.0562402,
+   "lon": 23.804941,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 60,
+     "exit_s_median": 55
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 12806139749,
+     "lat": 38.0560969,
+     "lon": 23.8046426,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 31,
+     "enter_s": 60,
+     "exit_s": 55
+    },
+    {
+     "osm_id": 12806139750,
+     "lat": 38.0562337,
+     "lon": 23.8049001,
+     "name": "",
+     "dist_station_m": 4,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 60,
+   "exit_s_median": 55
+  },
+  {
+   "osm_id": 5369376192,
+   "stasy_id": "stasy:κατ-metro",
+   "name_el": "ΚΑΤ",
+   "name_en": "KAT",
+   "lat": 38.0655977,
+   "lon": 23.8039921,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 70,
+     "exit_s_median": 65
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 70,
+   "exit_s_median": 65
+  },
+  {
+   "osm_id": 2024235425,
+   "stasy_id": "stasy:κηφισια-metro",
+   "name_el": "Κηφισιά",
+   "name_en": "Kifissia",
+   "lat": 38.0736082,
+   "lon": 23.8082244,
+   "lines": [
+    "M1"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M1",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 55,
+     "exit_s_median": 50
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 13172075729,
+     "lat": 38.0737183,
+     "lon": 23.8082721,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 13,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 55,
+   "exit_s_median": 50
+  },
+  {
+   "osm_id": 2393088478,
+   "stasy_id": "stasy:ελληνικο-metro",
+   "name_el": "Ελληνικό",
+   "name_en": "Elliniko",
+   "lat": 37.8925913,
+   "lon": 23.7471137,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 15,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 15,
+     "depth_source": "estimate",
+     "note": "M2 terminal, cut and cover; shallower than the TBM stations",
+     "enter_s_median": 90,
+     "exit_s_median": 85
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2396459256,
+     "lat": 37.8923829,
+     "lon": 23.7478382,
+     "name": "Λεωφόρος Βουλιαγμένης προς Αθήνα",
+     "wheelchair": "yes",
+     "dist_station_m": 68,
+     "enter_s": 120,
+     "exit_s": 115
+    },
+    {
+     "osm_id": 2396459257,
+     "lat": 37.8924453,
+     "lon": 23.7471437,
+     "name": "Λεωφόρος Βουλιαγμένης προς Γλυφάδα",
+     "dist_station_m": 16,
+     "enter_s": 75,
+     "exit_s": 70
+    },
+    {
+     "osm_id": 4614679125,
+     "lat": 37.8926769,
+     "lon": 23.747701,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 52,
+     "enter_s": 105,
+     "exit_s": 100
+    },
+    {
+     "osm_id": 11746775617,
+     "lat": 37.892408,
+     "lon": 23.7470089,
+     "name": "",
+     "elevator": true,
+     "dist_station_m": 22,
+     "enter_s": 75,
+     "exit_s": 70
+    }
+   ],
+   "enter_s_median": 90,
+   "exit_s_median": 85
+  },
+  {
+   "osm_id": 4727202073,
+   "stasy_id": "stasy:αργυρουπολη-metro",
+   "name_el": "Αργυρούπολη",
+   "name_en": "Argyroupoli",
+   "lat": 37.9030265,
+   "lon": 23.7454985,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 105,
+     "exit_s_median": 100
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2396459258,
+     "lat": 37.9029587,
+     "lon": 23.7455138,
+     "name": "Λεωφόρος Βουλιαγμένης προς Γλυφάδα",
+     "dist_station_m": 8,
+     "enter_s": 80,
+     "exit_s": 75
+    },
+    {
+     "osm_id": 2396459259,
+     "lat": 37.9033713,
+     "lon": 23.7462464,
+     "name": "Λεωφόρος Βουλιαγμένης προς Αθήνα",
+     "wheelchair": "yes",
+     "dist_station_m": 76,
+     "enter_s": 135,
+     "exit_s": 130
+    },
+    {
+     "osm_id": 4178642241,
+     "lat": 37.9029572,
+     "lon": 23.7463028,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 71,
+     "enter_s": 130,
+     "exit_s": 125
+    },
+    {
+     "osm_id": 4178642242,
+     "lat": 37.9029296,
+     "lon": 23.7453284,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 18,
+     "enter_s": 80,
+     "exit_s": 75
+    }
+   ],
+   "enter_s_median": 105,
+   "exit_s_median": 100
+  },
+  {
+   "osm_id": 2200308961,
+   "stasy_id": "stasy:αλιμοσ-metro",
+   "name_el": "Άλιμος",
+   "name_en": "Alimos",
+   "lat": 37.918092,
+   "lon": 23.7442245,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 85,
+     "exit_s_median": 80
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2396459260,
+     "lat": 37.9179433,
+     "lon": 23.7450161,
+     "name": "Λεωφόρος Βουλιαγμένης προς Αθήνα",
+     "wheelchair": "yes",
+     "dist_station_m": 71,
+     "enter_s": 130,
+     "exit_s": 125
+    },
+    {
+     "osm_id": 2396459261,
+     "lat": 37.9179714,
+     "lon": 23.7440721,
+     "name": "Λεωφόρος Βουλιαγμένης προς Γλυφάδα",
+     "wheelchair": "yes",
+     "dist_station_m": 19,
+     "enter_s": 80,
+     "exit_s": 75
+    },
+    {
+     "osm_id": 8697318806,
+     "lat": 37.9179866,
+     "lon": 23.7439196,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 29,
+     "enter_s": 85,
+     "exit_s": 80
+    }
+   ],
+   "enter_s_median": 85,
+   "exit_s_median": 80
+  },
+  {
+   "osm_id": 2200308970,
+   "stasy_id": "stasy:ηλιουπολη-metro",
+   "name_el": "Ηλιούπολη",
+   "name_en": "Ilioupoli",
+   "lat": 37.9296605,
+   "lon": 23.7444679,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 100,
+     "exit_s_median": 95
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2396459262,
+     "lat": 37.9294828,
+     "lon": 23.74411,
+     "name": "Λεωφόρος Βουλιαγμένης προς Γλυφάδα",
+     "wheelchair": "yes",
+     "dist_station_m": 37,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 2396459263,
+     "lat": 37.9295674,
+     "lon": 23.7449225,
+     "name": "Λεωφόρος Βουλιαγμένης προς Αθήνα",
+     "wheelchair": "yes",
+     "dist_station_m": 41,
+     "enter_s": 100,
+     "exit_s": 95
+    }
+   ],
+   "enter_s_median": 100,
+   "exit_s_median": 95
+  },
+  {
+   "osm_id": 518535675,
+   "stasy_id": "stasy:αγ.-δημητριοσ-metro",
+   "name_el": "Άγιος Δημήτριος",
+   "name_en": "Agios Dimitrios",
+   "lat": 37.9404334,
+   "lon": 23.7407042,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Άγιος_Δημήτριος",
+     "note": "platform depth 18 m",
+     "enter_s_median": 130,
+     "exit_s_median": 125
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2482309730,
+     "lat": 37.9410419,
+     "lon": 23.7407452,
+     "name": "Άγιος Δημήτριος",
+     "dist_station_m": 68,
+     "enter_s": 125,
+     "exit_s": 120
+    },
+    {
+     "osm_id": 2482310246,
+     "lat": 37.9407241,
+     "lon": 23.7402954,
+     "name": "Άγιος Δημήτριος",
+     "wheelchair": "no",
+     "dist_station_m": 48,
+     "enter_s": 105,
+     "exit_s": 100
+    },
+    {
+     "osm_id": 2482310349,
+     "lat": 37.9400775,
+     "lon": 23.7410433,
+     "name": "Άγιος Δημήτριος",
+     "wheelchair": "yes",
+     "dist_station_m": 50,
+     "enter_s": 110,
+     "exit_s": 105
+    },
+    {
+     "osm_id": 2482310371,
+     "lat": 37.939828,
+     "lon": 23.7405457,
+     "name": "Άγιος Δημήτριος",
+     "wheelchair": "yes",
+     "dist_station_m": 69,
+     "enter_s": 130,
+     "exit_s": 125
+    },
+    {
+     "osm_id": 11746775614,
+     "lat": 37.9411221,
+     "lon": 23.7405357,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 78,
+     "enter_s": 140,
+     "exit_s": 135
+    },
+    {
+     "osm_id": 11746775615,
+     "lat": 37.9395978,
+     "lon": 23.7406303,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 93,
+     "enter_s": 155,
+     "exit_s": 150
+    }
+   ],
+   "enter_s_median": 130,
+   "exit_s_median": 125
+  },
+  {
+   "osm_id": 2482323248,
+   "stasy_id": "stasy:δαφνη-metro",
+   "name_el": "Δάφνη",
+   "name_en": "Dafni",
+   "lat": 37.9495601,
+   "lon": 23.7372326,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Δάφνη_(Μετρό_Αθήνας)",
+     "note": "platform depth 18 m",
+     "enter_s_median": 95,
+     "exit_s_median": 90
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1433494589,
+     "lat": 37.9492361,
+     "lon": 23.7372177,
+     "name": "Στριγγάρη/Αγίου Δημητρίου",
+     "wheelchair": "no",
+     "dist_station_m": 36,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 1433494602,
+     "lat": 37.9498941,
+     "lon": 23.7374956,
+     "name": "Παπαναστασίου",
+     "wheelchair": "no",
+     "dist_station_m": 44,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 12064542459,
+     "lat": 37.9494879,
+     "lon": 23.7372414,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 8,
+     "enter_s": 80,
+     "exit_s": 75
+    }
+   ],
+   "enter_s_median": 95,
+   "exit_s_median": 90
+  },
+  {
+   "osm_id": 1957144317,
+   "stasy_id": "stasy:αγιοσ-ιωαννησ-metro",
+   "name_el": "Άγιος Ιωάννης",
+   "name_en": "Agios Ioannis",
+   "lat": 37.9564304,
+   "lon": 23.7346855,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 20,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 95,
+     "exit_s_median": 90
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 843140070,
+     "lat": 37.9563509,
+     "lon": 23.734327,
+     "name": "Πυθέου",
+     "wheelchair": "no",
+     "dist_station_m": 33,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 843140115,
+     "lat": 37.9566555,
+     "lon": 23.7346154,
+     "name": "Κασομούλη/Βουλιαγμένης",
+     "wheelchair": "no",
+     "dist_station_m": 26,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 13686748702,
+     "lat": 37.9566412,
+     "lon": 23.7342245,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 47,
+     "enter_s": 110,
+     "exit_s": 105
+    }
+   ],
+   "enter_s_median": 95,
+   "exit_s_median": 90
+  },
+  {
+   "osm_id": 1957144325,
+   "stasy_id": "stasy:ν.κοσμοσ-metro",
+   "name_el": "Νέος Κόσμος",
+   "name_en": "Neos Kosmos",
+   "lat": 37.9576705,
+   "lon": 23.7283724,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 20,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 85,
+     "exit_s_median": 80
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1449578606,
+     "lat": 37.9576036,
+     "lon": 23.7284103,
+     "name": "Κασομούλη/Ηλία Ηλιού",
+     "wheelchair": "no",
+     "dist_station_m": 8,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 1449578608,
+     "lat": 37.9580386,
+     "lon": 23.7276965,
+     "name": "Κασομούλη/Πίσσα",
+     "wheelchair": "no",
+     "dist_station_m": 72,
+     "enter_s": 135,
+     "exit_s": 130
+    },
+    {
+     "osm_id": 13685744315,
+     "lat": 37.9575821,
+     "lon": 23.7282396,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 15,
+     "enter_s": 85,
+     "exit_s": 80
+    }
+   ],
+   "enter_s_median": 85,
+   "exit_s_median": 80
+  },
+  {
+   "osm_id": 1957144329,
+   "stasy_id": "stasy:συγγρου-φιξ-metro",
+   "name_el": "Συγγρού-Φιξ",
+   "name_en": "Syngrou-Fix",
+   "lat": 37.9646255,
+   "lon": 23.7268179,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 20,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 85,
+     "exit_s_median": 80
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1449578609,
+     "lat": 37.9644284,
+     "lon": 23.7268013,
+     "name": "Συγγρού/Καλλιρόης",
+     "wheelchair": "no",
+     "dist_station_m": 22,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 1449578610,
+     "lat": 37.9648004,
+     "lon": 23.7267228,
+     "name": "Συγγρού/Δράκου",
+     "wheelchair": "no",
+     "dist_station_m": 21,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 9459738579,
+     "lat": 37.9641939,
+     "lon": 23.7266014,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 52,
+     "enter_s": 115,
+     "exit_s": 110
+    }
+   ],
+   "enter_s_median": 85,
+   "exit_s_median": 80
+  },
+  {
+   "osm_id": 1957144319,
+   "stasy_id": "stasy:ακροπολη-metro",
+   "name_el": "Ακρόπολη",
+   "name_en": "Akropoli",
+   "lat": 37.9688593,
+   "lon": 23.7295312,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 28,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 28,
+     "depth_source": "estimate",
+     "note": "M2 Akropoli: deep multi-level station under the historic centre; no published figure",
+     "enter_s_median": 105,
+     "exit_s_median": 100
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1449578612,
+     "lat": 37.9690009,
+     "lon": 23.7295354,
+     "name": "Μακρυγιάννη/Διονυσίου Αεροπαγίτου",
+     "wheelchair": "no",
+     "dist_station_m": 16,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 4262379311,
+     "lat": 37.9686867,
+     "lon": 23.7297472,
+     "name": "Μακρυγιάννη/Αθανάσιου Διάκου",
+     "wheelchair": "no",
+     "dist_station_m": 27,
+     "enter_s": 105,
+     "exit_s": 100
+    },
+    {
+     "osm_id": 9472115085,
+     "lat": 37.9686137,
+     "lon": 23.729379,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 30,
+     "enter_s": 105,
+     "exit_s": 100
+    }
+   ],
+   "enter_s_median": 105,
+   "exit_s_median": 100
+  },
+  {
+   "osm_id": 5374534510,
+   "stasy_id": "stasy:συνταγμα-metro",
+   "name_el": "Σύνταγμα",
+   "name_en": "Syntagma",
+   "lat": 37.9754953,
+   "lon": 23.7356676,
+   "lines": [
+    "M2",
+    "M3"
+   ],
+   "depth_m": 28,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 17,
+     "depth_source": "sourced",
+     "source": "https://www.carandmotor.gr/nea/metro-se-ti-bathos-kinoyntai-oi-syrmoi-stin-athina",
+     "note": "rails of M2 at 17 m",
+     "enter_s_median": 120,
+     "exit_s_median": 115
+    },
+    {
+     "line": "M3",
+     "depth_m": 28,
+     "depth_source": "sourced",
+     "source": "https://www.carandmotor.gr/nea/metro-se-ti-bathos-kinoyntai-oi-syrmoi-stin-athina",
+     "note": "rails of M3 at 28 m",
+     "enter_s_median": 140,
+     "exit_s_median": 135
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 250694945,
+     "lat": 37.9753598,
+     "lon": 23.7353583,
+     "name": "Πλατεία Συντάγματος",
+     "wheelchair": "yes",
+     "dist_station_m": 31,
+     "enter_s": 110,
+     "exit_s": 105,
+     "by_line": {
+      "M2": {
+       "enter_s": 85,
+       "exit_s": 80
+      },
+      "M3": {
+       "enter_s": 110,
+       "exit_s": 105
+      }
+     }
+    },
+    {
+     "osm_id": 250696106,
+     "lat": 37.9762113,
+     "lon": 23.7356068,
+     "name": "Μεγάλη Βρεταννία",
+     "wheelchair": "no",
+     "dist_station_m": 80,
+     "enter_s": 160,
+     "exit_s": 155,
+     "by_line": {
+      "M2": {
+       "enter_s": 140,
+       "exit_s": 135
+      },
+      "M3": {
+       "enter_s": 160,
+       "exit_s": 155
+      }
+     }
+    },
+    {
+     "osm_id": 250696108,
+     "lat": 37.9755958,
+     "lon": 23.7354003,
+     "name": "Πλατεία Συντάγματος",
+     "wheelchair": "yes",
+     "dist_station_m": 26,
+     "enter_s": 100,
+     "exit_s": 95,
+     "by_line": {
+      "M2": {
+       "enter_s": 80,
+       "exit_s": 75
+      },
+      "M3": {
+       "enter_s": 100,
+       "exit_s": 95
+      }
+     }
+    },
+    {
+     "osm_id": 1872639338,
+     "lat": 37.9763426,
+     "lon": 23.7356344,
+     "name": "Μεγάλη Βρεταννία",
+     "wheelchair": "no",
+     "dist_station_m": 94,
+     "enter_s": 175,
+     "exit_s": 170,
+     "by_line": {
+      "M2": {
+       "enter_s": 155,
+       "exit_s": 150
+      },
+      "M3": {
+       "enter_s": 175,
+       "exit_s": 170
+      }
+     }
+    },
+    {
+     "osm_id": 2396810677,
+     "lat": 37.97468,
+     "lon": 23.7356847,
+     "name": "Αμαλίας / Εθνικός Κήπος",
+     "wheelchair": "no",
+     "dist_station_m": 91,
+     "enter_s": 170,
+     "exit_s": 165,
+     "by_line": {
+      "M2": {
+       "enter_s": 150,
+       "exit_s": 145
+      },
+      "M3": {
+       "enter_s": 170,
+       "exit_s": 165
+      }
+     }
+    },
+    {
+     "osm_id": 7489185769,
+     "lat": 37.9752559,
+     "lon": 23.7353061,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 41,
+     "enter_s": 120,
+     "exit_s": 115,
+     "by_line": {
+      "M2": {
+       "enter_s": 95,
+       "exit_s": 90
+      },
+      "M3": {
+       "enter_s": 120,
+       "exit_s": 115
+      }
+     }
+    }
+   ],
+   "enter_s_median": 140,
+   "exit_s_median": 135
+  },
+  {
+   "osm_id": 250920014,
+   "stasy_id": "stasy:πανεπιστημιο-metro",
+   "name_el": "Πανεπιστήμιο",
+   "name_en": "Panepistimio",
+   "lat": 37.9803554,
+   "lon": 23.7330199,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 20,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 100,
+     "exit_s_median": 95
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 956502037,
+     "lat": 37.9800465,
+     "lon": 23.7324086,
+     "name": "Κοραή",
+     "wheelchair": "yes",
+     "dist_station_m": 64,
+     "enter_s": 125,
+     "exit_s": 120
+    },
+    {
+     "osm_id": 2893297308,
+     "lat": 37.9801273,
+     "lon": 23.7332937,
+     "name": "Ακαδημία",
+     "wheelchair": "no",
+     "dist_station_m": 35,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 2893297343,
+     "lat": 37.9806765,
+     "lon": 23.7328343,
+     "name": "Εθνική Βιβλιοθήκη",
+     "wheelchair": "no",
+     "dist_station_m": 39,
+     "enter_s": 100,
+     "exit_s": 95
+    }
+   ],
+   "enter_s_median": 100,
+   "exit_s_median": 95
+  },
+  {
+   "osm_id": 251083112,
+   "stasy_id": "stasy:μεταξουργειο-metro",
+   "name_el": "Μεταξουργείο",
+   "name_en": "Metaxourgeio",
+   "lat": 37.9858525,
+   "lon": 23.7213796,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Μεταξουργείο_(Μετρό_Αθήνας)",
+     "note": "underground, 18 m, two side platforms",
+     "enter_s_median": 115,
+     "exit_s_median": 110
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1456071767,
+     "lat": 37.9859212,
+     "lon": 23.7211372,
+     "name": "Πλ. Καραϊσκάκη",
+     "wheelchair": "no",
+     "dist_station_m": 23,
+     "enter_s": 80,
+     "exit_s": 75
+    },
+    {
+     "osm_id": 1456071769,
+     "lat": 37.9866141,
+     "lon": 23.72109,
+     "name": "Δηληγιάνννη",
+     "wheelchair": "yes",
+     "dist_station_m": 89,
+     "enter_s": 150,
+     "exit_s": 145
+    }
+   ],
+   "enter_s_median": 115,
+   "exit_s_median": 110
+  },
+  {
+   "osm_id": 251083102,
+   "stasy_id": "stasy:σ.-λαρισησ-metro",
+   "name_el": "Σταθμός Λαρίσης",
+   "name_en": "Larissa Station",
+   "lat": 37.9922822,
+   "lon": 23.7207199,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 110,
+     "exit_s_median": 105
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1434352135,
+     "lat": 37.9921622,
+     "lon": 23.7214725,
+     "name": "Δηληγιάννη/Φιλαδελφείας",
+     "wheelchair": "no",
+     "dist_station_m": 67,
+     "enter_s": 125,
+     "exit_s": 120
+    },
+    {
+     "osm_id": 1635293645,
+     "lat": 37.9920355,
+     "lon": 23.7209666,
+     "name": "Σταθμός Λαρίσης (ΟΣΕ)",
+     "wheelchair": "no",
+     "dist_station_m": 35,
+     "enter_s": 90,
+     "exit_s": 85
+    }
+   ],
+   "enter_s_median": 110,
+   "exit_s_median": 105
+  },
+  {
+   "osm_id": 626786830,
+   "stasy_id": "stasy:σεπολια-metro",
+   "name_el": "Σεπόλια",
+   "name_en": "Sepolia",
+   "lat": 38.0026101,
+   "lon": 23.7140398,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 20,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 115,
+     "exit_s_median": 110
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2484169271,
+     "lat": 38.0028203,
+     "lon": 23.7136761,
+     "name": "Αντιγόνης [199-201]",
+     "wheelchair": "no",
+     "dist_station_m": 40,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 2484169555,
+     "lat": 38.0029205,
+     "lon": 23.7131195,
+     "name": "Αντιγόνης [195-197]",
+     "wheelchair": "no",
+     "dist_station_m": 88,
+     "enter_s": 155,
+     "exit_s": 150
+    },
+    {
+     "osm_id": 5085084780,
+     "lat": 38.002661,
+     "lon": 23.7136003,
+     "name": "Αντιγόνης [216-220]",
+     "wheelchair": "no",
+     "dist_station_m": 39,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 13962430296,
+     "lat": 38.0028948,
+     "lon": 23.7134632,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 60,
+     "enter_s": 125,
+     "exit_s": 120
+    }
+   ],
+   "enter_s_median": 115,
+   "exit_s_median": 110
+  },
+  {
+   "osm_id": 638707500,
+   "stasy_id": "stasy:αγιοσ-αντωνιοσ-metro",
+   "name_el": "Άγιος Αντώνιος",
+   "name_en": "Agios Antonios",
+   "lat": 38.006104,
+   "lon": 23.6997301,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 110,
+     "exit_s_median": 105
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2484170076,
+     "lat": 38.006223,
+     "lon": 23.699296,
+     "name": "Οδός Εθνάρχου Μακαρίου",
+     "wheelchair": "no",
+     "dist_station_m": 40,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 2484170107,
+     "lat": 38.0066022,
+     "lon": 23.6994886,
+     "name": "Πλατεία Αγίου Αντωνίου",
+     "wheelchair": "yes",
+     "dist_station_m": 59,
+     "enter_s": 120,
+     "exit_s": 115
+    }
+   ],
+   "enter_s_median": 110,
+   "exit_s_median": 105
+  },
+  {
+   "osm_id": 2251078982,
+   "stasy_id": "stasy:περιστερι-metro",
+   "name_el": "Περιστέρι",
+   "name_en": "Peristeri",
+   "lat": 38.0128951,
+   "lon": 23.6957764,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 105,
+     "exit_s_median": 100
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2251078875,
+     "lat": 38.013208,
+     "lon": 23.6954255,
+     "name": "Πλατεία Δημοκρατίας",
+     "wheelchair": "no",
+     "dist_station_m": 46,
+     "enter_s": 105,
+     "exit_s": 100
+    },
+    {
+     "osm_id": 2251078907,
+     "lat": 38.0131779,
+     "lon": 23.6966573,
+     "name": "Λεωφ. Παναγή Τσαλδάρη",
+     "wheelchair": "no",
+     "dist_station_m": 83,
+     "enter_s": 145,
+     "exit_s": 140
+    },
+    {
+     "osm_id": 13962438325,
+     "lat": 38.0128341,
+     "lon": 23.6961953,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 37,
+     "enter_s": 95,
+     "exit_s": 90
+    }
+   ],
+   "enter_s_median": 105,
+   "exit_s_median": 100
+  },
+  {
+   "osm_id": 2115108603,
+   "stasy_id": "stasy:ανθουπολη-metro",
+   "name_el": "Ανθούπολη",
+   "name_en": "Anthoupoli",
+   "lat": 38.0171395,
+   "lon": 23.6909111,
+   "lines": [
+    "M2"
+   ],
+   "depth_m": 18,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M2",
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 130,
+     "exit_s_median": 125
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2251078970,
+     "lat": 38.0163446,
+     "lon": 23.6917401,
+     "name": "Λεωφ. Παναγή Τσαλδάρη",
+     "wheelchair": "no",
+     "dist_station_m": 115,
+     "enter_s": 180,
+     "exit_s": 175
+    },
+    {
+     "osm_id": 2251078976,
+     "lat": 38.0171098,
+     "lon": 23.691093,
+     "name": "Οδός Αναπαύσεως",
+     "wheelchair": "yes",
+     "dist_station_m": 16,
+     "enter_s": 80,
+     "exit_s": 75
+    }
+   ],
+   "enter_s_median": 130,
+   "exit_s_median": 125
+  },
+  {
+   "osm_id": 2724167854,
+   "stasy_id": "stasy:δημοτικο-θεατρο-metro",
+   "name_el": "Δημοτικό Θέατρο",
+   "name_en": "Dimotiko Theatro",
+   "lat": 37.9429026,
+   "lon": 23.6475856,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 20,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 115,
+     "exit_s_median": 110
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 10567648539,
+     "lat": 37.9430378,
+     "lon": 23.6477854,
+     "name": "Πλατεία Δημοτικού Θεάτρου",
+     "dist_station_m": 23,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 10567687141,
+     "lat": 37.9426349,
+     "lon": 23.6470472,
+     "name": "Πλατεία Κοραή",
+     "dist_station_m": 56,
+     "enter_s": 120,
+     "exit_s": 115
+    },
+    {
+     "osm_id": 11746464023,
+     "lat": 37.9435888,
+     "lon": 23.6469766,
+     "name": "Πλατεία Παύλου Μπακογιάννη-Δημοτικό Θέατρο",
+     "dist_station_m": 93,
+     "enter_s": 160,
+     "exit_s": 155
+    },
+    {
+     "osm_id": 12383407397,
+     "lat": 37.9430676,
+     "lon": 23.6477049,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 21,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 12383407398,
+     "lat": 37.9424253,
+     "lon": 23.6474693,
+     "name": "",
+     "dist_station_m": 54,
+     "enter_s": 115,
+     "exit_s": 110
+    }
+   ],
+   "enter_s_median": 115,
+   "exit_s_median": 110
+  },
+  {
+   "osm_id": 2397979323,
+   "stasy_id": "stasy:πειραιασ-metro",
+   "name_el": "Πειραιάς",
+   "name_en": "Piraeus",
+   "lat": 37.9481127,
+   "lon": 23.6423064,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 25,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 25,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Πειραιάς_(Μετρό_Αθήνας)",
+     "note": "platforms of M3 at 25 m",
+     "enter_s_median": 95,
+     "exit_s_median": 90
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2138026371,
+     "lat": 37.9478447,
+     "lon": 23.6428691,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 58,
+     "enter_s": 130,
+     "exit_s": 125
+    },
+    {
+     "osm_id": 2138026377,
+     "lat": 37.9478597,
+     "lon": 23.6426732,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 43,
+     "enter_s": 115,
+     "exit_s": 110
+    },
+    {
+     "osm_id": 2138026434,
+     "lat": 37.9480823,
+     "lon": 23.642492,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 17,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 12360218047,
+     "lat": 37.9478045,
+     "lon": 23.6426136,
+     "name": "Πλατεία Οδησσού",
+     "wheelchair": "no",
+     "dist_station_m": 44,
+     "enter_s": 115,
+     "exit_s": 110
+    },
+    {
+     "osm_id": 13266762105,
+     "lat": 37.9479569,
+     "lon": 23.6420722,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 27,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 13271340429,
+     "lat": 37.9482534,
+     "lon": 23.6420799,
+     "name": "Λιμάνι Πειραιά",
+     "wheelchair": "no",
+     "dist_station_m": 25,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 13715066097,
+     "lat": 37.9479573,
+     "lon": 23.6420949,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 25,
+     "enter_s": 95,
+     "exit_s": 90
+    }
+   ],
+   "enter_s_median": 95,
+   "exit_s_median": 90
+  },
+  {
+   "osm_id": 2397979321,
+   "stasy_id": "stasy:μανιατικα-metro",
+   "name_el": "Μανιάτικα",
+   "name_en": "Maniatika",
+   "lat": 37.9595528,
+   "lon": 23.6397846,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 22,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 95,
+     "exit_s_median": 90
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 10598481084,
+     "lat": 37.9596744,
+     "lon": 23.6399924,
+     "name": "Οδός Αιτωλικού",
+     "wheelchair": "no",
+     "dist_station_m": 23,
+     "enter_s": 90,
+     "exit_s": 85
+    },
+    {
+     "osm_id": 13653654623,
+     "lat": 37.959781,
+     "lon": 23.6399895,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 31,
+     "enter_s": 95,
+     "exit_s": 90
+    }
+   ],
+   "enter_s_median": 95,
+   "exit_s_median": 90
+  },
+  {
+   "osm_id": 7690300219,
+   "stasy_id": "stasy:νικαια-metro",
+   "name_el": "Νίκαια",
+   "name_en": "Nikaia",
+   "lat": 37.9657507,
+   "lon": 23.6473298,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 22,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 22,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Νίκαια_(Μετρό_Αθήνας)",
+     "note": "platforms at 22 m",
+     "enter_s_median": 95,
+     "exit_s_median": 90
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 9869672639,
+     "lat": 37.9662549,
+     "lon": 23.6470685,
+     "name": "Οδός Τσαλδάρη",
+     "wheelchair": "no",
+     "dist_station_m": 61,
+     "enter_s": 130,
+     "exit_s": 125
+    },
+    {
+     "osm_id": 10598488867,
+     "lat": 37.9657329,
+     "lon": 23.6476831,
+     "name": "Πλατεία Ελ. Βενιζέλου",
+     "wheelchair": "no",
+     "dist_station_m": 31,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 10598488868,
+     "lat": 37.9660282,
+     "lon": 23.6473449,
+     "name": "Οδός Καρακουλουξή",
+     "wheelchair": "no",
+     "dist_station_m": 31,
+     "enter_s": 95,
+     "exit_s": 90
+    },
+    {
+     "osm_id": 10598488869,
+     "lat": 37.9655792,
+     "lon": 23.6470649,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 30,
+     "enter_s": 95,
+     "exit_s": 90
+    }
+   ],
+   "enter_s_median": 95,
+   "exit_s_median": 90
+  },
+  {
+   "osm_id": 7690300218,
+   "stasy_id": "stasy:κορυδαλλοσ-metro",
+   "name_el": "Κορυδαλλός",
+   "name_en": "Korydallos",
+   "lat": 37.9770493,
+   "lon": 23.6504072,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 26,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 26,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Κορυδαλλός_(Μετρό_Αθήνας)",
+     "note": "platforms at 26 m",
+     "enter_s_median": 140,
+     "exit_s_median": 135
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 9779489937,
+     "lat": 37.9778152,
+     "lon": 23.6503261,
+     "name": "Οδός Αγίου Γεωργίου",
+     "wheelchair": "no",
+     "dist_station_m": 86,
+     "enter_s": 165,
+     "exit_s": 160
+    },
+    {
+     "osm_id": 9779489938,
+     "lat": 37.9768007,
+     "lon": 23.6507259,
+     "name": "Πλατεία Ελευθερίας",
+     "wheelchair": "no",
+     "dist_station_m": 39,
+     "enter_s": 115,
+     "exit_s": 110
+    }
+   ],
+   "enter_s_median": 140,
+   "exit_s_median": 135
+  },
+  {
+   "osm_id": 7690300217,
+   "stasy_id": "stasy:αγια-βαρβαρα-metro",
+   "name_el": "Αγία Βαρβάρα",
+   "name_en": "Agia Varvara",
+   "lat": 37.9899656,
+   "lon": 23.6593325,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 20,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 20,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Αγία_Βαρβάρα_(Μετρό_Αθήνας)",
+     "note": "platforms at 20 m",
+     "enter_s_median": 95,
+     "exit_s_median": 90
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 10586515824,
+     "lat": 37.990064,
+     "lon": 23.6592428,
+     "name": "Οδός Κρήτης",
+     "wheelchair": "no",
+     "dist_station_m": 13,
+     "enter_s": 85,
+     "exit_s": 80
+    },
+    {
+     "osm_id": 10586515825,
+     "lat": 37.9900037,
+     "lon": 23.6597708,
+     "name": "Πλατεία Αγίας Ελεούσας",
+     "wheelchair": "no",
+     "dist_station_m": 39,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 10586515826,
+     "lat": 37.9892485,
+     "lon": 23.6591327,
+     "name": "Οδός Καλαντζάκου",
+     "wheelchair": "no",
+     "dist_station_m": 82,
+     "enter_s": 145,
+     "exit_s": 140
+    },
+    {
+     "osm_id": 10586515827,
+     "lat": 37.9897647,
+     "lon": 23.6595055,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 27,
+     "enter_s": 85,
+     "exit_s": 80
+    }
+   ],
+   "enter_s_median": 95,
+   "exit_s_median": 90
+  },
+  {
+   "osm_id": 2162896901,
+   "stasy_id": "stasy:αγια-μαρινα-metro",
+   "name_el": "Αγία Μαρίνα",
+   "name_en": "Agia Marina",
+   "lat": 37.9969083,
+   "lon": 23.6671221,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 22,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 120,
+     "exit_s_median": 115
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2484156381,
+     "lat": 37.9975527,
+     "lon": 23.6676583,
+     "name": "Ιερά Οδός/Οδός Κάλβου",
+     "wheelchair": "no",
+     "dist_station_m": 86,
+     "enter_s": 155,
+     "exit_s": 150
+    },
+    {
+     "osm_id": 13420977614,
+     "lat": 37.9970047,
+     "lon": 23.6676952,
+     "name": "",
+     "wheelchair": "designated",
+     "elevator": true,
+     "dist_station_m": 51,
+     "enter_s": 120,
+     "exit_s": 115
+    },
+    {
+     "osm_id": 13420977627,
+     "lat": 37.9968767,
+     "lon": 23.6676175,
+     "name": "Ιερά Οδός/Οδός Αγίας Μαρίνας",
+     "wheelchair": "no",
+     "dist_station_m": 44,
+     "enter_s": 110,
+     "exit_s": 105
+    }
+   ],
+   "enter_s_median": 120,
+   "exit_s_median": 115
+  },
+  {
+   "osm_id": 851631431,
+   "stasy_id": "stasy:αιγαλεω-metro",
+   "name_el": "Αιγάλεω",
+   "name_en": "Egaleo",
+   "lat": 37.9914389,
+   "lon": 23.6818223,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 20,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 20,
+     "depth_source": "sourced",
+     "source": "https://www.emetro.gr/?p=5226",
+     "note": "\"approximately 20 m\"",
+     "enter_s_median": 115,
+     "exit_s_median": 110
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 851631385,
+     "lat": 37.9918445,
+     "lon": 23.6817592,
+     "name": "Πλατεία Εσταυρωμένου",
+     "wheelchair": "yes",
+     "dist_station_m": 45,
+     "enter_s": 105,
+     "exit_s": 100
+    },
+    {
+     "osm_id": 851631391,
+     "lat": 37.9909427,
+     "lon": 23.6820329,
+     "name": "Οδός Παπαναστασίου",
+     "wheelchair": "no",
+     "dist_station_m": 58,
+     "enter_s": 120,
+     "exit_s": 115
+    },
+    {
+     "osm_id": 10586458385,
+     "lat": 37.991885,
+     "lon": 23.681683,
+     "name": "Πλατεία Εσταυρωμένου",
+     "wheelchair": "no",
+     "dist_station_m": 51,
+     "enter_s": 115,
+     "exit_s": 110
+    }
+   ],
+   "enter_s_median": 115,
+   "exit_s_median": 110
+  },
+  {
+   "osm_id": 638386566,
+   "stasy_id": "stasy:ελαιωνασ-metro",
+   "name_el": "Ελαιώνας",
+   "name_en": "Eleonas",
+   "lat": 37.9877639,
+   "lon": 23.6933664,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 26,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 26,
+     "depth_source": "sourced",
+     "source": "https://www.emetro.gr/?p=5226",
+     "enter_s_median": 140,
+     "exit_s_median": 135
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 653477996,
+     "lat": 37.9878766,
+     "lon": 23.6942365,
+     "name": "Ιερά Οδός/Μαρκόνι",
+     "wheelchair": "no",
+     "dist_station_m": 77,
+     "enter_s": 155,
+     "exit_s": 150
+    },
+    {
+     "osm_id": 13046712838,
+     "lat": 37.9880787,
+     "lon": 23.6937729,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 50,
+     "enter_s": 125,
+     "exit_s": 120
+    }
+   ],
+   "enter_s_median": 140,
+   "exit_s_median": 135
+  },
+  {
+   "osm_id": 850935197,
+   "stasy_id": "stasy:κεραμικοσ-metro",
+   "name_el": "Κεραμεικός",
+   "name_en": "Kerameikos",
+   "lat": 37.9787426,
+   "lon": 23.7109568,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 21,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 21,
+     "depth_source": "sourced",
+     "source": "https://www.emetro.gr/?p=5226",
+     "enter_s_median": 115,
+     "exit_s_median": 110
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2265030179,
+     "lat": 37.9785645,
+     "lon": 23.7114773,
+     "name": "Τεχνόπολις/Γκάζι",
+     "wheelchair": "yes",
+     "dist_station_m": 50,
+     "enter_s": 115,
+     "exit_s": 110
+    },
+    {
+     "osm_id": 2265030232,
+     "lat": 37.9789231,
+     "lon": 23.7104246,
+     "name": "Οδός Κωνσταντινουπόλεως",
+     "wheelchair": "no",
+     "dist_station_m": 51,
+     "enter_s": 115,
+     "exit_s": 110
+    }
+   ],
+   "enter_s_median": 115,
+   "exit_s_median": 110
+  },
+  {
+   "osm_id": 250702355,
+   "stasy_id": "stasy:ευαγγελισμοσ-metro",
+   "name_el": "Ευαγγελισμός",
+   "name_en": "Evangelismos",
+   "lat": 37.9761258,
+   "lon": 23.7471036,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 28,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 28,
+     "depth_source": "estimate",
+     "note": "M3 Evangelismos: deep station; no published figure",
+     "enter_s_median": 115,
+     "exit_s_median": 110
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1460506201,
+     "lat": 37.9764862,
+     "lon": 23.7473513,
+     "name": "Βασιλίσσης Σοφίας/Νοσοκομείο Ευαγγελισμός",
+     "wheelchair": "no",
+     "dist_station_m": 46,
+     "enter_s": 125,
+     "exit_s": 120
+    },
+    {
+     "osm_id": 2062365470,
+     "lat": 37.9759488,
+     "lon": 23.746893,
+     "name": "Βασιλίσσης Σοφίας/Ριζάρη",
+     "wheelchair": "yes",
+     "dist_station_m": 27,
+     "enter_s": 105,
+     "exit_s": 100
+    }
+   ],
+   "enter_s_median": 115,
+   "exit_s_median": 110
+  },
+  {
+   "osm_id": 250702349,
+   "stasy_id": "stasy:μεγαρο-μουσικησ-metro",
+   "name_el": "Μέγαρο Μουσικής",
+   "name_en": "Megaro Mousikis",
+   "lat": 37.9790317,
+   "lon": 23.7530087,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 25,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 25,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 100,
+     "exit_s_median": 95
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1458966044,
+     "lat": 37.9790692,
+     "lon": 23.7533448,
+     "name": "Βασ. Σοφίας/Αιγινήτειο Νοσ.",
+     "wheelchair": "no",
+     "dist_station_m": 30,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 2357631196,
+     "lat": 37.9794323,
+     "lon": 23.7531152,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 46,
+     "enter_s": 115,
+     "exit_s": 110
+    },
+    {
+     "osm_id": 2896480575,
+     "lat": 37.9793137,
+     "lon": 23.7529533,
+     "name": "Βασ. Σοφίας/Πάρκο Ελευθερίας",
+     "wheelchair": "no",
+     "dist_station_m": 32,
+     "enter_s": 100,
+     "exit_s": 95
+    }
+   ],
+   "enter_s_median": 100,
+   "exit_s_median": 95
+  },
+  {
+   "osm_id": 1958901557,
+   "stasy_id": "stasy:αμπελοκηποι-metro",
+   "name_el": "Αμπελόκηποι",
+   "name_en": "Ambelokipi",
+   "lat": 37.9871933,
+   "lon": 23.7576802,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 26,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 26,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 140,
+     "exit_s_median": 135
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2894162661,
+     "lat": 37.9870911,
+     "lon": 23.7569533,
+     "name": "Αλεξάνδρας/Σούτσου",
+     "wheelchair": "no",
+     "dist_station_m": 65,
+     "enter_s": 140,
+     "exit_s": 135
+    },
+    {
+     "osm_id": 2894162662,
+     "lat": 37.9875206,
+     "lon": 23.7571307,
+     "name": "Αλεξάνδρας/Πανόρμου",
+     "wheelchair": "no",
+     "dist_station_m": 60,
+     "enter_s": 135,
+     "exit_s": 130
+    }
+   ],
+   "enter_s_median": 140,
+   "exit_s_median": 135
+  },
+  {
+   "osm_id": 1958901565,
+   "stasy_id": "stasy:πανορμου-metro",
+   "name_el": "Πανόρμου",
+   "name_en": "Panormou",
+   "lat": 37.9932117,
+   "lon": 23.7635768,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 28,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 28,
+     "depth_source": "estimate",
+     "note": "M3 Panormou: deep station; no published figure",
+     "enter_s_median": 115,
+     "exit_s_median": 110
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 303232159,
+     "lat": 37.9932746,
+     "lon": 23.7635795,
+     "name": "Πανόρμου/Μπέλλου",
+     "wheelchair": "no",
+     "dist_station_m": 7,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 303232185,
+     "lat": 37.9929087,
+     "lon": 23.7637477,
+     "name": "Λ. Ριανκούρ",
+     "wheelchair": "no",
+     "dist_station_m": 37,
+     "enter_s": 115,
+     "exit_s": 110
+    },
+    {
+     "osm_id": 2238196185,
+     "lat": 37.9933199,
+     "lon": 23.7639646,
+     "name": "Πανόρμου/Χατζηκωνσταντή",
+     "wheelchair": "no",
+     "dist_station_m": 36,
+     "enter_s": 115,
+     "exit_s": 110
+    }
+   ],
+   "enter_s_median": 115,
+   "exit_s_median": 110
+  },
+  {
+   "osm_id": 799602874,
+   "stasy_id": "stasy:κατεχακη-metro",
+   "name_el": "Κατεχάκη",
+   "name_en": "Katechaki",
+   "lat": 37.99376,
+   "lon": 23.7767585,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 25,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 25,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 160,
+     "exit_s_median": 155
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1958901562,
+     "lat": 37.9930368,
+     "lon": 23.7763921,
+     "name": "Κατεχάκη",
+     "wheelchair": "yes",
+     "dist_station_m": 87,
+     "enter_s": 160,
+     "exit_s": 155
+    }
+   ],
+   "enter_s_median": 160,
+   "exit_s_median": 155
+  },
+  {
+   "osm_id": 492938281,
+   "stasy_id": "stasy:εθνικη-αμυνα-metro",
+   "name_el": "Εθνική Άμυνα",
+   "name_en": "Ethniki Amyna",
+   "lat": 37.999184,
+   "lon": 23.7844745,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 22,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 130,
+     "exit_s_median": 125
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 1958901559,
+     "lat": 37.9994539,
+     "lon": 23.785225,
+     "name": "Υπουργείο Υποδομών και Μεταφορών",
+     "wheelchair": "no",
+     "dist_station_m": 72,
+     "enter_s": 140,
+     "exit_s": 135
+    },
+    {
+     "osm_id": 2488190367,
+     "lat": 37.9994172,
+     "lon": 23.7844337,
+     "name": "Υπουργείο Εθν. Άμυνας",
+     "wheelchair": "no",
+     "dist_station_m": 26,
+     "enter_s": 90,
+     "exit_s": 85
+    },
+    {
+     "osm_id": 13027186294,
+     "lat": 37.9993646,
+     "lon": 23.7851936,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 66,
+     "enter_s": 135,
+     "exit_s": 130
+    },
+    {
+     "osm_id": 13689245859,
+     "lat": 37.9996472,
+     "lon": 23.7847687,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 58,
+     "enter_s": 125,
+     "exit_s": 120
+    }
+   ],
+   "enter_s_median": 130,
+   "exit_s_median": 125
+  },
+  {
+   "osm_id": 1236161917,
+   "stasy_id": "stasy:χολαργοσ-metro",
+   "name_el": "Χολαργός",
+   "name_en": "Cholargos",
+   "lat": 38.0049099,
+   "lon": 23.7947085,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 22,
+   "depth_source": "sourced",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 22,
+     "depth_source": "sourced",
+     "source": "https://www.emetro.gr/?p=19668",
+     "enter_s_median": 110,
+     "exit_s_median": 105
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2484157562,
+     "lat": 38.0051394,
+     "lon": 23.7942955,
+     "name": "Λεωφ. Μεσογείων - Προς Αθήνα",
+     "wheelchair": "no",
+     "dist_station_m": 44,
+     "enter_s": 110,
+     "exit_s": 105
+    },
+    {
+     "osm_id": 2484158119,
+     "lat": 38.0045737,
+     "lon": 23.7947148,
+     "name": "Λεωφ. Μεσογείων - Προς Σταυρό",
+     "wheelchair": "limited",
+     "dist_station_m": 37,
+     "enter_s": 100,
+     "exit_s": 95
+    },
+    {
+     "osm_id": 11753871281,
+     "lat": 38.0045405,
+     "lon": 23.794668,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 41,
+     "enter_s": 105,
+     "exit_s": 100
+    },
+    {
+     "osm_id": 13759638224,
+     "lat": 38.0049328,
+     "lon": 23.7940711,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 56,
+     "enter_s": 125,
+     "exit_s": 120
+    }
+   ],
+   "enter_s_median": 110,
+   "exit_s_median": 105
+  },
+  {
+   "osm_id": 1846451020,
+   "stasy_id": "stasy:νομισματοκοπειο-metro",
+   "name_el": "Νομισματοκοπείο",
+   "name_en": "Nomismatokopio",
+   "lat": 38.0090991,
+   "lon": 23.8057757,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 22,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 120,
+     "exit_s_median": 115
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2484159401,
+     "lat": 38.0092607,
+     "lon": 23.8056266,
+     "name": "Λεωφόρος Μεσογείων",
+     "wheelchair": "yes",
+     "dist_station_m": 22,
+     "enter_s": 90,
+     "exit_s": 85
+    },
+    {
+     "osm_id": 4228823078,
+     "lat": 38.0088386,
+     "lon": 23.8066596,
+     "name": "Οδός Κονδυλάκη",
+     "wheelchair": "no",
+     "dist_station_m": 83,
+     "enter_s": 150,
+     "exit_s": 145
+    }
+   ],
+   "enter_s_median": 120,
+   "exit_s_median": 115
+  },
+  {
+   "osm_id": 1236148123,
+   "stasy_id": "stasy:αγια-παρασκευη-metro",
+   "name_el": "Αγία Παρασκευή",
+   "name_en": "Agia Paraskevi",
+   "lat": 38.0171296,
+   "lon": 23.8124844,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 22,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car \u0026 Motor, Attiko Metro); neighbours sourced",
+     "enter_s_median": 90,
+     "exit_s_median": 85
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2484160279,
+     "lat": 38.0166193,
+     "lon": 23.8128374,
+     "name": "Οδός Αγίας Παρασκευής",
+     "wheelchair": "no",
+     "dist_station_m": 65,
+     "enter_s": 130,
+     "exit_s": 125
+    },
+    {
+     "osm_id": 2484160810,
+     "lat": 38.0173144,
+     "lon": 23.8124086,
+     "name": "Οδός Πολυδούρη",
+     "wheelchair": "no",
+     "dist_station_m": 22,
+     "enter_s": 90,
+     "exit_s": 85
+    },
+    {
+     "osm_id": 13846840538,
+     "lat": 38.017211,
+     "lon": 23.8123404,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 16,
+     "enter_s": 90,
+     "exit_s": 85
+    }
+   ],
+   "enter_s_median": 90,
+   "exit_s_median": 85
+  },
+  {
+   "osm_id": 1236192762,
+   "stasy_id": "stasy:χαλανδρι-metro",
+   "name_el": "Χαλάνδρι",
+   "name_en": "Chalandri",
+   "lat": 38.0217116,
+   "lon": 23.8207549,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 28,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 28,
+     "depth_source": "estimate",
+     "note": "M3 Chalandri: deep station; no published figure",
+     "enter_s_median": 120,
+     "exit_s_median": 115
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2484162189,
+     "lat": 38.0215209,
+     "lon": 23.8212102,
+     "name": "Δουκ. Πλακεντίας (Προς Βριλήσσια)",
+     "wheelchair": "yes",
+     "dist_station_m": 45,
+     "enter_s": 125,
+     "exit_s": 120
+    },
+    {
+     "osm_id": 2484162309,
+     "lat": 38.021933,
+     "lon": 23.8210386,
+     "name": "Δουκ. Πλακεντίας (Προς Αθήνα)",
+     "wheelchair": "yes",
+     "dist_station_m": 35,
+     "enter_s": 110,
+     "exit_s": 105
+    }
+   ],
+   "enter_s_median": 120,
+   "exit_s_median": 115
+  },
+  {
+   "osm_id": 460405367,
+   "stasy_id": "stasy:δ.-πλακεντιασ-metro",
+   "name_el": "Δουκίσσης Πλακεντίας",
+   "name_en": "Doukissis Plakentias",
+   "lat": 38.0239919,
+   "lon": 23.8325494,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 15,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 15,
+     "depth_source": "estimate",
+     "note": "M3 interchange with the suburban railway; no published figure",
+     "enter_s_median": 175,
+     "exit_s_median": 170
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 842673759,
+     "lat": 38.0236587,
+     "lon": 23.8331385,
+     "name": "Οδός Γαρυττού",
+     "wheelchair": "yes",
+     "dist_station_m": 64,
+     "enter_s": 115,
+     "exit_s": 110
+    },
+    {
+     "osm_id": 888194355,
+     "lat": 38.0237901,
+     "lon": 23.8339967,
+     "name": "",
+     "wheelchair": "no",
+     "dist_station_m": 129,
+     "enter_s": 190,
+     "exit_s": 185
+    },
+    {
+     "osm_id": 3512226370,
+     "lat": 38.02487,
+     "lon": 23.8336206,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 136,
+     "enter_s": 195,
+     "exit_s": 190
+    },
+    {
+     "osm_id": 3512226383,
+     "lat": 38.0246712,
+     "lon": 23.8341222,
+     "name": "",
+     "wheelchair": "yes",
+     "dist_station_m": 157,
+     "enter_s": 220,
+     "exit_s": 215
+    },
+    {
+     "osm_id": 6185702163,
+     "lat": 38.0246749,
+     "lon": 23.8327467,
+     "name": "Οδ. Δ. Πλακεντίας προς Αθήνα",
+     "wheelchair": "no",
+     "dist_station_m": 78,
+     "enter_s": 130,
+     "exit_s": 125
+    },
+    {
+     "osm_id": 6185702173,
+     "lat": 38.0244431,
+     "lon": 23.8337699,
+     "name": "Οδ. Δ. Πλακεντίας προς Βριλήσσια",
+     "wheelchair": "no",
+     "dist_station_m": 118,
+     "enter_s": 175,
+     "exit_s": 170
+    },
+    {
+     "osm_id": 6185702180,
+     "lat": 38.0245361,
+     "lon": 23.832916,
+     "name": "",
+     "wheelchair": "designated",
+     "elevator": true,
+     "dist_station_m": 69,
+     "enter_s": 120,
+     "exit_s": 115
+    },
+    {
+     "osm_id": 13868928116,
+     "lat": 38.0237974,
+     "lon": 23.8340068,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 130,
+     "enter_s": 190,
+     "exit_s": 185
+    },
+    {
+     "osm_id": 13868928119,
+     "lat": 38.0242451,
+     "lon": 23.8335198,
+     "name": "",
+     "wheelchair": "yes",
+     "elevator": true,
+     "dist_station_m": 90,
+     "enter_s": 145,
+     "exit_s": 140
+    }
+   ],
+   "enter_s_median": 175,
+   "exit_s_median": 170
+  },
+  {
+   "osm_id": 6241176547,
+   "stasy_id": "stasy:παλληνη-metro",
+   "name_el": "Παλλήνη",
+   "name_en": "Pallini",
+   "lat": 38.0057615,
+   "lon": 23.8696043,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M3 on the suburban railway line, at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 70,
+     "exit_s_median": 65
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 70,
+   "exit_s_median": 65
+  },
+  {
+   "osm_id": 2585407031,
+   "stasy_id": "stasy:καντζα-metro",
+   "name_el": "Παιανία-Κάντζα",
+   "name_en": "Peania-Kantza",
+   "lat": 37.9841986,
+   "lon": 23.8699253,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M3 on the suburban railway line, at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 70,
+     "exit_s_median": 65
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 70,
+   "exit_s_median": 65
+  },
+  {
+   "osm_id": 2541827616,
+   "stasy_id": "stasy:κορωπι-metro",
+   "name_el": "Κορωπί",
+   "name_en": "Koropi",
+   "lat": 37.9130116,
+   "lon": 23.8958108,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M3 on the suburban railway line, at grade; footbridge or underpass of about 4 m",
+     "enter_s_median": 55,
+     "exit_s_median": 50
+    }
+   ],
+   "entrances": [
+    {
+     "osm_id": 2541825187,
+     "lat": 37.9131982,
+     "lon": 23.895679,
+     "name": "",
+     "dist_station_m": 24,
+     "enter_s": 55,
+     "exit_s": 50
+    },
+    {
+     "osm_id": 2541832982,
+     "lat": 37.9128077,
+     "lon": 23.895968,
+     "name": "",
+     "dist_station_m": 27,
+     "enter_s": 55,
+     "exit_s": 50
+    }
+   ],
+   "enter_s_median": 55,
+   "exit_s_median": 50
+  },
+  {
+   "osm_id": 361456404,
+   "stasy_id": "stasy:ελ.-βενιζελοσ-metro",
+   "name_el": "Αεροδρόμιο",
+   "name_en": "Airport",
+   "lat": 37.9369769,
+   "lon": 23.9448074,
+   "lines": [
+    "M3"
+   ],
+   "depth_m": 0,
+   "depth_source": "estimate",
+   "platforms": [
+    {
+     "line": "M3",
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M3 airport station, at grade with the terminal; footbridge or underpass of about 4 m",
+     "enter_s_median": 70,
+     "exit_s_median": 65
+    }
+   ],
+   "entrances": [],
+   "enter_s_median": 70,
+   "exit_s_median": 65
+  }
+ ],
+ "transfers": [
+  {
+   "station": "stasy:αττικη-metro",
+   "name_el": "Αττική",
+   "from_line": "M1",
+   "to_line": "M2",
+   "transfer_s": 140,
+   "corridor_m": 90,
+   "vertical_m": 18,
+   "source": "estimate",
+   "note": "estimate; no timed figure published"
+  },
+  {
+   "station": "stasy:αττικη-metro",
+   "name_el": "Αττική",
+   "from_line": "M2",
+   "to_line": "M1",
+   "transfer_s": 140,
+   "corridor_m": 90,
+   "vertical_m": 18,
+   "source": "estimate",
+   "note": "estimate; no timed figure published"
+  },
+  {
+   "station": "stasy:μοναστηρακι-metro",
+   "name_el": "Μοναστηράκι",
+   "from_line": "M1",
+   "to_line": "M3",
+   "transfer_s": 165,
+   "corridor_m": 90,
+   "vertical_m": 30,
+   "source": "estimate",
+   "note": "M3 platforms are far below the M1 open cut (el.wikipedia); estimate"
+  },
+  {
+   "station": "stasy:μοναστηρακι-metro",
+   "name_el": "Μοναστηράκι",
+   "from_line": "M3",
+   "to_line": "M1",
+   "transfer_s": 165,
+   "corridor_m": 90,
+   "vertical_m": 30,
+   "source": "estimate",
+   "note": "M3 platforms are far below the M1 open cut (el.wikipedia); estimate"
+  },
+  {
+   "station": "stasy:ομονοια-metro",
+   "name_el": "Ομόνοια",
+   "from_line": "M1",
+   "to_line": "M2",
+   "transfer_s": 155,
+   "corridor_m": 110,
+   "vertical_m": 16,
+   "source": "estimate",
+   "note": "estimate; no timed figure published"
+  },
+  {
+   "station": "stasy:ομονοια-metro",
+   "name_el": "Ομόνοια",
+   "from_line": "M2",
+   "to_line": "M1",
+   "transfer_s": 155,
+   "corridor_m": 110,
+   "vertical_m": 16,
+   "source": "estimate",
+   "note": "estimate; no timed figure published"
+  },
+  {
+   "station": "stasy:πειραιασ-metro",
+   "name_el": "Πειραιάς",
+   "from_line": "M1",
+   "to_line": "M3",
+   "transfer_s": 230,
+   "corridor_m": 180,
+   "vertical_m": 25,
+   "source": "estimate",
+   "note": "two buildings: the M1 station at grade, the M3 station next to it; the walk goes through the M3 concourse; estimate"
+  },
+  {
+   "station": "stasy:πειραιασ-metro",
+   "name_el": "Πειραιάς",
+   "from_line": "M3",
+   "to_line": "M1",
+   "transfer_s": 230,
+   "corridor_m": 180,
+   "vertical_m": 25,
+   "source": "estimate",
+   "note": "two buildings: the M1 station at grade, the M3 station next to it; the walk goes through the M3 concourse; estimate"
+  },
+  {
+   "station": "stasy:συνταγμα-metro",
+   "name_el": "Σύνταγμα",
+   "from_line": "M2",
+   "to_line": "M3",
+   "transfer_s": 190,
+   "corridor_m": 120,
+   "vertical_m": 29,
+   "source": "estimate",
+   "note": "M3 platform up to the concourse, along it, down to the M2 platform; no timed figure published"
+  },
+  {
+   "station": "stasy:συνταγμα-metro",
+   "name_el": "Σύνταγμα",
+   "from_line": "M3",
+   "to_line": "M2",
+   "transfer_s": 190,
+   "corridor_m": 120,
+   "vertical_m": 29,
+   "source": "estimate",
+   "note": "M3 platform up to the concourse, along it, down to the M2 platform; no timed figure published"
+  }
+ ]
+}
