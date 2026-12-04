@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/plan"
@@ -265,7 +266,9 @@ func service(in *plan.Input) string { return strings.ReplaceAll(in.Day, "-", "")
 // Handler serves build's zip to a GET with "Authorization: Bearer <token>". Every other
 // request, and every request when token is empty, gets an empty 404, so the path does not show.
 // No answer may be cached: a cached 404 would hide the zip from the next, authorized request.
+// One export runs at a time, through the write of its answer; another gets 503 at once.
 func Handler(token string, build func(io.Writer) error) http.Handler {
+	var busy sync.Mutex
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -273,6 +276,12 @@ func Handler(token string, build func(io.Writer) error) http.Handler {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
+		if !busy.TryLock() {
+			w.Header().Set("Retry-After", "60")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		defer busy.Unlock()
 		var buf bytes.Buffer
 		if err := build(&buf); err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)

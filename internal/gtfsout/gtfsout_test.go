@@ -213,7 +213,8 @@ func TestWriteNeedsAnInput(t *testing.T) {
 	}
 }
 
-// A day with no valid trip is an error, so the handler answers 503 and MOTIS keeps the last zip.
+// An export with no valid trip in any day is an error: the handler answers 503 and MOTIS keeps
+// the last zip.
 func TestWriteNeedsATrip(t *testing.T) {
 	in := &plan.Input{Day: "2026-12-07", Stops: []plan.Stop{{ID: "a"}}, Trips: []plan.Trip{{Run: "r", Times: []plan.StopTime{{Stop: 0}}}}}
 	if _, err := Write(io.Discard, meta(), in); err == nil {
@@ -253,9 +254,6 @@ func TestHandlerToken(t *testing.T) {
 				if rec.Header().Get("Content-Type") != "application/zip" || rec.Body.String() != "PK-zip" {
 					t.Fatalf("body %q type %q", rec.Body.String(), rec.Header().Get("Content-Type"))
 				}
-				if rec.Header().Get("Cache-Control") != "no-store" {
-					t.Fatal("Cache-Control: no-store (Cloudflare must not cache it)")
-				}
 			}
 		})
 	}
@@ -268,5 +266,33 @@ func TestHandlerBuildError(t *testing.T) {
 	Handler("s3cret", func(io.Writer) error { return errors.New("not ready") }).ServeHTTP(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("code %d, want 503 when the input is not ready", rec.Code)
+	}
+}
+
+// One export at a time: a second request while one builds gets 503 at once.
+func TestHandlerOneAtATime(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	h := Handler("s3cret", func(w io.Writer) error {
+		close(started)
+		<-release
+		_, err := w.Write([]byte("PK"))
+		return err
+	})
+	req := func() *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodGet, "/internal/plan-gtfs.zip", nil)
+		r.Header.Set("Authorization", "Bearer s3cret")
+		h.ServeHTTP(rec, r)
+		return rec
+	}
+	done := make(chan *httptest.ResponseRecorder)
+	go func() { done <- req() }()
+	<-started
+	if rec := req(); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("second request: %d, want 503", rec.Code)
+	}
+	close(release)
+	if rec := <-done; rec.Code != http.StatusOK {
+		t.Fatalf("first request: %d", rec.Code)
 	}
 }

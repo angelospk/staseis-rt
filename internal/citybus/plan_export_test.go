@@ -28,7 +28,7 @@ func exportRequest(s http.Handler, path, auth string) *httptest.ResponseRecorder
 func TestPlanExportServesTheCityAsGTFS(t *testing.T) {
 	c := testCity(t, &fake{}, t.TempDir())
 	s := serviceWith(t, c)
-	s.token = "s3cret"
+	s.exports = map[string]http.Handler{c.Conf.ID: c.planExportHandler("s3cret")}
 	// 2026-12-02 is a Wednesday; the model has trips for Wednesday and Thursday.
 	c.now = func() time.Time { return time.Date(2026, 12, 2, 10, 0, 0, 0, athensLoc) }
 	path := "/t/internal/plan-gtfs.zip"
