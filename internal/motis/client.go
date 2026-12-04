@@ -30,6 +30,12 @@ type Query struct {
 	Time     time.Time
 	N        int
 	ArriveBy bool
+	// RoutedTransfers: changes between stops along OSM streets (staseis-rt#216). Off, MOTIS links
+	// stops within 100 m (and stops of the same name), and a change from a stop takes at least the
+	// stop's own change time from transfers.txt (the Athens metro interchanges, 3-5 min).
+	RoutedTransfers bool
+	// Modes is MOTIS' transitModes, a comma list ("": all).
+	Modes string
 }
 
 func ll(p plan.LatLon) string {
@@ -45,6 +51,9 @@ func (c *Client) Plan(ctx context.Context, q Query) (*Response, error) {
 	v.Set("fromPlace", ll(q.From))
 	v.Set("toPlace", ll(q.To))
 	v.Set("time", q.Time.UTC().Format(time.RFC3339))
+	if q.Modes != "" {
+		v.Set("transitModes", q.Modes)
+	}
 	if q.N > 0 {
 		v.Set("numItineraries", strconv.Itoa(q.N))
 	}
@@ -54,6 +63,15 @@ func (c *Client) Plan(ctx context.Context, q Query) (*Response, error) {
 	v.Set("maxTransfers", "3") // contract §9: at most 3 changes
 	v.Set("maxPreTransitTime", "900")
 	v.Set("maxPostTransitTime", "900")
+	// staseis-rt#216. A routed transfer has no floor of its own: 2 min, as a change at the same
+	// stop (config default_transfer_time). 1.33 m/s (4.8 km/h, the OpenTripPlanner default) for
+	// the walks to and from the stops (and a walk-only answer): at the default 1.2 m/s, with each
+	// walk rounded up to whole minutes, MOTIS missed buses a person makes.
+	if q.RoutedTransfers {
+		v.Set("useRoutedTransfers", "true")
+	}
+	v.Set("minTransferTime", "2")
+	v.Set("pedestrianSpeed", "1.33")
 	query := v.Encode()
 	// hide: an error must not carry the query, which holds the user's points (the callers log it).
 	hide := func(err error) error {
