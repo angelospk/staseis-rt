@@ -78,7 +78,7 @@ Outputs: `data/metro/access.json` and `data/metro/gtfs-pathways/{stops,pathways}
 An overlay for planners that read pathways (MOTIS 2, OpenTripPlanner):
 
 - `stops.txt`: one row per entrance (`location_type=2`, id `<stop id>:entrance:<osm id>`,
-  `wheelchair_boarding` 1 if step-free) and one generic node per line platform
+  `wheelchair_boarding` 1 if step-free, 2 for OSM `no` or `limited`, 0 unknown) and one generic node per line platform
   (`location_type=3`, id `<stop id>:platform:<line>`). `parent_station` is the `/v2` Stop id
   of the repo (`stasy:συνταγμα-metro`).
 - `pathways.txt`: entrance → platform node = `enter_s`, platform node → entrance = `exit_s`
@@ -90,6 +90,9 @@ Limits, stated plainly: I did not run MOTIS or OTP on it. The parent stations
 The platform nodes are the join point: a consumer must link them to the boarding stops of the
 STASY feed (raw STASY `stop_id`s are platform ids such as `P1`, grouped here by folded name and
 mode, as `/v2` does). That mapping is the first job of the planner follow-up.
+
+Πειραιάς is two records in `access.json` (one OSM station for M1, one for M3) with the same
+`stasy_id`. Key a lookup by `osm_id`, or by `stasy_id` and line, never by `stasy_id` alone.
 
 ## Interchanges today (5)
 

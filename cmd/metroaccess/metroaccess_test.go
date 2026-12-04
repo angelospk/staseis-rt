@@ -131,10 +131,15 @@ func TestGenerateFixture(t *testing.T) {
 	}
 	// Station 1 has no entrances: the fallback walk is the median of the entrance distances.
 	s1 := a.Stations[0]
-	if len(s1.Entrances) != 0 || s1.EnterSMedian == 0 || s1.ExitSMedian == 0 {
-		t.Errorf("station 1 = %d entrances, medians %d/%d; want none and a fallback median", len(s1.Entrances), s1.EnterSMedian, s1.ExitSMedian)
+	// Fallback distance 36 m (the median of 50 and 22 m): walk 11.9 s, depth 0 floors at 4 m = 8 s.
+	// Enter 11.9 + 15 + 8 + 30 = 64.9 -> 65. Exit 11.9 + 10 + 8 + 30 = 59.9 -> 60.
+	if len(s1.Entrances) != 0 || s1.EnterSMedian != 65 || s1.ExitSMedian != 60 {
+		t.Errorf("station 1 = %d entrances, medians %d/%d; want none and 65/60", len(s1.Entrances), s1.EnterSMedian, s1.ExitSMedian)
 	}
-	if len(a.Transfers) != 2 || a.Transfers[0].FromLine != "M1" || a.Transfers[1].FromLine != "M2" {
+	if len(a.Transfers) != 2 {
+		t.Fatalf("transfers = %+v, want M1->M2 and M2->M1", a.Transfers)
+	}
+	if a.Transfers[0].FromLine != "M1" || a.Transfers[1].FromLine != "M2" {
 		t.Errorf("transfers = %+v, want M1->M2 and M2->M1", a.Transfers)
 	}
 	if a.Transfers[0].TransferS != a.Transfers[1].TransferS || a.Transfers[0].TransferS == 0 {

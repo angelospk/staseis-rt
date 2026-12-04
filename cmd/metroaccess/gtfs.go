@@ -78,7 +78,7 @@ func wheelchair(e Entrance) string {
 	switch {
 	case e.Elevator || e.Wheelchair == "yes":
 		return "1"
-	case e.Wheelchair == "no":
+	case e.Wheelchair == "no" || e.Wheelchair == "limited": // GTFS has no "limited": the safe side
 		return "2"
 	}
 	return "0"

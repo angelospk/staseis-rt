@@ -235,6 +235,9 @@ func buildStation(s InStation, de DepthEntry, fallback float64) (Station, error)
 			st.NameEn = *n.NameEn
 		}
 	}
+	if len(s.Lines) == 0 {
+		return st, fmt.Errorf("%s: the station has no line", s.Name)
+	}
 	if len(de.Platforms) != len(s.Lines) {
 		return st, fmt.Errorf("%s: depths.json has %d platforms, the station has lines %v", s.Name, len(de.Platforms), s.Lines)
 	}
