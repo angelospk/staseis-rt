@@ -2,10 +2,12 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/metroaccess"
@@ -109,7 +111,8 @@ func TestMetroAccessOnlyInAthens(t *testing.T) {
 func TestPlanExportFetchesTheSuburbanBoards(t *testing.T) {
 	a, fb, _ := proastiakosApp(t, wed1000)
 	fb.days = map[string][]rail.SuburbanSchedule{}
-	fb.fetchDay = func(day string) { fb.days[day] = subBoard() }
+	var fetched []string
+	fb.fetchDay = func(day string) { fetched = append(fetched, day); fb.days[day] = subBoard() }
 	days, err := a.planExportInputs(context.Background(), wed1000)
 	if err != nil {
 		t.Fatal(err)
@@ -120,7 +123,17 @@ func TestPlanExportFetchesTheSuburbanBoards(t *testing.T) {
 			trains++
 		}
 	}
-	if trains == 0 || fb.fetches != 2 {
-		t.Fatalf("trains %d fetches %d", trains, fb.fetches)
+	d := wed1000.Format(time.DateOnly)
+	if trains == 0 || fmt.Sprint(fetched) != fmt.Sprint([]string{d, wed1000.AddDate(0, 0, 1).Format(time.DateOnly)}) {
+		t.Fatalf("trains %d fetched %v", trains, fetched)
+	}
+}
+
+// A board that cannot be fetched fails the export: the refresh keeps the last good feed.
+func TestPlanExportFailsWithoutASuburbanBoard(t *testing.T) {
+	a, fb, _ := proastiakosApp(t, wed1000)
+	fb.days = map[string][]rail.SuburbanSchedule{}
+	if _, err := a.planExportInputs(context.Background(), wed1000); err == nil {
+		t.Fatal("export without a suburban board")
 	}
 }

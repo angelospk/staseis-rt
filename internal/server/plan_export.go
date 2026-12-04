@@ -40,21 +40,23 @@ func (a *App) planExportHandler() http.Handler {
 	})
 }
 
-// planBoardFetch bounds the fetch of one suburban board before an export.
-const planBoardFetch = 20 * time.Second
+// planBoardFetch bounds the fetch of both suburban boards before an export, well inside the
+// server's 30 s write deadline.
+const planBoardFetch = 10 * time.Second
 
 // planExportInputs is the Input of the service day of now and of the next one. It first fetches
-// the suburban boards of both days (the plan build only reads cached ones, staseis-rt#210), then
-// holds the planner's build lock so it never runs next to a plan build.
+// the suburban boards of both days (the plan build only reads cached ones, staseis-rt#210); with
+// a board missing it fails, so the refresh keeps the last good feed instead of one without
+// trains. Then it holds the planner's build lock so it never runs next to a plan build.
 func (a *App) planExportInputs(ctx context.Context, now time.Time) (days []*plan.Input, err error) {
 	noon := planNoon(now)
 	if s := a.subAdapter(); s != nil {
+		fctx, cancel := context.WithTimeout(ctx, planBoardFetch)
+		defer cancel()
 		for i := range 2 {
-			fctx, cancel := context.WithTimeout(ctx, planBoardFetch)
 			if _, _, ok := s.board.Board(fctx, noon.AddDate(0, 0, i)); !ok {
-				a.log.Warn("plan export: no suburban board", "day", noon.AddDate(0, 0, i).Format(time.DateOnly))
+				return nil, fmt.Errorf("plan export: no suburban board of %s", noon.AddDate(0, 0, i).Format(time.DateOnly))
 			}
-			cancel()
 		}
 	}
 	a.planner.buildMu.Lock()
