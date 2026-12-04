@@ -51,6 +51,7 @@ func (c *Client) Plan(ctx context.Context, q Query) (*Response, error) {
 	if q.ArriveBy {
 		v.Set("arriveBy", "true")
 	}
+	v.Set("maxTransfers", "3") // contract §9: at most 3 changes
 	v.Set("maxPreTransitTime", "900")
 	v.Set("maxPostTransitTime", "900")
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(c.Base, "/")+"/api/v6/plan?"+v.Encode(), nil)
@@ -64,6 +65,11 @@ func (c *Client) Plan(ctx context.Context, q Query) (*Response, error) {
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
+		// A *url.Error names the URL, which holds the user's points; keep only its cause.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
 		return nil, fmt.Errorf("motis: %w", err)
 	}
 	defer resp.Body.Close()

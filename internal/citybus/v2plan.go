@@ -81,20 +81,6 @@ func (c *City) v2Plan(w http.ResponseWriter, r *http.Request) {
 		planError(w, "bad_to")
 		return
 	}
-	if !c.ready() {
-		// No model, no area: like the other /v2 answers before the first load.
-		c.mu.Lock()
-		src := c.sourcesLocked()
-		c.mu.Unlock()
-		writeJSON(w, obj{"from": obj{"lat": from.Lat, "lon": from.Lon}, "to": obj{"lat": to.Lat, "lon": to.Lon},
-			"planner": "motis", "itineraries": []plan.Itinerary{}, "walk_only": plan.Walk(from, to),
-			"lines": obj{}, "stops": obj{}, "sources": src}, http.StatusOK, planDownAge)
-		return
-	}
-	if !c.inPlanArea(from) || !c.inPlanArea(to) {
-		planError(w, "outside_area")
-		return
-	}
 	noon := planNoon(now)
 	start, end := planBounds(noon)
 	after := now.Unix()
@@ -116,6 +102,21 @@ func (c *City) v2Plan(w http.ResponseWriter, r *http.Request) {
 		n = v
 	}
 	last := q.Get("last") == "true" || q.Get("last") == "1"
+	if !c.ready() {
+		// No model, no area yet: the §9 shape with no options, cached briefly.
+		c.mu.Lock()
+		src := c.sourcesLocked()
+		c.mu.Unlock()
+		writeJSON(w, obj{"service_day": noon.Format(time.DateOnly), "from": obj{"lat": from.Lat, "lon": from.Lon},
+			"to": obj{"lat": to.Lat, "lon": to.Lon}, "after": after, "last": last, "planner": "motis",
+			"itineraries": []plan.Itinerary{}, "walk_only": plan.Walk(from, to), "lines": obj{}, "stops": obj{},
+			"sources": src}, http.StatusOK, planDownAge)
+		return
+	}
+	if !c.inPlanArea(from) || !c.inPlanArea(to) {
+		planError(w, "outside_area")
+		return
+	}
 	select {
 	case c.planSem <- struct{}{}:
 		defer func() { <-c.planSem }()

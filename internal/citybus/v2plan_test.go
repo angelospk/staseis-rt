@@ -206,7 +206,16 @@ func TestV2PlanWarming(t *testing.T) {
 	s.cities["her"].model = nil
 	code, body := getBody(t, s, "/her/v2/plan?from="+herFrom+"&to="+herTo)
 	its, ok := body["itineraries"].([]any)
-	if code != 200 || !ok || len(its) != 0 || body["planner"] != "motis" || hits.Load() != 0 {
+	if code != 200 || !ok || len(its) != 0 || body["planner"] != "motis" || hits.Load() != 0 ||
+		body["service_day"] != "2026-12-04" || body["last"] != false {
 		t.Fatalf("%d %v", code, body)
+	}
+	if code, body := getBody(t, s, "/her/v2/plan?from="+herFrom+"&to="+herTo+"&n=0"); code != 400 || body["error"] != "bad_n" {
+		t.Fatalf("warming, n=0: %d %v", code, body)
+	}
+	off := herCity(t, "")
+	off.cities["her"].model = nil
+	if code, body := getBody(t, off, "/her/v2/plan?from="+herFrom+"&to="+herTo); code != 404 || body["error"] != "not_found" {
+		t.Fatalf("off and warming: %d %v", code, body)
 	}
 }

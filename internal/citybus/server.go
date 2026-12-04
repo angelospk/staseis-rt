@@ -289,8 +289,12 @@ func (c *City) route(w http.ResponseWriter, r *http.Request, path string) {
 		writeJSON(w, c.debug(), http.StatusOK, 0)
 		return
 	}
-	if path == "/v2/plan" && c.motis != nil {
-		c.v2Plan(w, r) // answers its own warming-up shape (§9)
+	if path == "/v2/plan" {
+		if c.motis == nil {
+			writeErr(w, "not_found", http.StatusNotFound) // MOTIS is off: no planner here
+		} else {
+			c.v2Plan(w, r) // answers its own warming-up shape (§9)
+		}
 		return
 	}
 	if !c.ready() {

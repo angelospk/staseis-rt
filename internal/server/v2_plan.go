@@ -587,7 +587,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	pf, pt := plan.LatLon{Lat: from.Lat, Lon: from.Lon}, plan.LatLon{Lat: to.Lat, Lon: to.Lon}
 	body.WalkOnly = plan.Walk(pf, pt)
-	_, dayEnd := planBounds(noon)
+	_, dayEnd := planBounds(planNoon(now)) // MOTIS: the service day of now, even while RAPTOR rebuilds
 	engine := a.cfg.PlanEngine
 	body.Planner = "raptor"
 	if engine == "motis" && a.motis != nil {
