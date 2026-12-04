@@ -10,6 +10,9 @@ import (
 // DefaultTimeout is how long a plan waits for MOTIS before the caller falls back.
 const DefaultTimeout = 2500 * time.Millisecond
 
+// noMetro is every transit mode of MOTIS but SUBWAY (its TRANSIT and RAIL both hold SUBWAY).
+const noMetro = "TRAM,BUS,COACH,FERRY,HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN,FUNICULAR,AERIAL_LIFT,OTHER"
+
 // lastArrival: how long after the end of the service day a last=true option may arrive. Short,
 // so options of the next day (they leave after the end and are dropped) do not fill the count.
 const lastArrival = 30 * time.Minute
@@ -19,6 +22,11 @@ const lastArrival = 30 * time.Minute
 // so a trip that leaves late and arrives after the day's end still counts) and maps them. MOTIS
 // gets max(5, 2n) options so Select has room to drop the dominated ones. The context sets the
 // timeout.
+//
+// With metro enter/exit times (o.Access), MOTIS ranks and prunes its options without them, so an
+// option that a metro option beats on paper only would be missing (staseis-rt#217). A second
+// query without the metro runs next to the first; Select then works on the options of both with
+// the times added. The second query failing is no error.
 func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after int64, last bool, n int,
 	dayEnd time.Time, o Options) ([]plan.Itinerary, error) {
 	// Routed transfers skip the change time of a stop, so with metro times (Athens) a change from
@@ -28,9 +36,32 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 		// More options: those of the next day (leaving after dayEnd, dropped below) may come first.
 		q.Time, q.ArriveBy, q.N = dayEnd.Add(lastArrival), true, max(10, 4*n)
 	}
+	var alt *Response
+	done := make(chan struct{})
+	actx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	if o.Access != nil {
+		aq := q
+		aq.Modes = noMetro
+		go func() {
+			defer close(done)
+			alt, _ = c.Plan(actx, aq)
+		}()
+	} else {
+		close(done)
+	}
 	r, err := c.Plan(ctx, q)
 	if err != nil {
+		cancel() // no answer without the first query: do not wait for the second
+	}
+	<-done
+	if err != nil {
 		return nil, err
+	}
+	if alt != nil {
+		both := *r
+		both.Itineraries = append(append([]Itinerary{}, r.Itineraries...), alt.Itineraries...)
+		r = &both
 	}
 	// §9: last=true leaves before the end of the service day; last=false looks at most
 	// plan.Window past after.

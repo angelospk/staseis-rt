@@ -2,11 +2,13 @@ package motis
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -62,8 +64,10 @@ func TestItinerariesQuery(t *testing.T) {
 	if _, err := c.Itineraries(context.Background(), from, to, after, false, 3, time.Unix(unix("2026-12-05T01:00:00Z"), 0), Options{Access: access}); err != nil {
 		t.Fatal(err)
 	}
-	if got := <-queries; got.Get("useRoutedTransfers") != "" {
-		t.Fatalf("metro times: no street transfers: %v", got)
+	for range 2 { // and the second query without the metro (staseis-rt#217)
+		if got := <-queries; got.Get("useRoutedTransfers") != "" {
+			t.Fatalf("metro times: no street transfers: %v", got)
+		}
 	}
 
 	// The fixture's options leave 15:32, 16:34 and 17:16; a day that ends 17:00 keeps two.
@@ -94,5 +98,93 @@ func TestClientTimeoutHidesThePoints(t *testing.T) {
 	_, err := (&Client{Base: srv.URL}).Plan(ctx, Query{From: plan.LatLon{Lat: 35.33921, Lon: 25.13361}, To: plan.LatLon{Lat: 35.308, Lon: 25.078}, Time: time.Unix(1796400000, 0)})
 	if err == nil || strings.Contains(err.Error(), "35.3") || !strings.Contains(err.Error(), "deadline") {
 		t.Fatalf("%v", err)
+	}
+}
+
+// staseis-rt#217: with metro enter/exit times, a second query without the metro finds options
+// that MOTIS pruned because a metro option beat them on paper only. Here metro A (06:00-06:47,
+// 1 change) hides bus B (06:00-06:50, 1 change); with 5 min to enter and to leave the stations A
+// takes 05:55-06:52, so B is the better one.
+func TestItinerariesMetroAccessAsksWithoutMetro(t *testing.T) {
+	metro, err := os.ReadFile("testdata/plan-athens-metro.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bus := func(from, to, a, b, route string) Leg {
+		return Leg{Mode: "BUS", RouteType: 3, StartTime: a, EndTime: b, RouteID: "athens_oasa:" + route,
+			TripID: "20261204_06:00_athens_oasa:run:" + route, From: Place{StopID: "athens_oasa:" + from},
+			To: Place{StopID: "athens_oasa:" + to}}
+	}
+	walk := func(a, b string) Leg { return Leg{Mode: "WALK", StartTime: a, EndTime: b} }
+	alt, _ := json.Marshal(Response{Itineraries: []Itinerary{{StartTime: "2026-12-04T06:00:00Z",
+		EndTime: "2026-12-04T06:50:00Z", Transfers: 1, Legs: []Leg{
+			walk("2026-12-04T06:00:00Z", "2026-12-04T06:03:00Z"),
+			bus("1", "2", "2026-12-04T06:03:00Z", "2026-12-04T06:20:00Z", "B1"),
+			walk("2026-12-04T06:20:00Z", "2026-12-04T06:22:00Z"),
+			bus("2", "3", "2026-12-04T06:22:00Z", "2026-12-04T06:46:00Z", "B2"),
+			walk("2026-12-04T06:46:00Z", "2026-12-04T06:50:00Z")}}}})
+	var mu sync.Mutex
+	var asked []url.Values
+	altStatus := http.StatusOK
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		asked = append(asked, r.URL.Query())
+		st := altStatus
+		mu.Unlock()
+		if r.URL.Query().Get("transitModes") == "" {
+			w.Write(metro)
+			return
+		}
+		w.WriteHeader(st)
+		w.Write(alt)
+	}))
+	defer srv.Close()
+	c := &Client{Base: srv.URL}
+	from, to := plan.LatLon{Lat: 37.9755, Lon: 23.7348}, plan.LatLon{Lat: 38.0739, Lon: 23.8113}
+	after, end := unix("2026-12-04T05:50:00Z"), time.Unix(unix("2026-12-05T01:00:00Z"), 0)
+	access := func(string) (int, int, bool) { return 300, 300, true }
+	hasLine := func(its []plan.Itinerary, line string) bool {
+		for _, it := range its {
+			for _, l := range it.Legs {
+				if l.Line == line {
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	its, err := c.Itineraries(context.Background(), from, to, after, false, 3, end, Options{Access: access})
+	if err != nil || len(asked) != 2 {
+		t.Fatalf("with metro times: %v, %d queries", err, len(asked))
+	}
+	var modes string
+	for _, q := range asked {
+		modes += q.Get("transitModes")
+	}
+	if !strings.Contains(modes, "BUS") || !strings.Contains(modes, "TRAM") || strings.Contains(modes, "SUBWAY") {
+		t.Fatalf("the second query must leave out the metro only: %q", modes)
+	}
+	if !hasLine(its, "oasa:B1") || its[0].DepartAt != unix("2026-12-04T06:00:00Z") {
+		t.Fatalf("the bus option is missing or not first: %+v", its)
+	}
+	for _, it := range its {
+		if it.DepartAt == unix("2026-12-04T05:55:00Z") {
+			t.Fatal("metro A (05:55-06:52 with its times) is beaten by the bus and must go")
+		}
+	}
+
+	// The second query failing is no error: the metro answer stands.
+	asked, altStatus = nil, http.StatusInternalServerError
+	its, err = c.Itineraries(context.Background(), from, to, after, false, 3, end, Options{Access: access})
+	if err != nil || len(its) == 0 || hasLine(its, "oasa:B1") {
+		t.Fatalf("second query down: %v %d", err, len(its))
+	}
+
+	// No metro times (Thessaloniki, citybus): one query, no mode filter.
+	asked = nil
+	if _, err := c.Itineraries(context.Background(), from, to, after, false, 3, end, Options{}); err != nil ||
+		len(asked) != 1 || asked[0].Get("transitModes") != "" {
+		t.Fatalf("without metro times: %v %v", err, asked)
 	}
 }

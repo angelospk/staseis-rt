@@ -34,6 +34,8 @@ type Query struct {
 	// stops within 100 m (and stops of the same name), and a change from a stop takes at least the
 	// stop's own change time from transfers.txt (the Athens metro interchanges, 3-5 min).
 	RoutedTransfers bool
+	// Modes is MOTIS' transitModes, a comma list ("": all).
+	Modes string
 }
 
 func ll(p plan.LatLon) string {
@@ -49,6 +51,9 @@ func (c *Client) Plan(ctx context.Context, q Query) (*Response, error) {
 	v.Set("fromPlace", ll(q.From))
 	v.Set("toPlace", ll(q.To))
 	v.Set("time", q.Time.UTC().Format(time.RFC3339))
+	if q.Modes != "" {
+		v.Set("transitModes", q.Modes)
+	}
 	if q.N > 0 {
 		v.Set("numItineraries", strconv.Itoa(q.N))
 	}
