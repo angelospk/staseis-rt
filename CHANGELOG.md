@@ -13,6 +13,9 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
   100 m or of the same name), every change takes at least 2 min, and the walks to and from the stops count 1.33 m/s. In
   a replay of 90 Thessaloniki queries, MOTIS arrived more than 10 min later than RAPTOR on 3 instead
   of 8; Athens stays at 2 of 120 ([#216](https://github.com/angelospk/staseis-rt/issues/216)).
+- Athens: MOTIS is also asked without the metro, next to the usual question, so a bus option that a
+  metro option beat only on paper (without the time to enter and leave the stations) is no longer
+  lost ([#217](https://github.com/angelospk/staseis-rt/issues/217)).
 
 ### Trip planner in Thessaloniki
 - `/v2/plan` accepted only Attica points, so the Thessaloniki instance answered `400 outside_area` for
