@@ -12,3 +12,10 @@ ExecStart=/usr/local/bin/motis-refresh
 Nice=10
 TimeoutStartSec=1h
 MemoryMax=6G
+StateDirectory=motis
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/motis
+ReadOnlyPaths=/etc/motis
+# No NoNewPrivileges: the job restarts motis.service through sudo (motis-refresh.sudoers).

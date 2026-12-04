@@ -10,10 +10,12 @@ Token: /etc/motis/export.token (Bearer for /internal/plan-gtfs.zip; never logged
 Exit 0 when MOTIS serves a fresh or the previous import, 1 when nothing could be served.
 """
 import datetime as dt
+import fcntl
 import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +34,9 @@ OSM_MAX_AGE_DAYS = 30
 PAD = 0.03  # ~3 km around each city's stops
 UA = "staseis-motis-refresh/1.0"
 KEEP_BUILDS = 2
+TAG = re.compile(r"^[a-z]+$")  # a dataset tag: a city code; never '_' (MOTIS ids are <tag>_<id>)
+# The health probe: a ride (not only a walk) at 10:00 tomorrow, in Athens and in Heraklion.
+PROBES = [("37.9755,23.7348", "37.9420,23.6465"), ("35.3387,25.1442", "35.3190,25.1030")]
 
 
 def log(*a):
@@ -43,12 +48,32 @@ def token():
         return f.read().strip()
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):  # the token must never follow a redirect
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
 def get(url, auth=None, timeout=300):
-    h = {"User-Agent": UA}
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
     if auth:
-        h["Authorization"] = "Bearer " + auth
-    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+        req.add_unredirected_header("Authorization", "Bearer " + auth)
+    with OPENER.open(req, timeout=timeout) as r:
         return r.read()
+
+
+def good_zip(b):
+    """A GTFS zip that opens, passes its CRCs and has stops and stop_times."""
+    import io
+    import zipfile
+    try:
+        with zipfile.ZipFile(io.BytesIO(b)) as z:
+            names = set(z.namelist())
+            return z.testzip() is None and {"stops.txt", "stop_times.txt", "trips.txt"} <= names
+    except zipfile.BadZipFile:
+        return False
 
 
 def citybus_cities():
@@ -57,7 +82,7 @@ def citybus_cities():
     out = []
     for c in rows:
         code = c.get("code") or c.get("id")
-        if code and "_" not in code:
+        if isinstance(code, str) and TAG.match(code):
             out.append(code)
     return sorted(out)
 
@@ -73,14 +98,15 @@ def fetch_all(tok):
         log("citybus city list failed, keeping the last zips:", e)
         for p in glob.glob(f"{ROOT}/gtfs/*.zip"):
             tag = os.path.basename(p)[:-4]
-            srcs.setdefault(tag, f"{CITYBUS}/{tag}/internal/plan-gtfs.zip")
+            if TAG.match(tag):
+                srcs.setdefault(tag, f"{CITYBUS}/{tag}/internal/plan-gtfs.zip")
     ok = 0
     for tag, url in sorted(srcs.items()):
         dst = f"{ROOT}/gtfs/{tag}.zip"
         try:
             b = get(url, tok)
-            if b[:2] != b"PK":
-                raise ValueError("not a zip")
+            if not good_zip(b):
+                raise ValueError("not a GTFS zip")
             tmp = dst + ".tmp"
             with open(tmp, "wb") as f:
                 f.write(b)
@@ -93,7 +119,8 @@ def fetch_all(tok):
 
 
 def feeds_hash():
-    h = hashlib.sha256()
+    """The feeds and today's date: a new day always imports again (the window first_day..+4)."""
+    h = hashlib.sha256(dt.date.today().isoformat().encode())
     for p in sorted(glob.glob(f"{ROOT}/gtfs/*.zip")):
         h.update(os.path.basename(p).encode())
         with open(p, "rb") as f:
@@ -129,9 +156,22 @@ def boxes():
     return bx
 
 
+def inside(b, boxes):
+    return any(o[0] <= b[0] and o[1] <= b[1] and b[2] <= o[2] and b[3] <= o[3] for o in boxes)
+
+
 def refresh_osm():
+    """The OSM cut; rebuilt when older than OSM_MAX_AGE_DAYS or a city's stops leave its boxes."""
     out = f"{ROOT}/osm/cities.osm.pbf"
-    if os.path.exists(out) and time.time() - os.path.getmtime(out) < OSM_MAX_AGE_DAYS * 86400:
+    meta = f"{ROOT}/osm/cities.boxes.json"
+    want = boxes()
+    try:
+        with open(meta) as f:
+            have = json.load(f)
+    except (OSError, ValueError):
+        have = None
+    fresh = os.path.exists(out) and time.time() - os.path.getmtime(out) < OSM_MAX_AGE_DAYS * 86400
+    if fresh and (have is None or all(inside(b, have) for b in want)):
         return out
     os.makedirs(f"{ROOT}/osm", exist_ok=True)
     full = f"{ROOT}/osm/greece-latest.osm.pbf"
@@ -139,13 +179,15 @@ def refresh_osm():
     subprocess.run(["curl", "-fsSL", "-A", UA, "-o", full + ".tmp", GEOFABRIK], check=True)
     os.replace(full + ".tmp", full)
     poly = f"{ROOT}/osm/cities.geojson"
-    polys = [[[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]] for b in boxes()]
+    polys = [[[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]] for b in want]
     with open(poly, "w") as f:
         json.dump({"type": "Feature", "properties": {},
                    "geometry": {"type": "MultiPolygon", "coordinates": polys}}, f)
     subprocess.run(["osmium", "extract", "-p", poly, "-s", "smart", full, "-o", out + ".tmp.pbf",
                     "--overwrite"], check=True)
     os.replace(out + ".tmp.pbf", out)
+    with open(meta, "w") as f:
+        json.dump(want, f)
     os.remove(full)
     log(f"osm cut: {len(polys)} boxes, {os.path.getsize(out)} bytes")
     return out
@@ -168,31 +210,56 @@ def config(build, osm):
     return path
 
 
-def healthy(timeout=120):
-    q = ("http://127.0.0.1:8080/api/v6/plan?fromPlace=37.9755,23.7348&toPlace=37.9420,23.6465"
+def rides(frm, to, when):
+    q = (f"http://127.0.0.1:8080/api/v6/plan?fromPlace={frm}&toPlace={to}&time={when}"
          "&numItineraries=1")
+    its = json.loads(get(q, timeout=10)).get("itineraries") or []
+    return any(leg.get("mode") != "WALK" for it in its for leg in it.get("legs", []))
+
+
+def healthy(timeout=180):
+    """Every probe finds a ride at 10:00 tomorrow (Athens time, +02:00 or +03:00 is close enough)."""
+    when = (dt.date.today() + dt.timedelta(days=1)).isoformat() + "T08:00:00Z"
     t0 = time.time()
     while time.time() - t0 < timeout:
         try:
-            if json.loads(get(q, timeout=10)).get("itineraries") is not None:
+            if all(rides(f, t, when) for f, t in PROBES):
                 return True
         except Exception:  # noqa: BLE001
             pass
-        time.sleep(3)
+        time.sleep(5)
     return False
 
 
 def swap_to(build):
+    """Point current at build and restart MOTIS; True when the restart worked."""
     cur = f"{ROOT}/current"
     tmp = cur + ".new"
     if os.path.lexists(tmp):
         os.remove(tmp)
     os.symlink(build, tmp)
     os.replace(tmp, cur)
-    subprocess.run(["sudo", "-n", "/usr/bin/systemctl", "restart", "motis.service"], check=True)
+    return subprocess.run(["sudo", "-n", "/usr/bin/systemctl", "restart", "motis.service"]).returncode == 0
+
+
+def prune(keep):
+    """Delete builds that are not current and not among the last KEEP_BUILDS good ones (a good
+    build has feeds.sha256; an interrupted import has none)."""
+    live = os.path.realpath(f"{ROOT}/current") if os.path.lexists(f"{ROOT}/current") else ""
+    good = [b for b in sorted(glob.glob(f"{ROOT}/builds/*")) if os.path.exists(f"{b}/feeds.sha256")]
+    for b in glob.glob(f"{ROOT}/builds/*"):
+        if os.path.realpath(b) != live and b != keep and b not in good[-KEEP_BUILDS:]:
+            shutil.rmtree(b, ignore_errors=True)
 
 
 def main():
+    os.makedirs(ROOT, exist_ok=True)
+    lock = open(f"{ROOT}/.refresh.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        log("another refresh is running")
+        return 0
     tok = token()
     fetched = fetch_all(tok)
     if not glob.glob(f"{ROOT}/gtfs/*.zip"):
@@ -202,8 +269,10 @@ def main():
     cur = os.path.realpath(f"{ROOT}/current") if os.path.lexists(f"{ROOT}/current") else ""
     if cur and os.path.exists(f"{cur}/feeds.sha256") and open(f"{cur}/feeds.sha256").read() == h \
             and "--force" not in sys.argv:
-        log(f"feeds unchanged ({fetched} fetched); nothing to import")
-        return 0
+        ok = healthy(30)
+        log(f"feeds unchanged ({fetched} fetched); nothing to import; serving {'ok' if ok else 'UNHEALTHY'}")
+        return 0 if ok else 1
+    prune(None)  # interrupted imports first, so the disk has room
     osm = refresh_osm()
     build = f"{ROOT}/builds/{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}"
     os.makedirs(build)
@@ -219,17 +288,15 @@ def main():
     with open(f"{build}/feeds.sha256", "w") as f:
         f.write(h)
     log(f"import ok in {time.time() - t0:.0f} s: {build}")
-    swap_to(build)
-    if not healthy():
-        log("new import unhealthy; rolling back")
-        if cur:
-            swap_to(cur)
+    if not (swap_to(build) and healthy()):
+        if not cur:
+            log("new import unhealthy and nothing to roll back to; it stays current")
+            return 1
+        log("new import unhealthy; rolling back to", cur)
+        back = swap_to(cur) and healthy()
         shutil.rmtree(build, ignore_errors=True)
-        return 0 if cur and healthy() else 1
-    builds = sorted(glob.glob(f"{ROOT}/builds/*"))
-    for old in builds[:-KEEP_BUILDS]:
-        if os.path.realpath(old) != os.path.realpath(build):
-            shutil.rmtree(old, ignore_errors=True)
+        return 0 if back else 1
+    prune(build)
     log("serving", build)
     return 0
 

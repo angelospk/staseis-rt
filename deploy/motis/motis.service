@@ -4,6 +4,8 @@
 Description=MOTIS 2 planner (staseis-rt /v2/plan)
 After=network-online.target
 Wants=network-online.target
+# Before the first import there is nothing to serve; motis-refresh starts it then.
+ConditionPathExists=/var/lib/motis/current/data/config.yml
 
 [Service]
 User=motis
