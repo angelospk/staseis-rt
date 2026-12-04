@@ -154,12 +154,17 @@ func TestItinerariesMetroAccessAsksWithoutMetro(t *testing.T) {
 		return false
 	}
 
+	snapshot := func() []url.Values {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]url.Values{}, asked...)
+	}
 	its, err := c.Itineraries(context.Background(), from, to, after, false, 3, end, Options{Access: access})
-	if err != nil || len(asked) != 2 {
-		t.Fatalf("with metro times: %v, %d queries", err, len(asked))
+	if q := snapshot(); err != nil || len(q) != 2 {
+		t.Fatalf("with metro times: %v, %d queries", err, len(q))
 	}
 	var modes string
-	for _, q := range asked {
+	for _, q := range snapshot() {
 		modes += q.Get("transitModes")
 	}
 	if !strings.Contains(modes, "BUS") || !strings.Contains(modes, "TRAM") || strings.Contains(modes, "SUBWAY") {
@@ -175,16 +180,49 @@ func TestItinerariesMetroAccessAsksWithoutMetro(t *testing.T) {
 	}
 
 	// The second query failing is no error: the metro answer stands.
+	mu.Lock()
 	asked, altStatus = nil, http.StatusInternalServerError
+	mu.Unlock()
 	its, err = c.Itineraries(context.Background(), from, to, after, false, 3, end, Options{Access: access})
 	if err != nil || len(its) == 0 || hasLine(its, "oasa:B1") {
 		t.Fatalf("second query down: %v %d", err, len(its))
 	}
 
 	// No metro times (Thessaloniki, citybus): one query, no mode filter.
+	mu.Lock()
 	asked = nil
+	mu.Unlock()
 	if _, err := c.Itineraries(context.Background(), from, to, after, false, 3, end, Options{}); err != nil ||
-		len(asked) != 1 || asked[0].Get("transitModes") != "" {
-		t.Fatalf("without metro times: %v %v", err, asked)
+		len(snapshot()) != 1 || snapshot()[0].Get("transitModes") != "" {
+		t.Fatalf("without metro times: %v %v", err, snapshot())
+	}
+}
+
+// A second query that hangs never holds a ready first answer for long: altGrace, then the metro
+// answer alone.
+func TestItinerariesStalledSecondQuery(t *testing.T) {
+	metro, err := os.ReadFile("testdata/plan-athens-metro.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("transitModes") != "" {
+			<-r.Context().Done()
+			return
+		}
+		w.Write(metro)
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	t0 := time.Now()
+	its, err := (&Client{Base: srv.URL}).Itineraries(ctx, plan.LatLon{Lat: 37.9755, Lon: 23.7348},
+		plan.LatLon{Lat: 38.0739, Lon: 23.8113}, unix("2026-12-04T05:50:00Z"), false, 3,
+		time.Unix(unix("2026-12-05T01:00:00Z"), 0), Options{Access: func(string) (int, int, bool) { return 60, 60, true }})
+	if err != nil || len(its) == 0 {
+		t.Fatalf("%v %d", err, len(its))
+	}
+	if d := time.Since(t0); d > time.Second {
+		t.Fatalf("waited %s for the second query", d)
 	}
 }

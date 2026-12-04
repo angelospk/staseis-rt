@@ -13,6 +13,10 @@ const DefaultTimeout = 2500 * time.Millisecond
 // noMetro is every transit mode of MOTIS but SUBWAY (its TRANSIT and RAIL both hold SUBWAY).
 const noMetro = "TRAM,BUS,COACH,FERRY,HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN,FUNICULAR,AERIAL_LIFT,OTHER"
 
+// altGrace: how long a ready first answer waits for the second query (staseis-rt#217). MOTIS
+// answers both in ~50 ms on a1; a second query that hangs must not hold a plan to the deadline.
+const altGrace = 300 * time.Millisecond
+
 // lastArrival: how long after the end of the service day a last=true option may arrive. Short,
 // so options of the next day (they leave after the end and are dropped) do not fill the count.
 const lastArrival = 30 * time.Minute
@@ -26,7 +30,8 @@ const lastArrival = 30 * time.Minute
 // With metro enter/exit times (o.Access), MOTIS ranks and prunes its options without them, so an
 // option that a metro option beats on paper only would be missing (staseis-rt#217). A second
 // query without the metro runs next to the first; Select then works on the options of both with
-// the times added. The second query failing is no error.
+// the times added. The second query failing, or answering more than altGrace after the first, is
+// no error.
 func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after int64, last bool, n int,
 	dayEnd time.Time, o Options) ([]plan.Itinerary, error) {
 	// Routed transfers skip the change time of a stop, so with metro times (Athens) a change from
@@ -54,7 +59,12 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 	if err != nil {
 		cancel() // no answer without the first query: do not wait for the second
 	}
-	<-done
+	select {
+	case <-done:
+	case <-time.After(altGrace):
+		cancel()
+		<-done
+	}
 	if err != nil {
 		return nil, err
 	}
