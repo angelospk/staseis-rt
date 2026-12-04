@@ -34,7 +34,7 @@ OSM_MAX_AGE_DAYS = 30
 PAD = 0.03  # ~3 km around each city's stops
 UA = "staseis-motis-refresh/1.0"
 KEEP_BUILDS = 2
-TAG = re.compile(r"^[a-z]+$")  # a dataset tag: a city code; never '_' (MOTIS ids are <tag>_<id>)
+TAG = re.compile(r"[a-z]+")  # a dataset tag (fullmatch): a city code; never "_" (MOTIS ids are <tag>_<id>)
 # The health probe: a ride (not only a walk) at 10:00 tomorrow, in Athens and in Heraklion.
 PROBES = [("37.9755,23.7348", "37.9420,23.6465"), ("35.3387,25.1442", "35.3190,25.1030")]
 
@@ -82,7 +82,7 @@ def citybus_cities():
     out = []
     for c in rows:
         code = c.get("code") or c.get("id")
-        if isinstance(code, str) and TAG.match(code):
+        if isinstance(code, str) and TAG.fullmatch(code):
             out.append(code)
     return sorted(out)
 
@@ -98,7 +98,7 @@ def fetch_all(tok):
         log("citybus city list failed, keeping the last zips:", e)
         for p in glob.glob(f"{ROOT}/gtfs/*.zip"):
             tag = os.path.basename(p)[:-4]
-            if TAG.match(tag):
+            if TAG.fullmatch(tag):
                 srcs.setdefault(tag, f"{CITYBUS}/{tag}/internal/plan-gtfs.zip")
     ok = 0
     for tag, url in sorted(srcs.items()):
@@ -171,7 +171,7 @@ def refresh_osm():
     except (OSError, ValueError):
         have = None
     fresh = os.path.exists(out) and time.time() - os.path.getmtime(out) < OSM_MAX_AGE_DAYS * 86400
-    if fresh and (have is None or all(inside(b, have) for b in want)):
+    if fresh and have is not None and all(inside(b, have) for b in want):
         return out
     os.makedirs(f"{ROOT}/osm", exist_ok=True)
     full = f"{ROOT}/osm/greece-latest.osm.pbf"
@@ -285,8 +285,6 @@ def main():
         log(f"import failed ({r.returncode}): {r.stderr[-2000:]}")
         shutil.rmtree(build, ignore_errors=True)
         return 0 if cur else 1
-    with open(f"{build}/feeds.sha256", "w") as f:
-        f.write(h)
     log(f"import ok in {time.time() - t0:.0f} s: {build}")
     if not (swap_to(build) and healthy()):
         if not cur:
@@ -296,6 +294,8 @@ def main():
         back = swap_to(cur) and healthy()
         shutil.rmtree(build, ignore_errors=True)
         return 0 if back else 1
+    with open(f"{build}/feeds.sha256", "w") as f:  # a good build: it served a healthy plan
+        f.write(h)
     prune(build)
     log("serving", build)
     return 0

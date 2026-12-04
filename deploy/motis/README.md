@@ -20,7 +20,8 @@ the staseis-rt hosts reach it through an SSH tunnel.
 ## Data flow
 
 Needs a staseis-rt release with the export (#206) on every host, run with `--export-token-file`.
-Check one export with the token before you enable the timer.
+Before you enable the timer, fetch every export with the token (Athens, Thessaloniki and each
+citybus city) and check that each answers 200 with a zip.
 
 1. Each staseis-rt server serves its planner input as GTFS at `GET /internal/plan-gtfs.zip`
    (citybus: `/{city}/internal/plan-gtfs.zip`), only with `Authorization: Bearer <token>`; else 404.
