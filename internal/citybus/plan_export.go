@@ -22,7 +22,7 @@ func (c *City) planExportHandler(token string) http.Handler {
 		if m == nil {
 			return errors.New("no static model yet")
 		}
-		days, err := c.planExportInputs(c.now())
+		days, err := planExportInputs(m, c.Conf.ID, c.now())
 		if err != nil {
 			c.log.Error("plan export: build failed", "err", err)
 			return err
@@ -38,15 +38,16 @@ func (c *City) planExportHandler(token string) http.Handler {
 	})
 }
 
-// planExportInputs is the Input of the Athens service day of now (03:00 to 03:00) and of the next.
-func (c *City) planExportInputs(now time.Time) ([]*plan.Input, error) {
+// planExportInputs is the Input of the Athens service day of now (03:00 to 03:00) and of the next,
+// both from the one model m, so a reload never mixes two timetables in one zip.
+func planExportInputs(m *Model, city string, now time.Time) ([]*plan.Input, error) {
 	d := now.In(athensLoc)
 	if d.Hour() < planFrom {
 		d = d.AddDate(0, 0, -1)
 	}
 	var days []*plan.Input
 	for i := range 2 {
-		in, _, err := c.PlanInput(d.AddDate(0, 0, i).Format(time.DateOnly))
+		in, _, err := planInput(m, city, d.AddDate(0, 0, i).Format(time.DateOnly))
 		if err != nil {
 			return nil, err
 		}

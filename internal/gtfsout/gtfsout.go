@@ -148,6 +148,9 @@ func Write(w io.Writer, f Feed, days ...*plan.Input) (Counts, error) {
 		}
 	}
 	n.Trips, n.Routes, n.Stops, n.Shapes = len(trips), len(routes), len(stops), len(shapes)
+	if n.Trips == 0 {
+		return n, errors.New("gtfsout: no valid trip")
+	}
 
 	// Pass 2: stream the files.
 	zw := zip.NewWriter(w)
@@ -259,24 +262,23 @@ func Write(w io.Writer, f Feed, days ...*plan.Input) (Counts, error) {
 // service is the service id of an Input: its day as YYYYMMDD.
 func service(in *plan.Input) string { return strings.ReplaceAll(in.Day, "-", "") }
 
-// Handler serves build's zip to a request with "Authorization: Bearer <token>". Every other
+// Handler serves build's zip to a GET with "Authorization: Bearer <token>". Every other
 // request, and every request when token is empty, gets an empty 404, so the path does not show.
+// No answer may be cached: a cached 404 would hide the zip from the next, authorized request.
 func Handler(token string, build func(io.Writer) error) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
 		got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if token == "" || !ok || subtle.ConstantTimeCompare([]byte(got), []byte(token)) != 1 {
+		if r.Method != http.MethodGet || token == "" || !ok || subtle.ConstantTimeCompare([]byte(got), []byte(token)) != 1 {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
 		var buf bytes.Buffer
 		if err := build(&buf); err != nil {
-			w.Header().Set("Cache-Control", "no-store")
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
-		h := w.Header()
-		h.Set("Content-Type", "application/zip")
-		h.Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "application/zip")
 		w.Write(buf.Bytes())
 	})
 }

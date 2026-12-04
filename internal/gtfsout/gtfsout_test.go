@@ -213,28 +213,41 @@ func TestWriteNeedsAnInput(t *testing.T) {
 	}
 }
 
+// A day with no valid trip is an error, so the handler answers 503 and MOTIS keeps the last zip.
+func TestWriteNeedsATrip(t *testing.T) {
+	in := &plan.Input{Day: "2026-12-07", Stops: []plan.Stop{{ID: "a"}}, Trips: []plan.Trip{{Run: "r", Times: []plan.StopTime{{Stop: 0}}}}}
+	if _, err := Write(io.Discard, meta(), in); err == nil {
+		t.Fatal("no valid trip: want an error")
+	}
+}
+
 func TestHandlerToken(t *testing.T) {
 	build := func(w io.Writer) error { _, err := w.Write([]byte("PK-zip")); return err }
 	cases := []struct {
-		name, token, auth string
-		code              int
+		name, token, auth, method string
+		code                      int
 	}{
-		{"no token configured", "", "Bearer x", http.StatusNotFound},
-		{"no header", "s3cret", "", http.StatusNotFound},
-		{"wrong token", "s3cret", "Bearer nope", http.StatusNotFound},
-		{"not bearer", "s3cret", "s3cret", http.StatusNotFound},
-		{"right token", "s3cret", "Bearer s3cret", http.StatusOK},
+		{"no token configured", "", "Bearer x", "GET", http.StatusNotFound},
+		{"no header", "s3cret", "", "GET", http.StatusNotFound},
+		{"wrong token", "s3cret", "Bearer nope", "GET", http.StatusNotFound},
+		{"not bearer", "s3cret", "s3cret", "GET", http.StatusNotFound},
+		{"HEAD builds nothing", "s3cret", "Bearer s3cret", "HEAD", http.StatusNotFound},
+		{"right token", "s3cret", "Bearer s3cret", "GET", http.StatusOK},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodGet, "/internal/plan-gtfs.zip", nil)
+			req := httptest.NewRequest(c.method, "/internal/plan-gtfs.zip", nil)
 			if c.auth != "" {
 				req.Header.Set("Authorization", c.auth)
 			}
 			Handler(c.token, build).ServeHTTP(rec, req)
 			if rec.Code != c.code {
 				t.Fatalf("code %d, want %d", rec.Code, c.code)
+			}
+			// Also on a 404: Cloudflare caches a .zip 404 and would serve it to the next request.
+			if rec.Header().Get("Cache-Control") != "no-store" {
+				t.Fatal("Cache-Control: no-store (Cloudflare must not cache it)")
 			}
 			if c.code == http.StatusOK {
 				if rec.Header().Get("Content-Type") != "application/zip" || rec.Body.String() != "PK-zip" {
