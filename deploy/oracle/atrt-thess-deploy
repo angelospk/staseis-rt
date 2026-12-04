@@ -22,9 +22,10 @@ docker rm -f "$NAME" >/dev/null 2>&1 || true
 docker run -d --name "$NAME" --restart unless-stopped --network host \
   --env-file /etc/atrt-thess.env --memory 300m --memory-swap 450m --read-only \
   --security-opt no-new-privileges:true --cap-drop ALL --log-driver journald \
-  -v atrt-thess-state:/var/lib/atrt "$IMG" \
+  -v atrt-thess-state:/var/lib/atrt -v /etc/atrt/export.token:/run/atrt/export.token:ro "$IMG" \
   serve --city thessaloniki --rps "$(cat /etc/atrt-thess.rps 2>/dev/null || echo 1)" --history \
-  --listen 127.0.0.1:8098 --metrics-listen 127.0.0.1:8099 --state /var/lib/atrt >/dev/null
+  --listen 127.0.0.1:8098 --metrics-listen 127.0.0.1:8099 --state /var/lib/atrt \
+  --export-token-file /run/atrt/export.token >/dev/null
 for i in $(seq 1 24); do
   sleep 5
   if out=$(curl -fsS --max-time 5 127.0.0.1:8098/v1/status); then echo "ok: $out"; exit 0; fi

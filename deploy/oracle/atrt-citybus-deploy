@@ -31,8 +31,9 @@ docker rm -f "$NAME" >/dev/null 2>&1 || true
 docker run -d --name "$NAME" --restart unless-stopped --network host \
   -e GOMEMLIMIT=330MiB --memory 400m --memory-swap 700m --read-only \
   --security-opt no-new-privileges:true --cap-drop ALL --log-driver journald \
-  -v atrt-citybus-state:/var/lib/atrt "$IMG" \
-  serve --city citybus --cities "$CITIES" --listen 127.0.0.1:8103 --state /var/lib/atrt --history >/dev/null
+  -v atrt-citybus-state:/var/lib/atrt -v /etc/atrt/export.token:/run/atrt/export.token:ro "$IMG" \
+  serve --city citybus --cities "$CITIES" --listen 127.0.0.1:8103 --state /var/lib/atrt --history \
+  --export-token-file /run/atrt/export.token >/dev/null
 # Healthy when every city has its model, not when the server first answers (up to 10 min).
 for i in $(seq 1 120); do
   sleep 5
