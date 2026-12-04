@@ -72,3 +72,24 @@ func TestPlanExportFeedHasMetroInterchanges(t *testing.T) {
 		t.Fatalf("thessaloniki: %v", tr)
 	}
 }
+
+// Athens's MOTIS plans add the metro enter and exit times; other cities have none.
+func TestMetroAccessOnlyInAthens(t *testing.T) {
+	f := metroAccessOf("athens")
+	if f == nil {
+		t.Fatal("athens: no metro access")
+	}
+	if e, x, ok := f("stasy:συνταγμα-metro"); !ok || e < 60 || x < 30 {
+		t.Fatalf("Σύνταγμα %d %d %v", e, x, ok)
+	}
+	if _, _, ok := f("oasa:10368"); ok {
+		t.Fatal("a bus stop is no metro station")
+	}
+	if metroAccessOf("thessaloniki") != nil {
+		t.Fatal("thessaloniki has no access data")
+	}
+	now := monday1020
+	if a := planAt(t, &now); a.metroAccess == nil {
+		t.Fatal("New does not set metroAccess for athens")
+	}
+}

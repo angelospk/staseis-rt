@@ -292,6 +292,7 @@ func New(cfg Config, log *slog.Logger) *App {
 		a.motis = &motis.Client{Base: cfg.MotisURL, HTTP: &http.Client{}}
 	}
 	a.shadowSem = make(chan struct{}, shadowSlots)
+	a.metroAccess = metroAccessOf(a.city.ID)
 	a.alertHTTP = &http.Client{Timeout: alertTimeout}
 	a.alerts = a.newAlertsPoller()
 	a.municipal = a.newMunicipalPoller()
