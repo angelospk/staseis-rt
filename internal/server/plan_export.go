@@ -5,10 +5,12 @@ import (
 	"io"
 	"net/http"
 	"runtime/debug"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfsout"
+	"github.com/angelospk/athens-transit-rt/internal/metroaccess"
 	"github.com/angelospk/athens-transit-rt/internal/plan"
 )
 
@@ -56,7 +58,7 @@ func (a *App) planExportInputs(now time.Time) (days []*plan.Input, err error) {
 }
 
 func (a *App) planExportFeed() gtfsout.Feed {
-	return gtfsout.Feed{
+	f := gtfsout.Feed{
 		AgencyID: a.city.ID, AgencyName: a.city.ID, AgencyURL: "https://staseis.gr",
 		StopName: func(id string) string {
 			if ad := a.adapter(id); ad != nil {
@@ -80,4 +82,34 @@ func (a *App) planExportFeed() gtfsout.Feed {
 			return gtfsout.LineInfo{}
 		},
 	}
+	if a.city.ID == "athens" {
+		f.Transfers = metroInterchanges()
+	}
+	return f
+}
+
+// metroAccessOf is the metro enter/exit times of a city for MOTIS plans (nil: none known).
+func metroAccessOf(city string) func(string) (int, int, bool) {
+	if city != "athens" {
+		return nil
+	}
+	if d := metroaccess.Default(); d != nil {
+		return d.Access
+	}
+	return nil
+}
+
+// metroInterchanges: the change time of each Athens metro interchange (staseis-rt#204), as a
+// transfer of the station to itself, sorted by station.
+func metroInterchanges() []gtfsout.Transfer {
+	d := metroaccess.Default()
+	if d == nil {
+		return nil
+	}
+	var out []gtfsout.Transfer
+	for id, s := range d.Interchanges() {
+		out = append(out, gtfsout.Transfer{From: id, To: id, Secs: s})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].From < out[j].From })
+	return out
 }

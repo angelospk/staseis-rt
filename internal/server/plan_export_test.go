@@ -51,3 +51,45 @@ func TestPlanExportIs404WithoutAToken(t *testing.T) {
 		}
 	}
 }
+
+// Athens's export carries the metro change times (data/metro/access.json) as transfers of a
+// station to itself; Thessaloniki's carries none.
+func TestPlanExportFeedHasMetroInterchanges(t *testing.T) {
+	now := monday1020
+	a := planAt(t, &now)
+	got := map[string]int{}
+	for _, tr := range a.planExportFeed().Transfers {
+		if tr.From != tr.To {
+			t.Fatalf("transfer %+v: want a station to itself", tr)
+		}
+		got[tr.From] = tr.Secs
+	}
+	if s := got["stasy:συνταγμα-metro"]; s < 60 || s > 600 || len(got) < 4 {
+		t.Fatalf("transfers %v", got)
+	}
+	a.city.ID = "thessaloniki"
+	if tr := a.planExportFeed().Transfers; len(tr) != 0 {
+		t.Fatalf("thessaloniki: %v", tr)
+	}
+}
+
+// Athens's MOTIS plans add the metro enter and exit times; other cities have none.
+func TestMetroAccessOnlyInAthens(t *testing.T) {
+	f := metroAccessOf("athens")
+	if f == nil {
+		t.Fatal("athens: no metro access")
+	}
+	if e, x, ok := f("stasy:συνταγμα-metro"); !ok || e < 60 || x < 30 {
+		t.Fatalf("Σύνταγμα %d %d %v", e, x, ok)
+	}
+	if _, _, ok := f("oasa:10368"); ok {
+		t.Fatal("a bus stop is no metro station")
+	}
+	if metroAccessOf("thessaloniki") != nil {
+		t.Fatal("thessaloniki has no access data")
+	}
+	now := monday1020
+	if a := planAt(t, &now); a.metroAccess == nil {
+		t.Fatal("New does not set metroAccess for athens")
+	}
+}
