@@ -338,6 +338,15 @@ type Place struct {
 	Lon  float64 `json:"lon"`
 }
 
+// Step is one street step of a walk: a turn onto a street, how far it goes and where it starts.
+type Step struct {
+	Turn      string  `json:"turn"`
+	Street    string  `json:"street"`
+	DistanceM int     `json:"distance_m"`
+	Lat       float64 `json:"lat"`
+	Lon       float64 `json:"lon"`
+}
+
 // Leg is a walk or a ride (contract §9); MarshalJSON writes the keys of its kind only.
 type Leg struct {
 	Kind      string
@@ -351,6 +360,7 @@ type Leg struct {
 	Run       string
 	Hops      int
 	Shape     [][2]float64
+	Steps     []Step // walk: the street steps, from MOTIS only (nil from RAPTOR)
 
 	trip       int32 // ride: the trip and its board and alight positions on its route
 	board, off int32
@@ -366,7 +376,8 @@ func (l Leg) MarshalJSON() ([]byte, error) {
 			ArriveAt  int64        `json:"arrive_at"`
 			DistanceM int          `json:"distance_m"`
 			Shape     [][2]float64 `json:"shape"`
-		}{l.Kind, l.From, l.To, l.DepartAt, l.ArriveAt, l.DistanceM, l.Shape})
+			Steps     []Step       `json:"steps,omitempty"`
+		}{l.Kind, l.From, l.To, l.DepartAt, l.ArriveAt, l.DistanceM, l.Shape, l.Steps})
 	}
 	return json.Marshal(struct {
 		Kind     string       `json:"kind"`
