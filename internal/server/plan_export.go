@@ -108,7 +108,8 @@ func metroInterchanges() []gtfsout.Transfer {
 	}
 	var out []gtfsout.Transfer
 	for id, s := range d.Interchanges() {
-		out = append(out, gtfsout.Transfer{From: id, To: id, Secs: s})
+		// Rounded up to a whole minute: MOTIS keeps minutes and would cut 200 s to 3 min.
+		out = append(out, gtfsout.Transfer{From: id, To: id, Secs: (s + 59) / 60 * 60})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].From < out[j].From })
 	return out
