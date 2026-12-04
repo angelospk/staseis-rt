@@ -70,7 +70,7 @@ func TestPlanExportFeedHasMetroInterchanges(t *testing.T) {
 	}
 	// MOTIS keeps whole minutes: 200 s must not become 3 min.
 	for id, s := range got {
-		if s%60 != 0 || s < metroaccess.Default().Interchanges()[id] {
+		if est := metroaccess.Default().Interchanges()[id]; s%60 != 0 || s < est || s >= est+60 {
 			t.Fatalf("%s: %d s is not the change time rounded up to a minute", id, s)
 		}
 	}
