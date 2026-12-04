@@ -23,8 +23,8 @@ func TestParse(t *testing.T) {
 	 {"stasy_id":"stasy:b-metro","enter_s_median":0,"exit_s_median":0},
 	 {"stasy_id":"","enter_s_median":50,"exit_s_median":50}],
 	"transfers":[
-	 {"station":"stasy:a-metro","from_line":"M1","to_line":"M2","transfer_s":135},
 	 {"station":"stasy:a-metro","from_line":"M2","to_line":"M3","transfer_s":170},
+	 {"station":"stasy:a-metro","from_line":"M1","to_line":"M2","transfer_s":135},
 	 {"station":"stasy:c-metro","from_line":"M1","to_line":"M3","transfer_s":0}]}`))
 	if err != nil {
 		t.Fatal(err)
@@ -61,6 +61,21 @@ func TestDefault(t *testing.T) {
 	for _, id := range []string{"stasy:συνταγμα-metro", "stasy:ομονοια-metro", "stasy:μοναστηρακι-metro", "stasy:αττικη-metro"} {
 		if s := ic[id]; s < 60 || s > 600 {
 			t.Fatalf("%s change %d s", id, s)
+		}
+	}
+}
+
+// A station listed twice (Πειραιάς: M1 and M3) keeps the longer time of each direction, in any order.
+func TestParseSharedStation(t *testing.T) {
+	a := `{"stasy_id":"stasy:p-metro","enter_s_median":95,"exit_s_median":65}`
+	b := `{"stasy_id":"stasy:p-metro","enter_s_median":70,"exit_s_median":90}`
+	for _, rows := range [][2]string{{a, b}, {b, a}} {
+		d, err := Parse([]byte(`{"stations":[` + rows[0] + `,` + rows[1] + `]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e, x, ok := d.Access("stasy:p-metro"); !ok || e != 95 || x != 90 {
+			t.Fatalf("%d %d %v", e, x, ok)
 		}
 	}
 }
