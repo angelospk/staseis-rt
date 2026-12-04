@@ -90,7 +90,10 @@ func (a *App) planExportFeed() gtfsout.Feed {
 
 // metroAccessOf is the metro enter/exit times of a city for MOTIS plans (nil: none known).
 func metroAccessOf(city string) func(string) (int, int, bool) {
-	if d := metroaccess.Default(); city == "athens" && d != nil {
+	if city != "athens" {
+		return nil
+	}
+	if d := metroaccess.Default(); d != nil {
 		return d.Access
 	}
 	return nil

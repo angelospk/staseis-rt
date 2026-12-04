@@ -44,7 +44,8 @@ func Parse(b []byte) (*Data, error) {
 	d := &Data{access: map[string][2]int{}, change: map[string]int{}}
 	for _, s := range f.Stations {
 		if s.ID != "" && s.Enter > 0 && s.Exit > 0 {
-			d.access[s.ID] = [2]int{s.Enter, s.Exit}
+			a := d.access[s.ID] // a station listed once per line: the longer time of each direction
+			d.access[s.ID] = [2]int{max(a[0], s.Enter), max(a[1], s.Exit)}
 		}
 	}
 	for _, t := range f.Transfers {
