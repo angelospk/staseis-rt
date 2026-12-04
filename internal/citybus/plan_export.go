@@ -1,6 +1,7 @@
 package citybus
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -15,7 +16,7 @@ import (
 const planExportPath = "/internal/plan-gtfs.zip"
 
 func (c *City) planExportHandler(token string) http.Handler {
-	return gtfsout.Handler(token, func(w io.Writer) error {
+	return gtfsout.Handler(token, func(_ context.Context, w io.Writer) error {
 		c.mu.Lock()
 		m := c.model
 		c.mu.Unlock()

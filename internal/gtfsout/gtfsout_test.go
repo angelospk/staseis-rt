@@ -3,6 +3,7 @@ package gtfsout
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -223,7 +224,7 @@ func TestWriteNeedsATrip(t *testing.T) {
 }
 
 func TestHandlerToken(t *testing.T) {
-	build := func(w io.Writer) error { _, err := w.Write([]byte("PK-zip")); return err }
+	build := func(_ context.Context, w io.Writer) error { _, err := w.Write([]byte("PK-zip")); return err }
 	cases := []struct {
 		name, token, auth, method string
 		code                      int
@@ -263,7 +264,7 @@ func TestHandlerBuildError(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/internal/plan-gtfs.zip", nil)
 	req.Header.Set("Authorization", "Bearer s3cret")
-	Handler("s3cret", func(io.Writer) error { return errors.New("not ready") }).ServeHTTP(rec, req)
+	Handler("s3cret", func(context.Context, io.Writer) error { return errors.New("not ready") }).ServeHTTP(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("code %d, want 503 when the input is not ready", rec.Code)
 	}
@@ -272,7 +273,7 @@ func TestHandlerBuildError(t *testing.T) {
 // One export at a time: a second request while one builds gets 503 at once.
 func TestHandlerOneAtATime(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})
-	h := Handler("s3cret", func(w io.Writer) error {
+	h := Handler("s3cret", func(_ context.Context, w io.Writer) error {
 		close(started)
 		<-release
 		_, err := w.Write([]byte("PK"))

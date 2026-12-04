@@ -6,6 +6,7 @@ package gtfsout
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/subtle"
 	"encoding/csv"
 	"errors"
@@ -266,8 +267,9 @@ func service(in *plan.Input) string { return strings.ReplaceAll(in.Day, "-", "")
 // Handler serves build's zip to a GET with "Authorization: Bearer <token>". Every other
 // request, and every request when token is empty, gets an empty 404, so the path does not show.
 // No answer may be cached: a cached 404 would hide the zip from the next, authorized request.
-// One export runs at a time, through the write of its answer; another gets 503 at once.
-func Handler(token string, build func(io.Writer) error) http.Handler {
+// One export runs at a time, through the write of its answer; another gets 503 at once. build
+// gets the request's context.
+func Handler(token string, build func(context.Context, io.Writer) error) http.Handler {
 	var busy sync.Mutex
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -283,7 +285,7 @@ func Handler(token string, build func(io.Writer) error) http.Handler {
 		}
 		defer busy.Unlock()
 		var buf bytes.Buffer
-		if err := build(&buf); err != nil {
+		if err := build(r.Context(), &buf); err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}

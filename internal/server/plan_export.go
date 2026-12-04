@@ -20,11 +20,11 @@ import (
 const planExportPath = "/internal/plan-gtfs.zip"
 
 func (a *App) planExportHandler() http.Handler {
-	return gtfsout.Handler(a.cfg.ExportToken, func(w io.Writer) error {
+	return gtfsout.Handler(a.cfg.ExportToken, func(ctx context.Context, w io.Writer) error {
 		if a.world() == nil {
 			return errWarming
 		}
-		days, err := a.planExportInputs(context.Background(), a.now())
+		days, err := a.planExportInputs(ctx, a.now())
 		if err != nil {
 			a.log.Error("plan export: build failed", "err", err)
 			return err
@@ -40,9 +40,10 @@ func (a *App) planExportHandler() http.Handler {
 	})
 }
 
-// planBoardFetch bounds the fetch of both suburban boards before an export, well inside the
-// server's 30 s write deadline.
-const planBoardFetch = 10 * time.Second
+// planBoardFetch bounds the fetch of both suburban boards before an export: room for two cold
+// fetches (8 s each, rail), so the budget never cuts one short (that would start the board's
+// backoff), and with the build (~5 s in Athens) inside the server's 30 s write deadline.
+const planBoardFetch = 20 * time.Second
 
 // planExportInputs is the Input of the service day of now and of the next one. It first fetches
 // the suburban boards of both days (the plan build only reads cached ones, staseis-rt#210); with
@@ -58,6 +59,9 @@ func (a *App) planExportInputs(ctx context.Context, now time.Time) (days []*plan
 				return nil, fmt.Errorf("plan export: no suburban board of %s", noon.AddDate(0, 0, i).Format(time.DateOnly))
 			}
 		}
+	}
+	if err := ctx.Err(); err != nil { // the client left: no build for nobody
+		return nil, err
 	}
 	a.planner.buildMu.Lock()
 	defer a.planner.buildMu.Unlock()
