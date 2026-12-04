@@ -8,6 +8,12 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
 
 ## Unreleased
 
+### MOTIS plans: street transfers and walk speed
+- MOTIS plans change between stops along OSM streets (before: only stops within 100 m), every
+  change takes at least 2 min, and the first and last walk count 1.33 m/s. In a replay of 90
+  Thessaloniki queries, MOTIS arrived more than 10 min later than RAPTOR on 3 instead of 8; in Athens
+  on 0 of 120 instead of 2 ([#216](https://github.com/angelospk/staseis-rt/issues/216)).
+
 ### Trip planner in Thessaloniki
 - `/v2/plan` accepted only Attica points, so the Thessaloniki instance answered `400 outside_area` for
   every real trip. Each city now has its own plan area (Athens as before; Thessaloniki lat 40.3-41.0,

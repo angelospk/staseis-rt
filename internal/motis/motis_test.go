@@ -252,7 +252,10 @@ func TestClient(t *testing.T) {
 		t.Fatalf("%d itineraries", len(r.Itineraries))
 	}
 	for _, want := range []string{"/api/v6/plan?", "fromPlace=35.3392%2C25.1336", "toPlace=35.308%2C25.078",
-		"time=2026-12-04T15%3A30%3A00Z", "numItineraries=5"} {
+		"time=2026-12-04T15%3A30%3A00Z", "numItineraries=5",
+		// staseis-rt#216: street transfers between stops, never under the 2 min of a same-stop
+		// change, and walks at 1.33 m/s.
+		"useRoutedTransfers=true", "minTransferTime=2", "pedestrianSpeed=1.33"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("request %s lacks %s", got, want)
 		}
