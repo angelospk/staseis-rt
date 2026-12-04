@@ -200,6 +200,8 @@ func stationsFromOverpass(fullJSON, routesJSON []byte, today string) (*StationsF
 	}
 	// Some stations are mapped only as an area. Use the area's centre, but only when no station
 	// node with the same name is near, so the ids of the stations that have a node stay stable.
+	// Areas are taken in OSM id order, so the answer's order never picks which of two survives.
+	var areas []osmElement
 	for _, w := range full.Elements {
 		if w.Type != "way" || w.Center == nil {
 			continue
@@ -207,6 +209,10 @@ func stationsFromOverpass(fullJSON, routesJSON []byte, today string) (*StationsF
 		if r := w.Tags["railway"]; r != "station" && r != "halt" {
 			continue
 		}
+		areas = append(areas, w)
+	}
+	sort.Slice(areas, func(i, j int) bool { return areas[i].ID < areas[j].ID })
+	for _, w := range areas {
 		dup := false
 		for _, s := range stas {
 			if s.tags["name"] == w.Tags["name"] && math.Hypot((s.lat-w.Center.Lat)*111320, (s.lon-w.Center.Lon)*87700) < 300 {
