@@ -88,6 +88,14 @@ func (a *App) planExportFeed() gtfsout.Feed {
 	return f
 }
 
+// metroAccessOf is the metro enter/exit times of a city for MOTIS plans (nil: none known).
+func metroAccessOf(city string) func(string) (int, int, bool) {
+	if d := metroaccess.Default(); city == "athens" && d != nil {
+		return d.Access
+	}
+	return nil
+}
+
 // metroInterchanges: the change time of each Athens metro interchange (staseis-rt#204), as a
 // transfer of the station to itself, sorted by station.
 func metroInterchanges() []gtfsout.Transfer {
