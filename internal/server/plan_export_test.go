@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
+	"github.com/angelospk/athens-transit-rt/internal/metroaccess"
 )
 
 func exportGet(a *App, auth string) *httptest.ResponseRecorder {
@@ -66,6 +67,12 @@ func TestPlanExportFeedHasMetroInterchanges(t *testing.T) {
 	}
 	if s := got["stasy:συνταγμα-metro"]; s < 60 || s > 600 || len(got) < 4 {
 		t.Fatalf("transfers %v", got)
+	}
+	// MOTIS keeps whole minutes: 200 s must not become 3 min.
+	for id, s := range got {
+		if est := metroaccess.Default().Interchanges()[id]; s%60 != 0 || s < est || s >= est+60 {
+			t.Fatalf("%s: %d s is not the change time rounded up to a minute", id, s)
+		}
 	}
 	a.city.ID = "thessaloniki"
 	if tr := a.planExportFeed().Transfers; len(tr) != 0 {
