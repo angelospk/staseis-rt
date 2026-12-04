@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-01",
+ "generated": "2026-12-04",
  "source": "OpenStreetMap contributors, ODbL (Overpass API)",
- "input_sha256": "e2caf597077b1327fe6deeb782a252edf1c30d7f40dd7657ca51ab8c87a58b65",
+ "input_sha256": "8fa43814ddc24bf03286ab73dcc00cdad5100adc0286a98b1aacca7c83894770",
  "model": {
   "walk_speed_m_s": 1.2,
   "detour": 1.3,

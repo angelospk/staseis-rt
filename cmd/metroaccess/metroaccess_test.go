@@ -6,9 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/angelospk/athens-transit-rt/internal/rail"
 	"github.com/angelospk/athens-transit-rt/internal/railgeo"
 )
 
@@ -334,12 +336,52 @@ func TestRealEntrancesAreMostlyKnown(t *testing.T) {
 
 // ---- the GTFS export ----
 
+func loadBoarding(t *testing.T) *Boarding {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("..", "..", "data", "metro", "boarding.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bo Boarding
+	if err := json.Unmarshal(b, &bo); err != nil {
+		t.Fatal(err)
+	}
+	return &bo
+}
+
+func TestRealBoardingCoversEveryPlatform(t *testing.T) {
+	a, bo := loadAccess(t), loadBoarding(t)
+	have := map[string]int{}
+	for _, b := range bo.Stops {
+		have[b.StasyID+"|"+b.Line]++
+		if b.StopID == "" || b.Name == "" {
+			t.Errorf("boarding stop %+v lacks an id or a name", b)
+		}
+	}
+	want := map[string]bool{}
+	for _, s := range a.Stations {
+		for _, p := range s.Platforms {
+			k := s.StasyID + "|" + p.Line
+			want[k] = true
+			if have[k] == 0 {
+				t.Errorf("%s %s: no STASY boarding stop", s.NameEl, p.Line)
+			}
+		}
+	}
+	for k := range have {
+		if !want[k] {
+			t.Errorf("boarding stops for %s, which access.json has no platform for", k)
+		}
+	}
+}
+
 func TestRealGTFSPathways(t *testing.T) {
-	a := loadAccess(t)
+	a, bo := loadAccess(t), loadBoarding(t)
 	dir := filepath.Join("..", "..", "data", "metro", "gtfs-pathways")
 	stops := readCSV(t, filepath.Join(dir, "stops.txt"))
 	paths := readCSV(t, filepath.Join(dir, "pathways.txt"))
-	if len(stops) < 2 || len(paths) < 2 {
+	snap := readCSV(t, filepath.Join("..", "..", "data", "metro", "stasy-stops.txt"))
+	if len(stops) < 2 || len(paths) < 2 || len(snap) < 2 {
 		t.Fatal("empty GTFS files")
 	}
 	col := func(rows [][]string, name string) int {
@@ -352,18 +394,26 @@ func TestRealGTFSPathways(t *testing.T) {
 		return -1
 	}
 	id, typ, parent := col(stops, "stop_id"), col(stops, "location_type"), col(stops, "parent_station")
-	known := map[string]string{}
+	overlay := map[string]string{}
 	entrances := 0
 	for _, r := range stops[1:] {
-		known[r[id]] = r[typ]
-		if r[typ] == "2" {
-			entrances++
-		}
-		if r[typ] != "2" && r[typ] != "3" {
-			t.Errorf("stop %s has location_type %s, want 2 or 3", r[id], r[typ])
-		}
-		if _, ok := railgeo.STASYStopName(r[parent]); !ok {
-			t.Errorf("stop %s: parent_station %q is not a stasy Stop id", r[id], r[parent])
+		overlay[r[id]] = r[typ]
+	}
+	for _, r := range stops[1:] {
+		switch r[typ] {
+		case "1":
+			if _, ok := railgeo.STASYStopName(r[id]); !ok {
+				t.Errorf("station %s is not a stasy Stop id", r[id])
+			}
+		case "2", "3":
+			if r[typ] == "2" {
+				entrances++
+			}
+			if overlay[r[parent]] != "1" {
+				t.Errorf("stop %s: parent_station %q is not a station row of the overlay", r[id], r[parent])
+			}
+		default:
+			t.Errorf("stop %s has location_type %s, want 1, 2 or 3", r[id], r[typ])
 		}
 	}
 	want := 0
@@ -373,14 +423,98 @@ func TestRealGTFSPathways(t *testing.T) {
 	if entrances != want {
 		t.Errorf("%d entrance rows, want %d (one per entrance in access.json)", entrances, want)
 	}
+
+	// Every pathway end is an overlay stop or a stop of the STASY GTFS (the snapshot of its
+	// stops.txt, taken by -refresh-boarding).
+	sid := col(snap, "stop_id")
+	stasy := map[string]bool{}
+	for _, r := range snap[1:] {
+		stasy[r[sid]] = true
+	}
 	from, to, tt := col(paths, "from_stop_id"), col(paths, "to_stop_id"), col(paths, "traversal_time")
+	linked := map[string]int{} // platform node -> boarding stops linked
 	for _, r := range paths[1:] {
-		if known[r[from]] == "" || known[r[to]] == "" {
-			t.Errorf("pathway %s: unknown end %s or %s", r[0], r[from], r[to])
+		for _, end := range []string{r[from], r[to]} {
+			if overlay[end] == "" && !stasy[end] {
+				t.Errorf("pathway %s: stop %q is in neither the overlay nor the STASY GTFS", r[0], end)
+			}
 		}
-		if r[tt] == "" || r[tt] == "0" {
+		if n, err := strconv.Atoi(r[tt]); err != nil || n <= 0 {
 			t.Errorf("pathway %s: traversal_time %q", r[0], r[tt])
 		}
+		if stasy[r[to]] && overlay[r[from]] == "3" {
+			linked[r[from]]++
+		}
+	}
+	for _, b := range bo.Stops {
+		if !stasy[b.StopID] {
+			t.Errorf("boarding stop %s (%s %s) is not in the STASY stops snapshot", b.StopID, b.StasyID, b.Line)
+		}
+		node := b.StasyID + ":platform:" + b.Line
+		if overlay[node] != "3" {
+			t.Errorf("boarding stop %s: no platform node %s", b.StopID, node)
+		}
+	}
+	for node, typ := range overlay {
+		if typ == "3" && linked[node] == 0 {
+			t.Errorf("platform node %s has no link to a boarding stop", node)
+		}
+	}
+}
+
+// With STASY_DIR set to a directory of the STASY GTFS files, the boarding stops are checked
+// against the whole timetable: each stop exists, is a metro stop, and is called at by its line.
+func TestRealBoardingAgainstTheFullSTASYFeed(t *testing.T) {
+	dir := os.Getenv("STASY_DIR")
+	if dir == "" {
+		t.Skip("STASY_DIR not set")
+	}
+	f, err := rail.ParseSTASY(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := buildBoarding(f, "")
+	got := map[string]bool{}
+	for _, s := range b.Stops {
+		got[s.StasyID+"|"+s.Line+"|"+s.StopID] = true
+	}
+	for _, s := range loadBoarding(t).Stops {
+		if !got[s.StasyID+"|"+s.Line+"|"+s.StopID] {
+			t.Errorf("boarding stop %+v is not in the full STASY feed", s)
+		}
+	}
+}
+
+// ---- boarding stops from a timetable ----
+
+func TestBuildBoardingFromTheFixtureTimetable(t *testing.T) {
+	f, err := rail.ParseSTASY(filepath.Join("..", "..", "internal", "rail", "testdata", "stasy"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, snap := buildBoarding(f, "2026-01-01")
+	got := map[string]BoardingStop{}
+	for _, s := range b.Stops {
+		got[s.StasyID+"|"+s.Line+"|"+s.StopID] = s
+	}
+	// Two platforms at Σύνταγμα. P1 is called at by M1 and M2 trips, P2 by M2 only.
+	for _, k := range []string{"stasy:συνταγμα-metro|M2|P1", "stasy:συνταγμα-metro|M2|P2", "stasy:συνταγμα-metro|M1|P1", "stasy:ομονοια-metro|M1|O1", "stasy:ομονοια-metro|M2|O1"} {
+		if _, ok := got[k]; !ok {
+			t.Errorf("missing boarding stop %s; have %v", k, got)
+		}
+	}
+	if _, ok := got["stasy:συνταγμα-metro|M1|P2"]; ok {
+		t.Errorf("P2 is not called at by M1")
+	}
+	// The direction is the headsign most trips of that line have at that stop.
+	if d := got["stasy:συνταγμα-metro|M2|P1"].Direction; d != "ΕΛΛΗΝΙΚΟ" {
+		t.Errorf("direction at P1 on M2 = %q, want ΕΛΛΗΝΙΚΟ", d)
+	}
+	if !strings.Contains(string(snap), "P2,ΣΥΝΤΑΓΜΑ,37.975") {
+		t.Errorf("snapshot lacks P2:\n%s", snap)
+	}
+	if b.Modified != "2026-01-01" {
+		t.Errorf("modified = %q", b.Modified)
 	}
 }
 

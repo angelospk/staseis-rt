@@ -2,14 +2,16 @@
 // street entrances, the typical time from each entrance to the platform and back, and the time
 // to change line at an interchange. See docs/research/2026-12-04-metro-access.md.
 //
-// The entrances come from the exodoi.staseis.gr project (OpenStreetMap, ODbL). They change when
-// people fix the map, so the data is generated, never copied by hand:
+// The entrances are OpenStreetMap data (ODbL), the ones exodoi.staseis.gr shows and people fix.
+// They change over time, so the data is generated, never copied by hand:
 //
-//	go run ./cmd/metroaccess                      # fetch the entrances from GitHub (private repo: set GITHUB_TOKEN)
+//	go run ./cmd/metroaccess                      # the entrances from the Overpass API, no secret
 //	go run ./cmd/metroaccess -stations ~/metro-exits/seed/stations.json
+//	go run ./cmd/metroaccess -refresh-boarding    # STASY stop ids for the GTFS pathways
 //
-// It reads data/metro/depths.json (sourced platform depths) and writes data/metro/access.json
-// and the GTFS pathways overlay data/metro/gtfs-pathways/. Run it from the repository root.
+// It reads data/metro/depths.json (sourced platform depths) and data/metro/boarding.json (the
+// STASY stop ids) and writes data/metro/access.json and the GTFS pathways overlay
+// data/metro/gtfs-pathways/. Run it from the repository root.
 package main
 
 import (
@@ -21,32 +23,48 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
 
-const defaultStations = "https://raw.githubusercontent.com/angelospk/metro-exits/main/seed/stations.json"
-
 func main() {
-	stations := flag.String("stations", defaultStations, "stations.json: a file path or an http(s) URL")
+	stations := flag.String("stations", "", "stations.json of exodoi.staseis.gr: a file path or an http(s) URL. Default: the Overpass API of OpenStreetMap, the same query as exodoi's seed/build.py")
 	depths := flag.String("depths", "data/metro/depths.json", "sourced platform depths")
 	out := flag.String("out", "data/metro/access.json", "access data to write")
 	gtfs := flag.String("gtfs", "data/metro/gtfs-pathways", "GTFS pathways directory to write; empty skips it")
+	boarding := flag.String("boarding", "data/metro/boarding.json", "STASY boarding stops (built by -refresh-boarding)")
+	refresh := flag.Bool("refresh-boarding", false, "rebuild boarding.json and stasy-stops.txt from the STASY GTFS, then stop")
+	stasyDir := flag.String("stasy", "", "with -refresh-boarding: a directory with the STASY GTFS files (default: download them)")
 	flag.Parse()
-	if err := run(*stations, *depths, *out, *gtfs); err != nil {
+	var err error
+	if *refresh {
+		err = refreshBoarding(*stasyDir, filepath.Dir(*boarding))
+	} else {
+		err = run(*stations, *depths, *boarding, *out, *gtfs)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "metroaccess:", err)
 		os.Exit(1)
 	}
 }
 
-func run(stationsSrc, depthsPath, outPath, gtfsDir string) error {
-	raw, err := readSource(stationsSrc)
-	if err != nil {
-		return err
-	}
-	var in StationsFile
-	if err := json.Unmarshal(raw, &in); err != nil {
-		return fmt.Errorf("stations.json: %w", err)
+func run(stationsSrc, depthsPath, boardingPath, outPath, gtfsDir string) error {
+	var in *StationsFile
+	if stationsSrc == "" {
+		var err error
+		if in, err = fetchOverpass(time.Now().Format("2006-01-02")); err != nil {
+			return err
+		}
+	} else {
+		raw, err := readSource(stationsSrc)
+		if err != nil {
+			return err
+		}
+		in = new(StationsFile)
+		if err := json.Unmarshal(raw, in); err != nil {
+			return fmt.Errorf("stations.json: %w", err)
+		}
 	}
 	db, err := os.ReadFile(depthsPath)
 	if err != nil {
@@ -56,10 +74,28 @@ func run(stationsSrc, depthsPath, outPath, gtfsDir string) error {
 	if err := json.Unmarshal(db, &d); err != nil {
 		return fmt.Errorf("%s: %w", depthsPath, err)
 	}
-	sum := sha256.Sum256(raw)
-	a, err := generate(&in, &d, hex.EncodeToString(sum[:]))
+	bb, err := os.ReadFile(boardingPath)
 	if err != nil {
 		return err
+	}
+	var bo Boarding
+	if err := json.Unmarshal(bb, &bo); err != nil {
+		return fmt.Errorf("%s: %w", boardingPath, err)
+	}
+	a, err := generate(in, &d, inputSHA(in))
+	if err != nil {
+		return err
+	}
+	if err := checkBoarding(a, &bo); err != nil {
+		return err
+	}
+	// The same input gives the same file: keep the date of the run that first saw it, so a
+	// weekly refresh with no change in OSM changes nothing.
+	if prev, err := os.ReadFile(outPath); err == nil {
+		var p Access
+		if json.Unmarshal(prev, &p) == nil && p.InputSHA256 == a.InputSHA256 {
+			a.Generated = p.Generated
+		}
 	}
 	b, err := json.MarshalIndent(a, "", " ")
 	if err != nil {
@@ -69,7 +105,7 @@ func run(stationsSrc, depthsPath, outPath, gtfsDir string) error {
 		return err
 	}
 	if gtfsDir != "" {
-		if err := writeGTFS(a, gtfsDir); err != nil {
+		if err := writeGTFS(a, &bo, gtfsDir); err != nil {
 			return err
 		}
 	}
@@ -79,6 +115,17 @@ func run(stationsSrc, depthsPath, outPath, gtfsDir string) error {
 	}
 	fmt.Printf("%d stations, %d entrances, %d transfers -> %s\n", len(a.Stations), entrances, len(a.Transfers), outPath)
 	return nil
+}
+
+// inputSHA is the SHA-256 of the stations and lines the generator reads, as JSON. It does not
+// cover the date or the OSM metadata, so it changes when an entrance or a station changes.
+func inputSHA(in *StationsFile) string {
+	b, _ := json.Marshal(struct {
+		Lines    any         `json:"lines"`
+		Stations []InStation `json:"stations"`
+	}{in.Lines, in.Stations})
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
 }
 
 func readSource(src string) ([]byte, error) {

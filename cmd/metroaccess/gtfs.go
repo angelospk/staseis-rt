@@ -8,20 +8,31 @@ import (
 	"strconv"
 )
 
-// writeGTFS writes the GTFS pathways overlay of the access data into dir: stops.txt (entrances,
-// location_type 2, and one generic node per line platform, location_type 3, both with
-// parent_station = the /v2 stasy Stop id) and pathways.txt (traversal_time in seconds).
+// writeGTFS writes the GTFS pathways overlay of the access data into dir: stops.txt (the
+// stations, location_type 1, id = the /v2 stasy Stop id; entrances, location_type 2; and one
+// generic node per line platform, location_type 3; both with parent_station = the station) and
+// pathways.txt (traversal_time in seconds).
 //
 // Entrance -> platform node is enter_s, platform node -> entrance is exit_s, one directed
 // pathway each. Two platform nodes of one station are joined by one bidirectional pathway of
-// transfer_s. The platform node is the place where the planner joins the boarding stops.
-func writeGTFS(a *Access, dir string) error {
+// transfer_s. A platform node is joined to each boarding stop of its line in the STASY GTFS
+// (one stop_id per direction where STASY splits a platform) by a bidirectional pathway of 1 s:
+// the platform time is already in enter_s and exit_s. Those stops are not in this overlay; they
+// are in the STASY feed that carries the trips.
+func writeGTFS(a *Access, b *Boarding, dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	stops := [][]string{{"stop_id", "stop_name", "stop_lat", "stop_lon", "location_type", "parent_station", "wheelchair_boarding"}}
 	paths := [][]string{{"pathway_id", "from_stop_id", "to_stop_id", "pathway_mode", "is_bidirectional", "traversal_time"}}
 
+	stationDone := map[string]bool{}
+	for _, st := range a.Stations {
+		if !stationDone[st.StasyID] {
+			stationDone[st.StasyID] = true
+			stops = append(stops, []string{st.StasyID, st.NameEl, ff(st.Lat), ff(st.Lon), "1", "", ""})
+		}
+	}
 	nodeDone := map[string]bool{}
 	node := func(st Station, line string) string {
 		id := st.StasyID + ":platform:" + line
@@ -32,6 +43,9 @@ func writeGTFS(a *Access, dir string) error {
 		return id
 	}
 	for _, st := range a.Stations {
+		for _, l := range st.Lines {
+			node(st, l) // also a platform with no mapped entrance: its boarding stops are linked below
+		}
 		for _, e := range st.Entrances {
 			eid := fmt.Sprintf("%s:entrance:%d", st.StasyID, e.OSMID)
 			name := e.Name
@@ -64,6 +78,10 @@ func writeGTFS(a *Access, dir string) error {
 		from, to := byID[t.Station+"|"+t.FromLine], byID[t.Station+"|"+t.ToLine]
 		paths = append(paths, []string{t.Station + ":transfer:" + t.FromLine + "-" + t.ToLine,
 			node(from, t.FromLine), node(to, t.ToLine), "1", "1", strconv.Itoa(t.TransferS)})
+	}
+	for _, bs := range b.Stops {
+		n := bs.StasyID + ":platform:" + bs.Line
+		paths = append(paths, []string{n + ":board:" + bs.StopID, n, bs.StopID, "1", "1", "1"})
 	}
 	if err := writeCSV(filepath.Join(dir, "stops.txt"), stops); err != nil {
 		return err

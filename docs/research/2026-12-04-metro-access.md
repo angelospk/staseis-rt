@@ -55,22 +55,37 @@ transfer_s = 30 s platform + corridor / 1.2 m/s + vertical / 0.5 m/s
 
 ## Inputs
 
-- Entrances: `seed/stations.json` of the exodoi.staseis.gr project (OpenStreetMap contributors,
-  ODbL), generated from Overpass. The generator reads a file or the GitHub raw URL and records
-  the SHA-256 of what it read (`input_sha256`; this run: `e2caf597077b…`, file dated 2026-12-01).
-  Nothing is copied by hand: people fix entrances in exodoi, the fixes reach OSM, and
-  `go run ./cmd/metroaccess` picks them up.
+- Entrances: OpenStreetMap, read from the Overpass API with the same two queries and the same
+  steps as `seed/build.py` of the exodoi.staseis.gr project (ported to Go in
+  `cmd/metroaccess/overpass.go`; a test compares it with build.py's output on a saved piece of
+  a real answer, and on the whole real answer of 2026-12-01 it gave the same 67 stations and
+  the same flags). People fix entrances on exodoi, the fixes reach OSM, and
+  `go run ./cmd/metroaccess` picks them up. It needs no secret. A query retries 4 times per
+  endpoint with 10, 30 and 60 s between tries, then goes to the kumi mirror. `-stations <path>`
+  reads an exodoi `stations.json` instead (the repo is private; a URL there needs
+  `GITHUB_TOKEN`). `input_sha256` is the hash of the stations and lines that were read; the
+  date `generated` stays the same while the input does, so a weekly run with no OSM change
+  changes no file.
 - Depths: `data/metro/depths.json`, checked in, per station and per line, each with
   `depth_source` `sourced` (a URL) or `estimate` (a note). The generator stops when a station,
   a platform or an interchange has no entry, and when a stasy id is not in
   `internal/railgeo/stasy_stops.json`.
+- Boarding stops: `data/metro/boarding.json`, built from the STASY GTFS by
+  `go run ./cmd/metroaccess -refresh-boarding` (it downloads the catalogue files, 62 MB, and
+  reads them with `rail.ParseSTASY`). It lists, for each station and line, the STASY `stop_id`s
+  trains call at, one per direction where STASY splits a platform, with the most common
+  headsign. `data/metro/stasy-stops.txt` is the STASY `stops.txt` cut down to those stops. The
+  generator stops when a platform has no boarding stop or the table has a stop for a platform
+  it does not know. Run the refresh when STASY adds or renumbers a stop.
 
 ## How to run
 
 ```
-go run ./cmd/metroaccess                                  # entrances from GitHub; the repo is private: set GITHUB_TOKEN
+go run ./cmd/metroaccess                                  # entrances from Overpass
 go run ./cmd/metroaccess -stations ~/metro-exits/seed/stations.json
+go run ./cmd/metroaccess -refresh-boarding                # only when STASY changes its stops
 go test ./cmd/metroaccess
+STASY_DIR=<dir of the STASY GTFS> go test ./cmd/metroaccess   # also checks the whole feed
 ```
 
 Outputs: `data/metro/access.json` and `data/metro/gtfs-pathways/{stops,pathways}.txt`.
@@ -79,22 +94,26 @@ Outputs: `data/metro/access.json` and `data/metro/gtfs-pathways/{stops,pathways}
 
 An overlay for planners that read pathways (MOTIS 2, OpenTripPlanner):
 
-- `stops.txt`: one row per entrance (`location_type=2`, id `<stop id>:entrance:<osm id>`,
-  `wheelchair_boarding` 1 if step-free, 2 for OSM `no` or `limited`, 0 no information) and one generic node per line platform
-  (`location_type=3`, id `<stop id>:platform:<line>`). `parent_station` is the `/v2` Stop id
-  of the repo (`stasy:συνταγμα-metro`).
+- `stops.txt`: one row per station (`location_type=1`, the `/v2` Stop id such as
+  `stasy:συνταγμα-metro`), one per entrance (`location_type=2`, id
+  `<stop id>:entrance:<osm id>`, `wheelchair_boarding` 1 if step-free, 2 for OSM `no` or
+  `limited`, 0 no information) and one generic node per line platform (`location_type=3`, id
+  `<stop id>:platform:<line>`). Entrances and nodes have the station as `parent_station`.
 - `pathways.txt`: entrance → platform node = `enter_s`, platform node → entrance = `exit_s`
-  (one directed pathway each, `pathway_mode=1`), and one bidirectional pathway of `transfer_s`
-  between the platform nodes of an interchange.
+  (one directed pathway each, `pathway_mode=1`), one bidirectional pathway of `transfer_s`
+  between the platform nodes of an interchange, and one bidirectional pathway of 1 s from each
+  platform node to each STASY boarding stop of its line
+  (`<node>:board:<stop_id>`; the platform time is already in `enter_s` and `exit_s`).
 
-Limits, stated plainly: I did not run MOTIS or OTP on it. The parent stations
-(`location_type=1`) are not in the overlay; they belong to the feed that carries the trips.
-The platform nodes are the join point: a consumer must link them to the boarding stops of the
-STASY feed (raw STASY `stop_id`s are platform ids such as `P1`, grouped here by folded name and
-mode, as `/v2` does). That mapping is the first job of the planner follow-up.
+The boarding stops are the `stop_id`s of the STASY feed (`233`, `234` for M2 at Σύνταγμα,
+`235`, `236` for M3). They are not rows of this overlay: they live in the STASY `stops.txt`,
+which carries the trips. A consumer loads both and the pathways resolve. The test checks that
+every pathway end is an overlay stop or a stop of the STASY GTFS (the snapshot, and with
+`STASY_DIR` the whole feed, where each boarding stop must also be called at by its line).
 
-Πειραιάς is two records in `access.json` (one OSM station for M1, one for M3) with the same
-`stasy_id`. Key a lookup by `osm_id`, or by `stasy_id` and line, never by `stasy_id` alone.
+Limits, stated plainly: I did not run MOTIS or OTP on it. The STASY stops have no
+`parent_station`, so a router that expects the platform stop to sit under the station row
+needs that link added on its side; the pathways already connect them.
 
 ## Interchanges today (5)
 
