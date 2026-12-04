@@ -416,12 +416,14 @@ func TestRealGTFSPathways(t *testing.T) {
 			t.Errorf("stop %s has location_type %s, want 1, 2 or 3", r[id], r[typ])
 		}
 	}
+	// One row per entrance, and one at the station point for a station with no mapped entrance
+	// (its pathways carry the median times), so every platform can be reached from the street.
 	want := 0
 	for _, s := range a.Stations {
-		want += len(s.Entrances)
+		want += max(1, len(s.Entrances))
 	}
 	if entrances != want {
-		t.Errorf("%d entrance rows, want %d (one per entrance in access.json)", entrances, want)
+		t.Errorf("%d entrance rows, want %d (one per entrance, one per station with none)", entrances, want)
 	}
 
 	// Every pathway end is an overlay stop or a stop of the STASY GTFS (the snapshot of its
@@ -455,10 +457,54 @@ func TestRealGTFSPathways(t *testing.T) {
 			t.Errorf("boarding stop %s: no platform node %s", b.StopID, node)
 		}
 	}
+	reach := map[string]bool{} // platform nodes an entrance leads to
+	for _, r := range paths[1:] {
+		if overlay[r[from]] == "2" && overlay[r[to]] == "3" {
+			reach[r[to]] = true
+		}
+	}
 	for node, typ := range overlay {
-		if typ == "3" && linked[node] == 0 {
+		if typ != "3" {
+			continue
+		}
+		if linked[node] == 0 {
 			t.Errorf("platform node %s has no link to a boarding stop", node)
 		}
+		if !reach[node] {
+			t.Errorf("platform node %s: no entrance leads to it", node)
+		}
+	}
+}
+
+func TestWheelchairColumnPrefersTheExplicitNo(t *testing.T) {
+	for _, c := range []struct {
+		e    Entrance
+		want string
+	}{
+		{Entrance{Elevator: true, Wheelchair: "yes"}, "1"},
+		{Entrance{Elevator: true}, "1"},
+		{Entrance{Elevator: true, Wheelchair: "no"}, "2"},
+		{Entrance{Wheelchair: "limited"}, "2"},
+		{Entrance{Wheelchair: "yes"}, "1"},
+		{Entrance{}, "0"},
+	} {
+		if got := wheelchair(c.e); got != c.want {
+			t.Errorf("wheelchair(%+v) = %s, want %s", c.e, got, c.want)
+		}
+	}
+}
+
+func TestRealBoardingDirectionIsWhereTheTrainGoes(t *testing.T) {
+	// The terminus: trains that end at Κηφισιά are headed "ΚΗΦΙΣΙΑ", those that leave it "ΠΕΙΡΑΙΑΣ".
+	// The direction of a stop counts the calls that go on, so a departure platform says so.
+	n := 0
+	for _, b := range loadBoarding(t).Stops {
+		if b.StasyID == "stasy:κηφισια-metro" && b.Direction == "ΠΕΙΡΑΙΑΣ" {
+			n++
+		}
+	}
+	if n == 0 {
+		t.Errorf("no Κηφισιά boarding stop has direction ΠΕΙΡΑΙΑΣ: %+v", loadBoarding(t).Stops)
 	}
 }
 

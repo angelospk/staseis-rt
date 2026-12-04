@@ -55,6 +55,12 @@ func stasyKeyOf(name string) string {
 	return key
 }
 
+// isTram is the rule of the /v2 stasy adapter (internal/server stasyMode): route_type 0, or no
+// route_type and a short name that starts with T. Every other route is metro.
+func isTram(r rail.STASYRoute) bool {
+	return r.Type == 0 || r.Type < 0 && strings.HasPrefix(r.Short, "T")
+}
+
 // buildBoarding lists the metro stops of the timetable by station and line, and the cut-down
 // stops.txt of exactly those stops.
 func buildBoarding(f *rail.STASY, modified string) (*Boarding, []byte) {
@@ -62,19 +68,31 @@ func buildBoarding(f *rail.STASY, modified string) (*Boarding, []byte) {
 		stop int32
 		line string
 	}
-	heads := map[key]map[string]int{}
+	// heads counts the headsigns of the calls that go on; ends the headsigns of the trips that
+	// end at the stop (a terminus platform where trains arrive and none leave).
+	heads, ends := map[key]map[string]int{}, map[key]map[string]int{}
 	for ti := int32(0); ti < int32(f.NumTrips()); ti++ {
 		_, route, headsign := f.TripInfo(ti)
 		r := f.Routes[route]
-		if r.Type != 1 {
+		if isTram(r) {
 			continue
 		}
-		for _, st := range f.TripStops(ti) {
+		ts := f.TripStops(ti)
+		for i, st := range ts {
 			k := key{st.Stop, r.Short}
-			if heads[k] == nil {
-				heads[k] = map[string]int{}
+			m := heads
+			if i == len(ts)-1 {
+				m = ends
 			}
-			heads[k][headsign]++
+			if m[k] == nil {
+				m[k] = map[string]int{}
+			}
+			m[k][headsign]++
+		}
+	}
+	for k, hs := range ends {
+		if heads[k] == nil {
+			heads[k] = hs
 		}
 	}
 	b := &Boarding{Source: rail.DefaultSTASYCatalog, Modified: modified}

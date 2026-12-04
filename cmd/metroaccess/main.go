@@ -138,7 +138,7 @@ func readSource(src string) ([]byte, error) {
 	}
 	// The metro-exits repository is private: raw.githubusercontent.com needs a token. The token
 	// goes to that host only.
-	if tok := firstNonEmpty(os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN")); tok != "" && req.URL.Host == "raw.githubusercontent.com" {
+	if tok := firstNonEmpty(os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN")); tok != "" && req.URL.Scheme == "https" && req.URL.Host == "raw.githubusercontent.com" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)

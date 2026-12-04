@@ -11,7 +11,8 @@ import (
 // writeGTFS writes the GTFS pathways overlay of the access data into dir: stops.txt (the
 // stations, location_type 1, id = the /v2 stasy Stop id; entrances, location_type 2; and one
 // generic node per line platform, location_type 3; both with parent_station = the station) and
-// pathways.txt (traversal_time in seconds).
+// pathways.txt (traversal_time in seconds). A station with no mapped entrance gets one entrance
+// at its station point, with the median times, so every platform can be reached from the street.
 //
 // Entrance -> platform node is enter_s, platform node -> entrance is exit_s, one directed
 // pathway each. Two platform nodes of one station are joined by one bidirectional pathway of
@@ -45,6 +46,17 @@ func writeGTFS(a *Access, b *Boarding, dir string) error {
 	for _, st := range a.Stations {
 		for _, l := range st.Lines {
 			node(st, l) // also a platform with no mapped entrance: its boarding stops are linked below
+		}
+		if len(st.Entrances) == 0 {
+			// No entrance is mapped: an entrance at the station point, with the median times.
+			eid := fmt.Sprintf("%s:station-point:%d", st.StasyID, st.OSMID)
+			stops = append(stops, []string{eid, st.NameEl, ff(st.Lat), ff(st.Lon), "2", st.StasyID, "0"})
+			for _, p := range st.Platforms {
+				n := node(st, p.Line)
+				paths = append(paths,
+					[]string{eid + ":" + p.Line + ":enter", eid, n, "1", "0", strconv.Itoa(p.EnterSMedian)},
+					[]string{eid + ":" + p.Line + ":exit", n, eid, "1", "0", strconv.Itoa(p.ExitSMedian)})
+			}
 		}
 		for _, e := range st.Entrances {
 			eid := fmt.Sprintf("%s:entrance:%d", st.StasyID, e.OSMID)
@@ -94,10 +106,10 @@ func ff(v float64) string { return strconv.FormatFloat(v, 'f', 7, 64) }
 // wheelchair is GTFS wheelchair_boarding: 1 step-free, 2 not, 0 unknown.
 func wheelchair(e Entrance) string {
 	switch {
+	case e.Wheelchair == "no" || e.Wheelchair == "limited": // an explicit tag wins; GTFS has no "limited": the safe side
+		return "2"
 	case e.Elevator || e.Wheelchair == "yes":
 		return "1"
-	case e.Wheelchair == "no" || e.Wheelchair == "limited": // GTFS has no "limited": the safe side
-		return "2"
 	}
 	return "0"
 }

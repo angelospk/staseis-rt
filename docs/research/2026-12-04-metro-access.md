@@ -98,14 +98,16 @@ An overlay for planners that read pathways (MOTIS 2, OpenTripPlanner):
   `stasy:συνταγμα-metro`), one per entrance (`location_type=2`, id
   `<stop id>:entrance:<osm id>`, `wheelchair_boarding` 1 if step-free, 2 for OSM `no` or
   `limited`, 0 no information) and one generic node per line platform (`location_type=3`, id
-  `<stop id>:platform:<line>`). Entrances and nodes have the station as `parent_station`.
+  `<stop id>:platform:<line>`). Entrances and nodes have the station as `parent_station`. A
+  station with no mapped entrance (10) gets one entrance at its station point
+  (`<stop id>:station-point:<osm id>`) with the median times, so every platform can be reached.
 - `pathways.txt`: entrance → platform node = `enter_s`, platform node → entrance = `exit_s`
   (one directed pathway each, `pathway_mode=1`), one bidirectional pathway of `transfer_s`
   between the platform nodes of an interchange, and one bidirectional pathway of 1 s from each
   platform node to each STASY boarding stop of its line
   (`<node>:board:<stop_id>`; the platform time is already in `enter_s` and `exit_s`).
 
-The boarding stops are the `stop_id`s of the STASY feed (`233`, `234` for M2 at Σύνταγμα,
+The boarding stops are the `stop_id`s of the STASY feed (the trains' direction is in `boarding.json`) (`233`, `234` for M2 at Σύνταγμα,
 `235`, `236` for M3). They are not rows of this overlay: they live in the STASY `stops.txt`,
 which carries the trips. A consumer loads both and the pathways resolve. The test checks that
 every pathway end is an overlay stop or a stop of the STASY GTFS (the snapshot, and with

@@ -128,11 +128,17 @@ stasy:αττικη-metro:entrance:624533835,Λιοσίων [149-169],37.9992895,
 stasy:αττικη-metro:entrance:663730536,Λιοσίων,37.9993075,23.7224987,2,stasy:αττικη-metro,2
 stasy:αττικη-metro:entrance:663730537,Αδμητού,37.9994409,23.7233505,2,stasy:αττικη-metro,1
 stasy:αγιοσ-νικολαοσ-metro:platform:M1,Άγιος Νικόλαος M1,38.0069885,23.7277049,3,stasy:αγιοσ-νικολαοσ-metro,
+stasy:αγιοσ-νικολαοσ-metro:station-point:2973313515,Άγιος Νικόλαος,38.0069885,23.7277049,2,stasy:αγιοσ-νικολαοσ-metro,0
 stasy:κατω-πατησια-metro:platform:M1,Κάτω Πατήσια M1,38.0119232,23.7286475,3,stasy:κατω-πατησια-metro,
+stasy:κατω-πατησια-metro:station-point:957182474,Κάτω Πατήσια,38.0119232,23.7286475,2,stasy:κατω-πατησια-metro,0
 stasy:αγιοσ-ελευθεριοσ-metro:platform:M1,Άγιος Ελευθέριος M1,38.0200358,23.7317451,3,stasy:αγιοσ-ελευθεριοσ-metro,
+stasy:αγιοσ-ελευθεριοσ-metro:station-point:957182417,Άγιος Ελευθέριος,38.0200358,23.7317451,2,stasy:αγιοσ-ελευθεριοσ-metro,0
 stasy:ανω-πατησια-metro:platform:M1,Άνω Πατήσια M1,38.0238389,23.7360222,3,stasy:ανω-πατησια-metro,
+stasy:ανω-πατησια-metro:station-point:957178130,Άνω Πατήσια,38.0238389,23.7360222,2,stasy:ανω-πατησια-metro,0
 stasy:περισσοσ-metro:platform:M1,Περισσός M1,38.0328448,23.7447123,3,stasy:περισσοσ-metro,
+stasy:περισσοσ-metro:station-point:957178322,Περισσός,38.0328448,23.7447123,2,stasy:περισσοσ-metro,0
 stasy:πευκακια-metro:platform:M1,Πευκάκια M1,38.0371241,23.7501217,3,stasy:πευκακια-metro,
+stasy:πευκακια-metro:station-point:957178135,Πευκάκια,38.0371241,23.7501217,2,stasy:πευκακια-metro,0
 stasy:νεα-ιωνια-metro:platform:M1,Νέα Ιωνία M1,38.0414993,23.7549034,3,stasy:νεα-ιωνια-metro,
 stasy:νεα-ιωνια-metro:entrance:13230494471,Νέα Ιωνία,38.0416400,23.7550310,2,stasy:νεα-ιωνια-metro,1
 stasy:νεα-ιωνια-metro:entrance:13230494477,Νέα Ιωνία,38.0414781,23.7550834,2,stasy:νεα-ιωνια-metro,1
@@ -151,6 +157,7 @@ stasy:μαρουσι-metro:platform:M1,Μαρούσι M1,38.0562402,23.8049410,3
 stasy:μαρουσι-metro:entrance:12806139749,Μαρούσι,38.0560969,23.8046426,2,stasy:μαρουσι-metro,1
 stasy:μαρουσι-metro:entrance:12806139750,Μαρούσι,38.0562337,23.8049001,2,stasy:μαρουσι-metro,0
 stasy:κατ-metro:platform:M1,ΚΑΤ M1,38.0655977,23.8039921,3,stasy:κατ-metro,
+stasy:κατ-metro:station-point:5369376192,ΚΑΤ,38.0655977,23.8039921,2,stasy:κατ-metro,0
 stasy:κηφισια-metro:platform:M1,Κηφισιά M1,38.0736082,23.8082244,3,stasy:κηφισια-metro,
 stasy:κηφισια-metro:entrance:13172075729,Κηφισιά,38.0737183,23.8082721,2,stasy:κηφισια-metro,1
 stasy:ελληνικο-metro:platform:M2,Ελληνικό M2,37.8925913,23.7471137,3,stasy:ελληνικο-metro,
@@ -321,8 +328,11 @@ stasy:δ.-πλακεντιασ-metro:entrance:6185702180,Δουκίσσης Πλ
 stasy:δ.-πλακεντιασ-metro:entrance:13868928116,Δουκίσσης Πλακεντίας,38.0237974,23.8340068,2,stasy:δ.-πλακεντιασ-metro,1
 stasy:δ.-πλακεντιασ-metro:entrance:13868928119,Δουκίσσης Πλακεντίας,38.0242451,23.8335198,2,stasy:δ.-πλακεντιασ-metro,1
 stasy:παλληνη-metro:platform:M3,Παλλήνη M3,38.0057615,23.8696043,3,stasy:παλληνη-metro,
+stasy:παλληνη-metro:station-point:6241176547,Παλλήνη,38.0057615,23.8696043,2,stasy:παλληνη-metro,0
 stasy:καντζα-metro:platform:M3,Παιανία-Κάντζα M3,37.9841986,23.8699253,3,stasy:καντζα-metro,
+stasy:καντζα-metro:station-point:2585407031,Παιανία-Κάντζα,37.9841986,23.8699253,2,stasy:καντζα-metro,0
 stasy:κορωπι-metro:platform:M3,Κορωπί M3,37.9130116,23.8958108,3,stasy:κορωπι-metro,
 stasy:κορωπι-metro:entrance:2541825187,Κορωπί,37.9131982,23.8956790,2,stasy:κορωπι-metro,0
 stasy:κορωπι-metro:entrance:2541832982,Κορωπί,37.9128077,23.8959680,2,stasy:κορωπι-metro,0
 stasy:ελ.-βενιζελοσ-metro:platform:M3,Αεροδρόμιο M3,37.9369769,23.9448074,3,stasy:ελ.-βενιζελοσ-metro,
+stasy:ελ.-βενιζελοσ-metro:station-point:361456404,Αεροδρόμιο,37.9369769,23.9448074,2,stasy:ελ.-βενιζελοσ-metro,0

@@ -259,7 +259,7 @@
    "line": "M3",
    "stop_id": "222",
    "name": "Δ. ΠΛΑΚΕΝΤΙΑΣ",
-   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+   "direction": "ΕΛ. ΒΕΝΙΖΕΛΟΣ"
   },
   {
    "stasy_id": "stasy:δ.-πλακεντιασ-metro",
@@ -378,7 +378,7 @@
    "line": "M2",
    "stop_id": "83",
    "name": "ΕΛΛΗΝΙΚΟ",
-   "direction": "ΕΛΛΗΝΙΚΟ"
+   "direction": "ΣΕΠΟΛΙΑ"
   },
   {
    "stasy_id": "stasy:ελληνικο-metro",
@@ -532,14 +532,14 @@
    "line": "M1",
    "stop_id": "130",
    "name": "ΚΗΦΙΣΙΑ",
-   "direction": "ΚΗΦΙΣΙΑ"
+   "direction": "ΠΕΙΡΑΙΑΣ"
   },
   {
    "stasy_id": "stasy:κηφισια-metro",
    "line": "M1",
    "stop_id": "131",
    "name": "ΚΗΦΙΣΙΑ",
-   "direction": "ΚΗΦΙΣΙΑ"
+   "direction": "ΠΕΙΡΑΙΑΣ"
   },
   {
    "stasy_id": "stasy:κορυδαλλοσ-metro",
