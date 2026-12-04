@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -19,11 +20,11 @@ import (
 const planExportPath = "/internal/plan-gtfs.zip"
 
 func (a *App) planExportHandler() http.Handler {
-	return gtfsout.Handler(a.cfg.ExportToken, func(w io.Writer) error {
+	return gtfsout.Handler(a.cfg.ExportToken, func(ctx context.Context, w io.Writer) error {
 		if a.world() == nil {
 			return errWarming
 		}
-		days, err := a.planExportInputs(a.now())
+		days, err := a.planExportInputs(ctx, a.now())
 		if err != nil {
 			a.log.Error("plan export: build failed", "err", err)
 			return err
@@ -39,9 +40,29 @@ func (a *App) planExportHandler() http.Handler {
 	})
 }
 
-// planExportInputs is the Input of the service day of now and of the next one. It holds the
-// planner's build lock so it never runs next to a plan build.
-func (a *App) planExportInputs(now time.Time) (days []*plan.Input, err error) {
+// planBoardFetch bounds the fetch of both suburban boards before an export: room for two cold
+// fetches (8 s each, rail), so the budget never cuts one short (that would start the board's
+// backoff), and with the build (~5 s in Athens) inside the server's 30 s write deadline.
+const planBoardFetch = 20 * time.Second
+
+// planExportInputs is the Input of the service day of now and of the next one. It first fetches
+// the suburban boards of both days (the plan build only reads cached ones, staseis-rt#210); with
+// a board missing it fails, so the refresh keeps the last good feed instead of one without
+// trains. Then it holds the planner's build lock so it never runs next to a plan build.
+func (a *App) planExportInputs(ctx context.Context, now time.Time) (days []*plan.Input, err error) {
+	noon := planNoon(now)
+	if s := a.subAdapter(); s != nil {
+		fctx, cancel := context.WithTimeout(ctx, planBoardFetch)
+		defer cancel()
+		for i := range 2 {
+			if _, _, ok := s.board.Board(fctx, noon.AddDate(0, 0, i)); !ok {
+				return nil, fmt.Errorf("plan export: no suburban board of %s", noon.AddDate(0, 0, i).Format(time.DateOnly))
+			}
+		}
+	}
+	if err := ctx.Err(); err != nil { // the client left: no build for nobody
+		return nil, err
+	}
 	a.planner.buildMu.Lock()
 	defer a.planner.buildMu.Unlock()
 	defer func() {
@@ -49,7 +70,6 @@ func (a *App) planExportInputs(now time.Time) (days []*plan.Input, err error) {
 			err = fmt.Errorf("plan export: %v\n%s", r, debug.Stack())
 		}
 	}()
-	noon := planNoon(now)
 	for i := range 2 {
 		in, _ := a.planInput(noon.AddDate(0, 0, i))
 		days = append(days, in)

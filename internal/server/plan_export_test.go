@@ -1,13 +1,18 @@
 package server
 
 import (
+	"context"
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/metroaccess"
+	"github.com/angelospk/athens-transit-rt/internal/model"
+	"github.com/angelospk/athens-transit-rt/internal/rail"
 )
 
 func exportGet(a *App, auth string) *httptest.ResponseRecorder {
@@ -98,5 +103,37 @@ func TestMetroAccessOnlyInAthens(t *testing.T) {
 	now := monday1020
 	if a := planAt(t, &now); a.metroAccess == nil {
 		t.Fatal("New does not set metroAccess for athens")
+	}
+}
+
+// Right after a restart no suburban board is cached: the export fetches the boards of D and D+1
+// itself, so MOTIS gets the trains whatever users asked for (staseis-rt#210).
+func TestPlanExportFetchesTheSuburbanBoards(t *testing.T) {
+	a, fb, _ := proastiakosApp(t, wed1000)
+	fb.days = map[string][]rail.SuburbanSchedule{}
+	var fetched []string
+	fb.fetchDay = func(day string) { fetched = append(fetched, day); fb.days[day] = subBoard() }
+	days, err := a.planExportInputs(context.Background(), wed1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trains := 0
+	for _, tr := range days[0].Trips {
+		if tr.Mode == model.Suburban {
+			trains++
+		}
+	}
+	d := wed1000.Format(time.DateOnly)
+	if trains == 0 || fmt.Sprint(fetched) != fmt.Sprint([]string{d, wed1000.AddDate(0, 0, 1).Format(time.DateOnly)}) {
+		t.Fatalf("trains %d fetched %v", trains, fetched)
+	}
+}
+
+// A board that cannot be fetched fails the export: the refresh keeps the last good feed.
+func TestPlanExportFailsWithoutASuburbanBoard(t *testing.T) {
+	a, fb, _ := proastiakosApp(t, wed1000)
+	fb.days = map[string][]rail.SuburbanSchedule{}
+	if _, err := a.planExportInputs(context.Background(), wed1000); err == nil {
+		t.Fatal("export without a suburban board")
 	}
 }
