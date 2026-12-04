@@ -656,7 +656,8 @@ func (a *App) planShadow(from, to plan.LatLon, after int64, last bool, n int, da
 		ctx, cancel := context.WithTimeout(context.Background(), a.motisTimeout())
 		defer cancel()
 		its, err := a.motis.Itineraries(ctx, from, to, after, last, n, dayEnd, motis.Options{Access: a.metroAccess})
-		args := []any{"from", from, "to", to, "after", after, "last", last, "raptor_n", len(raptor), "motis_n", len(its)}
+		// Points to about 100 m: enough to replay the question, not to find a home.
+		args := []any{"from", fmt.Sprintf("%.3f,%.3f", from.Lat, from.Lon), "to", fmt.Sprintf("%.3f,%.3f", to.Lat, to.Lon), "after", after, "last", last, "raptor_n", len(raptor), "motis_n", len(its)}
 		rb, mb := bestArrival(raptor), bestArrival(its)
 		if rb != nil {
 			args = append(args, "raptor_arrive_at", rb.ArriveAt, "raptor_transfers", rb.Transfers, "raptor_walk_m", rb.WalkM)

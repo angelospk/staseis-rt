@@ -86,7 +86,9 @@ func (c *City) v2Plan(w http.ResponseWriter, r *http.Request) {
 		c.mu.Lock()
 		src := c.sourcesLocked()
 		c.mu.Unlock()
-		writeJSON(w, obj{"sources": src, "lines": []any{}, "stops": []any{}}, http.StatusOK, 5)
+		writeJSON(w, obj{"from": obj{"lat": from.Lat, "lon": from.Lon}, "to": obj{"lat": to.Lat, "lon": to.Lon},
+			"planner": "motis", "itineraries": []plan.Itinerary{}, "walk_only": plan.Walk(from, to),
+			"lines": obj{}, "stops": obj{}, "sources": src}, http.StatusOK, planDownAge)
 		return
 	}
 	if !c.inPlanArea(from) || !c.inPlanArea(to) {
