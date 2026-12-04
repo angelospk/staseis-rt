@@ -1,0 +1,83 @@
+package server
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"runtime/debug"
+	"strings"
+	"time"
+
+	"github.com/angelospk/athens-transit-rt/internal/gtfsout"
+	"github.com/angelospk/athens-transit-rt/internal/plan"
+)
+
+// planExportPath serves the planner's input as a GTFS zip (staseis-rt#206) to a request with the
+// export token; with no token configured it is a 404.
+const planExportPath = "/internal/plan-gtfs.zip"
+
+func (a *App) planExportHandler() http.Handler {
+	return gtfsout.Handler(a.cfg.ExportToken, func(w io.Writer) error {
+		if a.world() == nil {
+			return errWarming
+		}
+		days, err := a.planExportInputs(a.now())
+		if err != nil {
+			a.log.Error("plan export: build failed", "err", err)
+			return err
+		}
+		c, err := gtfsout.Write(w, a.planExportFeed(), days...)
+		if err != nil {
+			a.log.Error("plan export: write failed", "err", err)
+			return err
+		}
+		a.log.Info("plan export", "days", len(days), "stops", c.Stops, "routes", c.Routes, "trips", c.Trips,
+			"stop_times", c.StopTimes, "shapes", c.Shapes, "skipped", c.Skipped, "duplicates", c.Duplicates)
+		return nil
+	})
+}
+
+// planExportInputs is the Input of the service day of now and of the next one. It holds the
+// planner's build lock so it never runs next to a plan build.
+func (a *App) planExportInputs(now time.Time) (days []*plan.Input, err error) {
+	a.planner.buildMu.Lock()
+	defer a.planner.buildMu.Unlock()
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("plan export: %v\n%s", r, debug.Stack())
+		}
+	}()
+	noon := planNoon(now)
+	for i := range 2 {
+		in, _ := a.planInput(noon.AddDate(0, 0, i))
+		days = append(days, in)
+	}
+	return days, nil
+}
+
+func (a *App) planExportFeed() gtfsout.Feed {
+	return gtfsout.Feed{
+		AgencyID: a.city.ID, AgencyName: a.city.ID, AgencyURL: "https://staseis.gr",
+		StopName: func(id string) string {
+			if ad := a.adapter(id); ad != nil {
+				if st, err := ad.Stop(id); err == nil {
+					return st.Name
+				}
+			}
+			return ""
+		},
+		Line: func(id string) gtfsout.LineInfo {
+			if ad := a.adapter(id); ad != nil {
+				if l, err := ad.LineInfo(id); err == nil {
+					li := gtfsout.LineInfo{Long: l.Name, Color: strings.TrimPrefix(l.Color, "#"),
+						TextColor: strings.TrimPrefix(l.TextColor, "#")}
+					if l.Label != nil {
+						li.Short = *l.Label
+					}
+					return li
+				}
+			}
+			return gtfsout.LineInfo{}
+		},
+	}
+}

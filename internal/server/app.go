@@ -63,6 +63,7 @@ type Config struct {
 	MPassURL      string        // ose.mpass.ltd API base URL ("" = rail.DefaultMPassURL)
 	Proxy         string        // proxy URL for OASA requests, e.g. socks5h://127.0.0.1:40001 ("" = direct)
 	ReleaseCheck  time.Duration // how often to look for a new snapshot
+	ExportToken   string        // bearer token of /internal/plan-gtfs.zip ("" = the endpoint is 404); never logged
 	Sched         sched.Config
 	// Fix history (docs/superpowers/specs/2026-10-06-fix-history.md): off when HistoryMaxBytes is 0.
 	HistoryMaxBytes int64
