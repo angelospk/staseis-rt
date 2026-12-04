@@ -14,6 +14,7 @@ import (
 
 	"github.com/angelospk/athens-transit-rt/internal/citybus"
 	"github.com/angelospk/athens-transit-rt/internal/match"
+	"github.com/angelospk/athens-transit-rt/internal/motis"
 	"github.com/angelospk/athens-transit-rt/internal/oseth"
 	"github.com/angelospk/athens-transit-rt/internal/sched"
 	"github.com/angelospk/athens-transit-rt/internal/server"
@@ -43,7 +44,13 @@ func serve(args []string) error {
 	cityID := fs.String("city", "athens", "athens, thessaloniki or citybus")
 	exportTokenFile := fs.String("export-token-file", "", "file with the bearer token of GET /internal/plan-gtfs.zip (the planner input as GTFS; empty = off; env ATRT_EXPORT_TOKEN as a fallback)")
 	cities := fs.String("cities", "all", "citybus only: \"all\" or codes/names separated by commas (agq,her,...)")
+	motisURL := fs.String("motis-url", "", "MOTIS 2 base URL for /v2/plan, e.g. http://127.0.0.1:8080 (empty = off)")
+	planEngine := fs.String("plan-engine", "raptor", "athens, thessaloniki: planner of /v2/plan: raptor, shadow (raptor answers, MOTIS compared in the log) or motis (needs --motis-url)")
+	motisTimeout := fs.Duration("motis-timeout", motis.DefaultTimeout, "how long a plan waits for MOTIS")
 	fs.Parse(args)
+	if *motisTimeout <= 0 {
+		return fmt.Errorf("--motis-timeout must be positive")
+	}
 
 	exportToken, err := readExportToken(*exportTokenFile)
 	if err != nil {
@@ -58,7 +65,16 @@ func serve(args []string) error {
 	}
 	histKeep := time.Duration(*histDays) * 24 * time.Hour
 	if *cityID == "citybus" {
-		return serveCitybus(*listen, *state, *cities, exportToken, histBytes, histKeep)
+		return serveCitybus(*listen, *state, *cities, exportToken, histBytes, histKeep, *motisURL, *motisTimeout)
+	}
+	switch *planEngine {
+	case "raptor":
+	case "shadow", "motis":
+		if *motisURL == "" {
+			return fmt.Errorf("--plan-engine %s needs --motis-url", *planEngine)
+		}
+	default:
+		return fmt.Errorf("bad --plan-engine %q (raptor, shadow or motis)", *planEngine)
 	}
 
 	city, err := server.CityByID(*cityID)
@@ -94,6 +110,7 @@ func serve(args []string) error {
 	app := server.New(server.Config{Listen: *listen, MetricsListen: *metricsListen, StateDir: *state, RPS: *rps, Matcher: kind,
 		ReleaseURL: *releaseURL, GTFSZip: *gtfsZip, GTFSCKANURL: *gtfsCKAN, TelematicsURL: *telURL, OSETHRPS: *osethRPS, City: city.ID, OASTHSalt: salt, Proxy: *proxy, ReleaseCheck: *check, ExportToken: exportToken, HistoryMaxBytes: histBytes,
 		STASYURL: *stasyURL, SuburbanURL: *suburbanURL, MPassURL: *mpassURL,
+		MotisURL: *motisURL, PlanEngine: *planEngine, MotisTimeout: *motisTimeout,
 		Sched: sched.DefaultConfig(), HistoryKeep: histKeep}, log)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -105,13 +122,14 @@ func serve(args []string) error {
 }
 
 // serveCitybus runs every citybus.gr city given in one process: /{city}/v1/..., /{city}/v2/...
-func serveCitybus(listen, state, cities, exportToken string, histBytes int64, histKeep time.Duration) error {
+func serveCitybus(listen, state, cities, exportToken string, histBytes int64, histKeep time.Duration, motisURL string, motisTimeout time.Duration) error {
 	ids, err := citybus.ParseCities(cities)
 	if err != nil {
 		return fmt.Errorf("bad --cities: %w", err)
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	svc, err := citybus.New(citybus.Config{StateDir: state, Cities: ids, HistoryMaxBytes: histBytes, HistoryKeep: histKeep, ExportToken: exportToken}, log)
+	svc, err := citybus.New(citybus.Config{StateDir: state, Cities: ids, HistoryMaxBytes: histBytes, HistoryKeep: histKeep, ExportToken: exportToken,
+		MotisURL: motisURL, MotisTimeout: motisTimeout}, log)
 	if err != nil {
 		return err
 	}

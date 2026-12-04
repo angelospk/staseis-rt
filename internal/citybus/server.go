@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/history"
+	"github.com/angelospk/athens-transit-rt/internal/motis"
 )
 
 // Config is the citybus kind of `atrt serve --city citybus`.
@@ -30,6 +31,9 @@ type Config struct {
 	// ExportToken is the bearer token of GET /{city}/internal/plan-gtfs.zip, the planner input
 	// as GTFS ("" = the endpoint is 404). Never logged.
 	ExportToken string
+	// MOTIS plans /{city}/v2/plan (docs/CONTRACT.md §9); MotisURL "" = the route is off (404).
+	MotisURL     string
+	MotisTimeout time.Duration // 0 = motis.DefaultTimeout
 }
 
 // ParseCities reads --cities: "all", or codes or slugs separated by commas. The output is always
@@ -113,6 +117,10 @@ func New(cfg Config, log *slog.Logger) (*Service, error) {
 			return nil, err
 		}
 		c.hist = s.hist
+		if cfg.MotisURL != "" {
+			c.motis = &motis.Client{Base: cfg.MotisURL, HTTP: &http.Client{}}
+			c.motisTimeout = cfg.MotisTimeout
+		}
 		s.cities[conf.ID] = c
 		s.exports[conf.ID] = c.planExportHandler(cfg.ExportToken)
 		s.order = append(s.order, c)
@@ -242,7 +250,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	s.cities[m[1]].route(w, m[2])
+	s.cities[m[1]].route(w, r, m[2])
 }
 
 var (
@@ -266,7 +274,7 @@ func dec(s string) string {
 	return s
 }
 
-func (c *City) route(w http.ResponseWriter, path string) {
+func (c *City) route(w http.ResponseWriter, r *http.Request, path string) {
 	if c.statsRoute(w, path) {
 		return // the stats files are written by the service, not by the model
 	}
@@ -279,6 +287,14 @@ func (c *City) route(w http.ResponseWriter, path string) {
 		return
 	case "/debug":
 		writeJSON(w, c.debug(), http.StatusOK, 0)
+		return
+	}
+	if path == "/v2/plan" {
+		if c.motis == nil {
+			writeErr(w, "not_found", http.StatusNotFound) // MOTIS is off: no planner here
+		} else {
+			c.v2Plan(w, r) // answers its own warming-up shape (§9)
+		}
 		return
 	}
 	if !c.ready() {

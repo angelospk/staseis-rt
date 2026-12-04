@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/history"
+	"github.com/angelospk/athens-transit-rt/internal/motis"
 )
 
 // maxInflight: stop boards waiting for an answer at once, per city.
@@ -112,9 +113,13 @@ type City struct {
 	healthSaved int64
 	checkRound  int
 
-	runs     *runLog            // the day's timetable runs seen (rt#141)
-	hist     *history.Writer    // fix history; nil = off (rt#142)
-	histLast map[string]histFix // vehicle code -> last row written (lat, lon, unix s)
+	runs *runLog         // the day's timetable runs seen (rt#141)
+	hist *history.Writer // fix history; nil = off (rt#142)
+
+	motis        *motis.Client // /v2/plan; nil = off
+	motisTimeout time.Duration
+	planSem      chan struct{}      // the plans running now (planSlots)
+	histLast     map[string]histFix // vehicle code -> last row written (lat, lon, unix s)
 }
 
 // histFix is the last history row of one vehicle: where it was and when.
@@ -130,7 +135,7 @@ func newCity(conf Conf, up fetcher, stateDir string, log *slog.Logger) (*City, e
 	}
 	c := &City{Conf: conf, up: up, dir: dir, log: log.With("city", conf.ID), now: time.Now,
 		checkProbes: map[string][]string{}, skipped: map[string]bool{}, watched: map[string]int64{}, hotAsked: map[string]int64{}, hubAsked: map[string]int64{}, userAsked: map[string]int64{}, userWait: map[string]bool{},
-		svc: context.Background(), boards: make(chan struct{}, maxInflight)}
+		svc: context.Background(), boards: make(chan struct{}, maxInflight), planSem: make(chan struct{}, planSlots)}
 	c.health = loadHealth(filepath.Join(dir, "health.json"), c.unix())
 	c.runs = loadRuns(filepath.Join(dir, "runs.json"), c.unix())
 	c.histLast = map[string]histFix{}
