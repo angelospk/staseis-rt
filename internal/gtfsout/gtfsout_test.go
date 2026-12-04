@@ -217,7 +217,7 @@ func TestHandlerToken(t *testing.T) {
 	build := func(w io.Writer) error { _, err := w.Write([]byte("PK-zip")); return err }
 	cases := []struct {
 		name, token, auth string
-		code             int
+		code              int
 	}{
 		{"no token configured", "", "Bearer x", http.StatusNotFound},
 		{"no header", "s3cret", "", http.StatusNotFound},
