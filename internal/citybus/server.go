@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/history"
+	"github.com/angelospk/athens-transit-rt/internal/motis"
 )
 
 // Config is the citybus kind of `atrt serve --city citybus`.
@@ -27,6 +28,9 @@ type Config struct {
 	// <state>/history (rt#142).
 	HistoryMaxBytes int64
 	HistoryKeep     time.Duration
+	// MOTIS plans /{city}/v2/plan (docs/CONTRACT.md §9); MotisURL "" = the route is off (404).
+	MotisURL     string
+	MotisTimeout time.Duration // 0 = motis.DefaultTimeout
 }
 
 // ParseCities reads --cities: "all", or codes or slugs separated by commas. The output is always
@@ -109,6 +113,10 @@ func New(cfg Config, log *slog.Logger) (*Service, error) {
 			return nil, err
 		}
 		c.hist = s.hist
+		if cfg.MotisURL != "" {
+			c.motis = &motis.Client{Base: cfg.MotisURL, HTTP: &http.Client{}}
+			c.motisTimeout = cfg.MotisTimeout
+		}
 		s.cities[conf.ID] = c
 		s.order = append(s.order, c)
 	}
@@ -229,7 +237,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, "internal", http.StatusInternalServerError)
 		}
 	}()
-	s.cities[m[1]].route(w, m[2])
+	s.cities[m[1]].route(w, r, m[2])
 }
 
 var (
@@ -253,7 +261,7 @@ func dec(s string) string {
 	return s
 }
 
-func (c *City) route(w http.ResponseWriter, path string) {
+func (c *City) route(w http.ResponseWriter, r *http.Request, path string) {
 	if c.statsRoute(w, path) {
 		return // the stats files are written by the service, not by the model
 	}
@@ -287,6 +295,10 @@ func (c *City) route(w http.ResponseWriter, path string) {
 			return min(n, 5)
 		}
 		return n
+	}
+	if path == "/v2/plan" && c.motis != nil {
+		c.v2Plan(w, r)
+		return
 	}
 	var m []string
 	match := func(re *regexp.Regexp) bool { m = re.FindStringSubmatch(path); return m != nil }

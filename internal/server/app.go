@@ -28,6 +28,7 @@ import (
 	"github.com/angelospk/athens-transit-rt/internal/livespeed"
 	"github.com/angelospk/athens-transit-rt/internal/match"
 	"github.com/angelospk/athens-transit-rt/internal/meta"
+	"github.com/angelospk/athens-transit-rt/internal/motis"
 	"github.com/angelospk/athens-transit-rt/internal/municipal"
 	"github.com/angelospk/athens-transit-rt/internal/oseth"
 	"github.com/angelospk/athens-transit-rt/internal/quality"
@@ -67,6 +68,10 @@ type Config struct {
 	// Fix history (docs/superpowers/specs/2026-10-06-fix-history.md): off when HistoryMaxBytes is 0.
 	HistoryMaxBytes int64
 	HistoryKeep     time.Duration
+	// MOTIS (docs/CONTRACT.md §9): MotisURL "" = off; PlanEngine "raptor" (default), "shadow" or "motis".
+	MotisURL     string
+	PlanEngine   string
+	MotisTimeout time.Duration // 0 = motis.DefaultTimeout
 }
 
 type world struct {
@@ -163,8 +168,12 @@ type App struct {
 	osethLast  map[string]time.Time  // line -> start of its last OSETH poll
 	osethRR    int                   // index of the last line picked, for the round-robin
 
-	planner    *planner     // /v2/plan: the Timetable of the service day and the plan slots
-	prefetched atomic.Value // string: the date whose daily schedules the prefetch has fetched
+	planner   *planner      // /v2/plan: the Timetable of the service day and the plan slots
+	motis     *motis.Client // nil: MOTIS is off
+	shadowSem chan struct{} // the shadow comparisons running (PlanEngine "shadow")
+	// metroAccess: seconds to enter and to leave a metro station by Stop id (nil: none known).
+	metroAccess func(stopID string) (enterS, exitS int, ok bool)
+	prefetched  atomic.Value // string: the date whose daily schedules the prefetch has fetched
 
 	alerts    *alerts.Poller // /v2/alerts, polled every 10 min
 	alertHTTP *http.Client   // the alert sources
@@ -278,6 +287,10 @@ func New(cfg Config, log *slog.Logger) *App {
 		a.adapters = append(a.adapters, &stasyAdapter{a: a}, &proastiakosAdapter{a: a, board: a.suburban, trains: a.trains})
 	}
 	a.planner = newPlanner()
+	if cfg.MotisURL != "" {
+		a.motis = &motis.Client{Base: cfg.MotisURL, HTTP: &http.Client{}}
+	}
+	a.shadowSem = make(chan struct{}, shadowSlots)
 	a.alertHTTP = &http.Client{Timeout: alertTimeout}
 	a.alerts = a.newAlertsPoller()
 	a.municipal = a.newMunicipalPoller()
