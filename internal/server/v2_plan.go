@@ -587,7 +587,8 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	pf, pt := plan.LatLon{Lat: from.Lat, Lon: from.Lon}, plan.LatLon{Lat: to.Lat, Lon: to.Lon}
 	body.WalkOnly = plan.Walk(pf, pt)
-	_, dayEnd := planBounds(planNoon(now)) // MOTIS: the service day of now, even while RAPTOR rebuilds
+	motisNoon := planNoon(now) // MOTIS: the service day of now, even while RAPTOR rebuilds
+	_, dayEnd := planBounds(motisNoon)
 	engine := a.cfg.PlanEngine
 	body.Planner = "raptor"
 	if engine == "motis" && a.motis != nil {
@@ -601,6 +602,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 			a.log.Warn("plan: motis fallback", "reason", "no itineraries")
 		default:
 			body.Planner, body.Itineraries = "motis", its
+			body.ServiceDay = motisNoon.Format(time.DateOnly)
 		}
 	}
 	if body.Planner == "raptor" && s != nil {
@@ -656,7 +658,7 @@ func (a *App) planShadow(from, to plan.LatLon, after int64, last bool, n int, da
 		ctx, cancel := context.WithTimeout(context.Background(), a.motisTimeout())
 		defer cancel()
 		its, err := a.motis.Itineraries(ctx, from, to, after, last, n, dayEnd, motis.Options{Access: a.metroAccess})
-		// Points to about 100 m: enough to replay the question, not to find a home.
+		// Points to about 100 m: enough to replay the question.
 		args := []any{"from", fmt.Sprintf("%.3f,%.3f", from.Lat, from.Lon), "to", fmt.Sprintf("%.3f,%.3f", to.Lat, to.Lon), "after", after, "last", last, "raptor_n", len(raptor), "motis_n", len(its)}
 		rb, mb := bestArrival(raptor), bestArrival(its)
 		if rb != nil {

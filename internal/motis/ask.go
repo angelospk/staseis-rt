@@ -10,8 +10,9 @@ import (
 // DefaultTimeout is how long a plan waits for MOTIS before the caller falls back.
 const DefaultTimeout = 2500 * time.Millisecond
 
-// lastArrival: how long after the end of the service day a last=true option may arrive.
-const lastArrival = 2 * time.Hour
+// lastArrival: how long after the end of the service day a last=true option may arrive. Short,
+// so options of the next day (they leave after the end and are dropped) do not fill the count.
+const lastArrival = 30 * time.Minute
 
 // Itineraries asks MOTIS for the n options of §9 that leave at or after `after` (last=true: the n
 // that leave latest before dayEnd; MOTIS is asked for arrivals until lastArrival after dayEnd,
@@ -28,15 +29,18 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 	if err != nil {
 		return nil, err
 	}
-	its := Map(r, o)
+	// §9: last=true leaves before the end of the service day; last=false looks at most
+	// plan.Window past after.
+	hi := after + plan.Window
 	if last {
-		kept := its[:0]
-		for _, it := range its {
-			if it.DepartAt < dayEnd.Unix() {
-				kept = append(kept, it)
-			}
-		}
-		its = kept
+		hi = dayEnd.Unix() - 1
 	}
-	return Select(its, after, last, n), nil
+	its := Map(r, o)
+	kept := its[:0]
+	for _, it := range its {
+		if it.DepartAt <= hi {
+			kept = append(kept, it)
+		}
+	}
+	return Select(kept, after, last, n), nil
 }

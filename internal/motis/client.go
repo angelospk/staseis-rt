@@ -54,9 +54,14 @@ func (c *Client) Plan(ctx context.Context, q Query) (*Response, error) {
 	v.Set("maxTransfers", "3") // contract §9: at most 3 changes
 	v.Set("maxPreTransitTime", "900")
 	v.Set("maxPostTransitTime", "900")
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(c.Base, "/")+"/api/v6/plan?"+v.Encode(), nil)
+	query := v.Encode()
+	// hide: an error must not carry the query, which holds the user's points (the callers log it).
+	hide := func(err error) error {
+		return errors.New("motis: " + strings.ReplaceAll(err.Error(), query, "<query>"))
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(c.Base, "/")+"/api/v6/plan?"+query, nil)
 	if err != nil {
-		return nil, fmt.Errorf("motis: %w", err)
+		return nil, hide(err)
 	}
 	req.Header.Set("Accept", "application/json")
 	hc := c.HTTP
@@ -65,12 +70,10 @@ func (c *Client) Plan(ctx context.Context, q Query) (*Response, error) {
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
-		// A *url.Error names the URL, which holds the user's points; keep only its cause.
-		var ue *url.Error
-		if errors.As(err, &ue) {
-			err = ue.Err
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("motis: %w", ctx.Err())
 		}
-		return nil, fmt.Errorf("motis: %w", err)
+		return nil, hide(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

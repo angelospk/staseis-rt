@@ -30,16 +30,17 @@ func TestClientErrorHidesThePoints(t *testing.T) {
 	}
 }
 
-// The options of a plan: at most 3 transfers asked. last=true asks for arrivals until 2 h after
-// the end of the service day and keeps only departures before that end.
+// The options of a plan: at most 3 transfers asked. last=true asks for arrivals until 30 min
+// after the end of the service day and keeps only departures before that end; last=false keeps
+// departures at most plan.Window (3 h) after `after`.
 func TestItinerariesQuery(t *testing.T) {
 	b, err := os.ReadFile("testdata/plan-her.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got url.Values
+	queries := make(chan url.Values, 4)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got = r.URL.Query()
+		queries <- r.URL.Query()
 		w.Write(b)
 	}))
 	defer srv.Close()
@@ -48,6 +49,7 @@ func TestItinerariesQuery(t *testing.T) {
 	after := unix("2026-12-04T15:00:00Z")
 
 	its, err := c.Itineraries(context.Background(), from, to, after, false, 3, time.Unix(unix("2026-12-05T01:00:00Z"), 0), Options{})
+	got := <-queries
 	if err != nil || len(its) != 3 || got.Get("maxTransfers") != "3" || got.Get("arriveBy") != "" {
 		t.Fatalf("forward: %v %d %v", err, len(its), got)
 	}
@@ -55,10 +57,30 @@ func TestItinerariesQuery(t *testing.T) {
 	// The fixture's options leave 15:32, 16:34 and 17:16; a day that ends 17:00 keeps two.
 	end := time.Unix(unix("2026-12-04T17:00:00Z"), 0)
 	its, err = c.Itineraries(context.Background(), from, to, after, true, 3, end, Options{})
-	if err != nil || got.Get("arriveBy") != "true" || got.Get("time") != "2026-12-04T19:00:00Z" {
+	got = <-queries
+	if err != nil || got.Get("arriveBy") != "true" || got.Get("time") != "2026-12-04T17:30:00Z" {
 		t.Fatalf("last: %v %v", err, got)
 	}
 	if len(its) != 2 || its[1].DepartAt != unix("2026-12-04T16:34:00Z") {
 		t.Fatalf("last: %d options %v", len(its), its)
+	}
+
+	// after 14:00: 17:16 is more than 3 h later.
+	its, err = c.Itineraries(context.Background(), from, to, unix("2026-12-04T14:00:00Z"), false, 3, time.Unix(unix("2026-12-05T01:00:00Z"), 0), Options{})
+	<-queries
+	if err != nil || len(its) != 2 {
+		t.Fatalf("window: %v %d options", err, len(its))
+	}
+}
+
+// A timeout says so, and also hides the points.
+func TestClientTimeoutHidesThePoints(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	_, err := (&Client{Base: srv.URL}).Plan(ctx, Query{From: plan.LatLon{Lat: 35.33921, Lon: 25.13361}, To: plan.LatLon{Lat: 35.308, Lon: 25.078}, Time: time.Unix(1796400000, 0)})
+	if err == nil || strings.Contains(err.Error(), "35.3") || !strings.Contains(err.Error(), "deadline") {
+		t.Fatalf("%v", err)
 	}
 }
