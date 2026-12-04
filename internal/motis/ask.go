@@ -22,7 +22,7 @@ const lastArrival = 30 * time.Minute
 func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after int64, last bool, n int,
 	dayEnd time.Time, o Options) ([]plan.Itinerary, error) {
 	// Routed transfers skip the change time of a stop, so with metro times (Athens) a change from
-	// the metro to a bus would take 2 min, not the time to leave the station (staseis-rt#216).
+	// the metro to a bus would take 2 min plus the walk, whatever the station (staseis-rt#216).
 	q := Query{From: from, To: to, Time: time.Unix(after, 0), N: max(5, 2*n), RoutedTransfers: o.Access == nil}
 	if last {
 		// More options: those of the next day (leaving after dayEnd, dropped below) may come first.

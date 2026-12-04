@@ -10,7 +10,7 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
 
 ### MOTIS plans: street transfers and walk speed
 - MOTIS plans outside Athens change between stops along OSM streets (before: only stops within
-  100 m), every change takes at least 2 min, and the walks to and from the stops count 1.33 m/s. In
+  100 m or of the same name), every change takes at least 2 min, and the walks to and from the stops count 1.33 m/s. In
   a replay of 90 Thessaloniki queries, MOTIS arrived more than 10 min later than RAPTOR on 3 instead
   of 8; Athens stays at 2 of 120 ([#216](https://github.com/angelospk/staseis-rt/issues/216)).
 

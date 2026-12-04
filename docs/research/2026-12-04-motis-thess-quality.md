@@ -40,8 +40,9 @@ change of 60-70 s at the same stop is not a plan a rider can rely on: MOTIS' 2 m
   import's `max_footpath_length` (15 min). Without it MOTIS links stops within
   `link_stop_distance` (100 m) and stops of the same name, and a footpath from a stop takes at least
   the stop's own change time. Athens keeps that: its metro stations carry their interchange time
-  (3-5 min) in `transfers.txt`, and a routed change from the metro to a bus would take 2 min, less
-  than leaving the station (Πειραιάς, Σύνταγμα). Counting the enter/exit times on such changes is
+  (3-5 min) in `transfers.txt`, and a routed change from the metro to a bus would skip it and take
+  2 min plus the walk, less than leaving a deep station and walking (Σύνταγμα: exit 135 s). The
+  interchange time is not the exit time either (Πειραιάς: 5 min against an exit of 90 s). Counting the enter/exit times on such changes is
   #217's ground.
 - `minTransferTime=2`: a routed transfer is `ceil(walk / 60 s)` minutes with no floor (MOTIS
   `src/compute_footpaths.cc`), so a bus to a stop 5 m away took 1 min while the same stop takes 2
