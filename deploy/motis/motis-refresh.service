@@ -1,0 +1,14 @@
+# Fetch every city's planner GTFS from staseis-rt, import into a new build, swap, restart (#207).
+[Unit]
+Description=Refresh the MOTIS timetable from staseis-rt
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=motis
+Group=motis
+ExecStart=/usr/local/bin/motis-refresh
+Nice=10
+TimeoutStartSec=1h
+MemoryMax=6G

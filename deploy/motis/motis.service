@@ -1,0 +1,24 @@
+# MOTIS 2 journey planner for /v2/plan (#207). Installed on a1 as /etc/systemd/system/motis.service.
+# Listens on 127.0.0.1:8080 only; the staseis-rt hosts reach it through motis-tunnel.service.
+[Unit]
+Description=MOTIS 2 planner (staseis-rt /v2/plan)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=motis
+Group=motis
+WorkingDirectory=/var/lib/motis/current
+ExecStart=/opt/motis/current/motis server -d /var/lib/motis/current/data --log-level error
+Restart=always
+RestartSec=5
+MemoryMax=3G
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/var/lib/motis
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+# 04:45 Athens time: after staseis-rt built the new service day (planLateBuild 04:30) and the OASA
+# daily schedules are cached; 16:45 picks up schedules cached later. Plus 10 min after boot.
+[Unit]
+Description=Refresh MOTIS twice a day
+
+[Timer]
+OnCalendar=*-*-* 04:45:00 Europe/Athens
+OnCalendar=*-*-* 16:45:00 Europe/Athens
+OnBootSec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

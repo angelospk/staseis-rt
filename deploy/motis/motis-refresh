@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Refresh MOTIS on a1 (#207): fetch every city's planner GTFS from staseis-rt, import, swap, restart.
+
+Installed as /usr/local/bin/motis-refresh, run by motis-refresh.timer as user motis.
+Layout (/var/lib/motis):
+  gtfs/<tag>.zip       last good GTFS of each city (dataset tag = city code, never '_')
+  osm/cities.osm.pbf   Greece cut to the cities' boxes; rebuilt when older than OSM_MAX_AGE_DAYS
+  builds/<stamp>/      one import (config.yml + data/); current -> the live one; the last 2 kept
+Token: /etc/motis/export.token (Bearer for /internal/plan-gtfs.zip; never logged).
+Exit 0 when MOTIS serves a fresh or the previous import, 1 when nothing could be served.
+"""
+import datetime as dt
+import glob
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+
+ROOT = os.environ.get("MOTIS_ROOT", "/var/lib/motis")
+BIN = os.environ.get("MOTIS_BIN", "/opt/motis/current/motis")
+UI = os.environ.get("MOTIS_UI", "/opt/motis/current/ui")
+TOKEN_FILE = os.environ.get("MOTIS_TOKEN_FILE", "/etc/motis/export.token")
+CITYBUS = "https://staseis-rt.haroldpoi.dev"
+SOURCES = {"athens": "https://transit.haroldpoi.dev/internal/plan-gtfs.zip",
+           "thess": "https://transit-thess.haroldpoi.dev/internal/plan-gtfs.zip"}
+GEOFABRIK = "https://download.geofabrik.de/europe/greece-latest.osm.pbf"
+OSM_MAX_AGE_DAYS = 30
+PAD = 0.03  # ~3 km around each city's stops
+UA = "staseis-motis-refresh/1.0"
+KEEP_BUILDS = 2
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def token():
+    with open(TOKEN_FILE) as f:
+        return f.read().strip()
+
+
+def get(url, auth=None, timeout=300):
+    h = {"User-Agent": UA}
+    if auth:
+        h["Authorization"] = "Bearer " + auth
+    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+        return r.read()
+
+
+def citybus_cities():
+    d = json.loads(get(CITYBUS + "/v1/cities", timeout=30))
+    rows = d.get("cities", d) if isinstance(d, dict) else d
+    out = []
+    for c in rows:
+        code = c.get("code") or c.get("id")
+        if code and "_" not in code:
+            out.append(code)
+    return sorted(out)
+
+
+def fetch_all(tok):
+    """Fetch every city's GTFS into gtfs/<tag>.zip; a failed fetch keeps the old file."""
+    os.makedirs(f"{ROOT}/gtfs", exist_ok=True)
+    srcs = dict(SOURCES)
+    try:
+        for code in citybus_cities():
+            srcs[code] = f"{CITYBUS}/{code}/internal/plan-gtfs.zip"
+    except Exception as e:  # noqa: BLE001
+        log("citybus city list failed, keeping the last zips:", e)
+        for p in glob.glob(f"{ROOT}/gtfs/*.zip"):
+            tag = os.path.basename(p)[:-4]
+            srcs.setdefault(tag, f"{CITYBUS}/{tag}/internal/plan-gtfs.zip")
+    ok = 0
+    for tag, url in sorted(srcs.items()):
+        dst = f"{ROOT}/gtfs/{tag}.zip"
+        try:
+            b = get(url, tok)
+            if b[:2] != b"PK":
+                raise ValueError("not a zip")
+            tmp = dst + ".tmp"
+            with open(tmp, "wb") as f:
+                f.write(b)
+            os.replace(tmp, dst)
+            ok += 1
+            log(f"fetched {tag}: {len(b)} bytes")
+        except Exception as e:  # noqa: BLE001
+            log(f"fetch {tag} failed ({type(e).__name__}: {e}); keeping {'the old zip' if os.path.exists(dst) else 'nothing'}")
+    return ok
+
+
+def feeds_hash():
+    h = hashlib.sha256()
+    for p in sorted(glob.glob(f"{ROOT}/gtfs/*.zip")):
+        h.update(os.path.basename(p).encode())
+        with open(p, "rb") as f:
+            h.update(hashlib.sha256(f.read()).digest())
+    return h.hexdigest()
+
+
+def boxes():
+    import csv
+    import io
+    import zipfile
+    bx = []
+    for p in sorted(glob.glob(f"{ROOT}/gtfs/*.zip")):
+        with zipfile.ZipFile(p) as z:
+            rows = list(csv.DictReader(io.StringIO(z.read("stops.txt").decode("utf-8-sig"))))
+        la = [float(r["stop_lat"]) for r in rows if r.get("stop_lat")]
+        lo = [float(r["stop_lon"]) for r in rows if r.get("stop_lon")]
+        if la:
+            bx.append([min(lo) - PAD, min(la) - PAD, max(lo) + PAD, max(la) + PAD])
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(bx)):
+            for j in range(i + 1, len(bx)):
+                a, b = bx[i], bx[j]
+                if a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]:
+                    bx[i] = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
+                    del bx[j]
+                    merged = True
+                    break
+            if merged:
+                break
+    return bx
+
+
+def refresh_osm():
+    out = f"{ROOT}/osm/cities.osm.pbf"
+    if os.path.exists(out) and time.time() - os.path.getmtime(out) < OSM_MAX_AGE_DAYS * 86400:
+        return out
+    os.makedirs(f"{ROOT}/osm", exist_ok=True)
+    full = f"{ROOT}/osm/greece-latest.osm.pbf"
+    log("downloading", GEOFABRIK)
+    subprocess.run(["curl", "-fsSL", "-A", UA, "-o", full + ".tmp", GEOFABRIK], check=True)
+    os.replace(full + ".tmp", full)
+    poly = f"{ROOT}/osm/cities.geojson"
+    polys = [[[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]] for b in boxes()]
+    with open(poly, "w") as f:
+        json.dump({"type": "Feature", "properties": {},
+                   "geometry": {"type": "MultiPolygon", "coordinates": polys}}, f)
+    subprocess.run(["osmium", "extract", "-p", poly, "-s", "smart", full, "-o", out + ".tmp.pbf",
+                    "--overwrite"], check=True)
+    os.replace(out + ".tmp.pbf", out)
+    os.remove(full)
+    log(f"osm cut: {len(polys)} boxes, {os.path.getsize(out)} bytes")
+    return out
+
+
+def config(build, osm):
+    today = dt.date.today() - dt.timedelta(days=1)
+    lines = ["server:", "  host: 127.0.0.1", "  port: 8080", f"  web_folder: {UI}",
+             f"osm: {osm}", "timetable:", f"  first_day: {today.isoformat()}", "  num_days: 4",
+             "  with_shapes: true", "  adjust_footpaths: true", "  link_stop_distance: 100",
+             "  update_interval: 60", "  max_footpath_length: 15", "  default_transfer_time: 2",
+             "  datasets:"]
+    for p in sorted(glob.glob(f"{ROOT}/gtfs/*.zip")):
+        tag = os.path.basename(p)[:-4]
+        lines += [f"    {tag}:", f"      path: {p}", "      default_timezone: Europe/Athens"]
+    lines += ["street_routing: true", "osr_footpath: true", "geocoding: true", "reverse_geocoding: true", ""]
+    path = f"{build}/config.yml"
+    with open(path, "w") as f:
+        f.write("\n".join(lines))
+    return path
+
+
+def healthy(timeout=120):
+    q = ("http://127.0.0.1:8080/api/v6/plan?fromPlace=37.9755,23.7348&toPlace=37.9420,23.6465"
+         "&numItineraries=1")
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            if json.loads(get(q, timeout=10)).get("itineraries") is not None:
+                return True
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(3)
+    return False
+
+
+def swap_to(build):
+    cur = f"{ROOT}/current"
+    tmp = cur + ".new"
+    if os.path.lexists(tmp):
+        os.remove(tmp)
+    os.symlink(build, tmp)
+    os.replace(tmp, cur)
+    subprocess.run(["sudo", "-n", "/usr/bin/systemctl", "restart", "motis.service"], check=True)
+
+
+def main():
+    tok = token()
+    fetched = fetch_all(tok)
+    if not glob.glob(f"{ROOT}/gtfs/*.zip"):
+        log("no GTFS at all")
+        return 1
+    h = feeds_hash()
+    cur = os.path.realpath(f"{ROOT}/current") if os.path.lexists(f"{ROOT}/current") else ""
+    if cur and os.path.exists(f"{cur}/feeds.sha256") and open(f"{cur}/feeds.sha256").read() == h \
+            and "--force" not in sys.argv:
+        log(f"feeds unchanged ({fetched} fetched); nothing to import")
+        return 0
+    osm = refresh_osm()
+    build = f"{ROOT}/builds/{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}"
+    os.makedirs(build)
+    cfg = config(build, osm)
+    t0 = time.time()
+    r = subprocess.run([BIN, "import", "-c", cfg, "-d", f"{build}/data"], cwd=build,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    shutil.rmtree(f"{build}/data/logs", ignore_errors=True)
+    if r.returncode != 0:
+        log(f"import failed ({r.returncode}): {r.stderr[-2000:]}")
+        shutil.rmtree(build, ignore_errors=True)
+        return 0 if cur else 1
+    with open(f"{build}/feeds.sha256", "w") as f:
+        f.write(h)
+    log(f"import ok in {time.time() - t0:.0f} s: {build}")
+    swap_to(build)
+    if not healthy():
+        log("new import unhealthy; rolling back")
+        if cur:
+            swap_to(cur)
+        shutil.rmtree(build, ignore_errors=True)
+        return 0 if cur and healthy() else 1
+    builds = sorted(glob.glob(f"{ROOT}/builds/*"))
+    for old in builds[:-KEEP_BUILDS]:
+        if os.path.realpath(old) != os.path.realpath(build):
+            shutil.rmtree(old, ignore_errors=True)
+    log("serving", build)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

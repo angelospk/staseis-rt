@@ -1,0 +1,2 @@
+# /etc/sudoers.d/motis-refresh (0440): the refresh job may restart the planner, nothing else.
+motis ALL=(root) NOPASSWD: /usr/bin/systemctl restart motis.service
