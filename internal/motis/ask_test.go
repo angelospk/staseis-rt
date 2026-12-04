@@ -226,3 +226,36 @@ func TestItinerariesStalledSecondQuery(t *testing.T) {
 		t.Fatalf("waited %s for the second query", d)
 	}
 }
+
+// The grace starts only when the first answer has an option to give: here its one metro option
+// leaves before `after` once the 15 min to enter is added, so the slow second query is awaited.
+func TestItinerariesSecondQueryAwaitedWhenFirstHasNothing(t *testing.T) {
+	r := load(t, "plan-athens-metro.json")
+	r.Itineraries = r.Itineraries[:1] // metro, leaves 06:00
+	first, _ := json.Marshal(r)
+	walk := func(a, b string) Leg { return Leg{Mode: "WALK", StartTime: a, EndTime: b} }
+	second, _ := json.Marshal(Response{Itineraries: []Itinerary{{StartTime: "2026-12-04T06:00:00Z",
+		EndTime: "2026-12-04T06:50:00Z", Legs: []Leg{
+			walk("2026-12-04T06:00:00Z", "2026-12-04T06:03:00Z"),
+			{Mode: "BUS", RouteType: 3, StartTime: "2026-12-04T06:03:00Z", EndTime: "2026-12-04T06:46:00Z",
+				RouteID: "athens_oasa:B1", TripID: "20261204_06:00_athens_oasa:run:B1",
+				From: Place{StopID: "athens_oasa:1"}, To: Place{StopID: "athens_oasa:2"}},
+			walk("2026-12-04T06:46:00Z", "2026-12-04T06:50:00Z")}}}})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("transitModes") != "" {
+			time.Sleep(altGrace + 200*time.Millisecond)
+			w.Write(second)
+			return
+		}
+		w.Write(first)
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	its, err := (&Client{Base: srv.URL}).Itineraries(ctx, plan.LatLon{Lat: 37.9755, Lon: 23.7348},
+		plan.LatLon{Lat: 38.0739, Lon: 23.8113}, unix("2026-12-04T06:00:00Z"), false, 3,
+		time.Unix(unix("2026-12-05T01:00:00Z"), 0), Options{Access: func(string) (int, int, bool) { return 900, 60, true }})
+	if err != nil || len(its) != 1 || its[0].Legs[1].Line != "oasa:B1" {
+		t.Fatalf("%v %+v", err, its)
+	}
+}

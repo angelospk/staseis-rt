@@ -10,7 +10,8 @@ import (
 // DefaultTimeout is how long a plan waits for MOTIS before the caller falls back.
 const DefaultTimeout = 2500 * time.Millisecond
 
-// noMetro is every transit mode of MOTIS but SUBWAY (its TRANSIT and RAIL both hold SUBWAY).
+// noMetro: the transit modes of MOTIS but SUBWAY (its TRANSIT and RAIL both hold SUBWAY); it
+// leaves out AIRPLANE, ODM and RIDE_SHARING too, which no feed of ours has.
 const noMetro = "TRAM,BUS,COACH,FERRY,HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN,FUNICULAR,AERIAL_LIFT,OTHER"
 
 // altGrace: how long a ready first answer waits for the second query (staseis-rt#217). MOTIS
@@ -30,8 +31,8 @@ const lastArrival = 30 * time.Minute
 // With metro enter/exit times (o.Access), MOTIS ranks and prunes its options without them, so an
 // option that a metro option beats on paper only would be missing (staseis-rt#217). A second
 // query without the metro runs next to the first; Select then works on the options of both with
-// the times added. The second query failing, or answering more than altGrace after the first, is
-// no error.
+// the times added. The second query failing is no error, nor answering more than altGrace after
+// a first answer that already has options.
 func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after int64, last bool, n int,
 	dayEnd time.Time, o Options) ([]plan.Itinerary, error) {
 	// Routed transfers skip the change time of a stop, so with metro times (Athens) a change from
@@ -41,50 +42,59 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 		// More options: those of the next day (leaving after dayEnd, dropped below) may come first.
 		q.Time, q.ArriveBy, q.N = dayEnd.Add(lastArrival), true, max(10, 4*n)
 	}
-	var alt *Response
-	done := make(chan struct{})
-	actx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	if o.Access != nil {
-		aq := q
-		aq.Modes = noMetro
-		go func() {
-			defer close(done)
-			alt, _ = c.Plan(actx, aq)
-		}()
-	} else {
-		close(done)
-	}
-	r, err := c.Plan(ctx, q)
-	if err != nil {
-		cancel() // no answer without the first query: do not wait for the second
-	}
-	select {
-	case <-done:
-	case <-time.After(altGrace):
-		cancel()
-		<-done
-	}
-	if err != nil {
-		return nil, err
-	}
-	if alt != nil {
-		both := *r
-		both.Itineraries = append(append([]Itinerary{}, r.Itineraries...), alt.Itineraries...)
-		r = &both
-	}
 	// §9: last=true leaves before the end of the service day; last=false looks at most
 	// plan.Window past after.
 	hi := after + plan.Window
 	if last {
 		hi = dayEnd.Unix() - 1
 	}
-	its := Map(r, o)
-	kept := its[:0]
-	for _, it := range its {
-		if it.DepartAt <= hi {
-			kept = append(kept, it)
+	pick := func(r *Response) []plan.Itinerary {
+		its := Map(r, o)
+		kept := its[:0]
+		for _, it := range its {
+			if it.DepartAt <= hi {
+				kept = append(kept, it)
+			}
+		}
+		return Select(kept, after, last, n)
+	}
+	if o.Access == nil {
+		r, err := c.Plan(ctx, q)
+		if err != nil {
+			return nil, err
+		}
+		return pick(r), nil
+	}
+	var alt *Response
+	done := make(chan struct{})
+	actx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	aq := q
+	aq.Modes = noMetro
+	go func() {
+		defer close(done)
+		alt, _ = c.Plan(actx, aq)
+	}()
+	r, err := c.Plan(ctx, q)
+	if err != nil {
+		cancel() // no answer without the first query: do not wait for the second
+		<-done
+		return nil, err
+	}
+	if len(pick(r)) == 0 {
+		<-done // nothing to give yet: the second query may still bring options, up to the deadline
+	} else {
+		select {
+		case <-done:
+		case <-time.After(altGrace):
+			cancel()
+			<-done
 		}
 	}
-	return Select(kept, after, last, n), nil
+	if alt != nil {
+		both := *r
+		both.Itineraries = append(append([]Itinerary{}, r.Itineraries...), alt.Itineraries...)
+		r = &both
+	}
+	return pick(r), nil
 }
