@@ -5,7 +5,7 @@
 // The entrances come from the exodoi.staseis.gr project (OpenStreetMap, ODbL). They change when
 // people fix the map, so the data is generated, never copied by hand:
 //
-//	go run ./cmd/metroaccess                      # fetch the entrances from GitHub
+//	go run ./cmd/metroaccess                      # fetch the entrances from GitHub (private repo: set GITHUB_TOKEN)
 //	go run ./cmd/metroaccess -stations ~/metro-exits/seed/stations.json
 //
 // It reads data/metro/depths.json (sourced platform depths) and writes data/metro/access.json
@@ -85,8 +85,16 @@ func readSource(src string) ([]byte, error) {
 	if !strings.HasPrefix(src, "http://") && !strings.HasPrefix(src, "https://") {
 		return os.ReadFile(src)
 	}
-	c := &http.Client{Timeout: 30 * time.Second}
-	resp, err := c.Get(src)
+	req, err := http.NewRequest(http.MethodGet, src, nil)
+	if err != nil {
+		return nil, err
+	}
+	// The metro-exits repository is private: raw.githubusercontent.com needs a token. The token
+	// goes to that host only.
+	if tok := firstNonEmpty(os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN")); tok != "" && req.URL.Host == "raw.githubusercontent.com" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -95,4 +103,11 @@ func readSource(src string) ([]byte, error) {
 		return nil, fmt.Errorf("GET %s: %s", src, resp.Status)
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }

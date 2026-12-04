@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -395,4 +396,39 @@ func readCSV(t *testing.T, path string) [][]string {
 		t.Fatal(err)
 	}
 	return rows
+}
+
+// A change inside the station must not be slower than leaving by the best exit of one line and
+// coming in by the best entrance of the other, even with no walk between them: a planner would
+// take that way. The hand-set corridor lengths must respect it.
+func TestRealTransferNotSlowerThanLeavingAndReentering(t *testing.T) {
+	a := loadAccess(t)
+	best := func(station, line string, exit bool) int {
+		m := 1 << 30
+		for _, s := range a.Stations {
+			if s.StasyID != station || !slices.Contains(s.Lines, line) {
+				continue
+			}
+			for _, e := range s.Entrances {
+				v := e.EnterS
+				if exit {
+					v = e.ExitS
+				}
+				if e.ByLine != nil {
+					v = e.ByLine[line].EnterS
+					if exit {
+						v = e.ByLine[line].ExitS
+					}
+				}
+				m = min(m, v)
+			}
+		}
+		return m
+	}
+	for _, tr := range a.Transfers {
+		out, in := best(tr.Station, tr.FromLine, true), best(tr.Station, tr.ToLine, false)
+		if tr.TransferS > out+in {
+			t.Errorf("%s %s->%s: transfer_s %d > exit %d + enter %d", tr.Station, tr.FromLine, tr.ToLine, tr.TransferS, out, in)
+		}
+	}
 }

@@ -49,7 +49,9 @@ transfer_s = 30 s platform + corridor / 1.2 m/s + vertical / 0.5 m/s
 
   No timed figure for any interchange is published (searched: Attiko Metro, STASY, the Greek
   and English Wikipedia, press). `corridor_m` and `concourse_m` in `depths.json` are
-  estimates; every transfer says `"source": "estimate"`.
+  estimates; every transfer says `"source": "estimate"`. A test keeps each transfer no slower
+  than leaving by the best exit of one line and entering by the best entrance of the other
+  (the planner would take that way): this is why the corridors are 60 to 100 m.
 
 ## Inputs
 
@@ -66,7 +68,7 @@ transfer_s = 30 s platform + corridor / 1.2 m/s + vertical / 0.5 m/s
 ## How to run
 
 ```
-go run ./cmd/metroaccess                                  # entrances from GitHub
+go run ./cmd/metroaccess                                  # entrances from GitHub; the repo is private: set GITHUB_TOKEN
 go run ./cmd/metroaccess -stations ~/metro-exits/seed/stations.json
 go test ./cmd/metroaccess
 ```
@@ -78,7 +80,7 @@ Outputs: `data/metro/access.json` and `data/metro/gtfs-pathways/{stops,pathways}
 An overlay for planners that read pathways (MOTIS 2, OpenTripPlanner):
 
 - `stops.txt`: one row per entrance (`location_type=2`, id `<stop id>:entrance:<osm id>`,
-  `wheelchair_boarding` 1 if step-free, 2 for OSM `no` or `limited`, 0 unknown) and one generic node per line platform
+  `wheelchair_boarding` 1 if step-free, 2 for OSM `no` or `limited`, 0 no information) and one generic node per line platform
   (`location_type=3`, id `<stop id>:platform:<line>`). `parent_station` is the `/v2` Stop id
   of the repo (`stasy:συνταγμα-metro`).
 - `pathways.txt`: entrance → platform node = `enter_s`, platform node → entrance = `exit_s`
@@ -98,11 +100,11 @@ mode, as `/v2` does). That mapping is the first job of the planner follow-up.
 
 | Station | Lines | Corridor m | Vertical m | transfer_s |
 |---|---|---|---|---|
-| Αττική | M1 ↔ M2 | 90 | 18 | 140 |
-| Μοναστηράκι | M1 ↔ M3 | 90 | 30 | 165 |
-| Ομόνοια | M1 ↔ M2 | 110 | 16 | 155 |
-| Πειραιάς | M1 ↔ M3 | 180 | 25 | 230 |
-| Σύνταγμα | M2 ↔ M3 | 120 | 29 | 190 |
+| Αττική | M1 ↔ M2 | 80 | 18 | 135 |
+| Μοναστηράκι | M1 ↔ M3 | 80 | 30 | 155 |
+| Ομόνοια | M1 ↔ M2 | 90 | 16 | 135 |
+| Πειραιάς | M1 ↔ M3 | 60 | 25 | 130 |
+| Σύνταγμα | M2 ↔ M3 | 100 | 29 | 170 |
 
 Σύνταγμα M2↔M3, Ομόνοια M1↔M2, Μοναστηράκι M1↔M3, Αττική M1↔M2, Πειραιάς M1↔M3 (the M3
 extension of 2022 made Πειραιάς a real interchange). Others checked and **not** metro↔metro:
@@ -217,6 +219,9 @@ platform. Entrances = entrances kept in the data (190 in all).
   are model values. Fix entrances on exodoi.staseis.gr, then regenerate.
 - The distance is to the OSM station point, not the real platform end. Stations are 100 m
   long; the 25 m box and the 30 s platform time absorb that.
+- Step-free routing is not modelled: every pathway is a walkway, and an entrance with
+  `wheelchair_boarding=2` still has its edges. A router that wants step-free paths needs
+  elevator-only edges first.
 - Lifts, closed entrances and night closures are not modelled. `elevator` and `wheelchair` are
   carried per entrance for a step-free mode.
 - 57 of 71 platform depths are estimates; the `depth_source` field tells which.

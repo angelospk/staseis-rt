@@ -847,7 +847,7 @@
     "M3"
    ],
    "concourse_m": 8,
-   "corridor_m": 120,
+   "corridor_m": 100,
    "note": "M3 platform up to the concourse, along it, down to the M2 platform; no timed figure published"
   },
   {
@@ -857,7 +857,7 @@
     "M2"
    ],
    "concourse_m": 6,
-   "corridor_m": 110,
+   "corridor_m": 90,
    "note": "estimate; no timed figure published"
   },
   {
@@ -867,7 +867,7 @@
     "M3"
    ],
    "concourse_m": 6,
-   "corridor_m": 90,
+   "corridor_m": 80,
    "note": "M3 platforms are far below the M1 open cut (el.wikipedia); estimate"
   },
   {
@@ -877,7 +877,7 @@
     "M2"
    ],
    "concourse_m": 6,
-   "corridor_m": 90,
+   "corridor_m": 80,
    "note": "estimate; no timed figure published"
   },
   {
@@ -887,8 +887,8 @@
     "M3"
    ],
    "concourse_m": 0,
-   "corridor_m": 180,
-   "note": "two buildings: the M1 station at grade, the M3 station next to it; the walk goes through the M3 concourse; estimate"
+   "corridor_m": 60,
+   "note": "two buildings: the M1 station at grade, the M3 station next to it; the walk goes through the M3 concourse; estimate, and not slower than leaving and re-entering"
   }
  ]
 }
