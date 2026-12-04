@@ -1,6 +1,8 @@
 #!/bin/bash
 # Redeploy atrt-thess when ghcr.io/angelospk/athens-transit-rt:latest has a new digest.
 # The OASTH salt stays in /etc/atrt-thess.env (root, 600); never echo it.
+# /v2/plan engine (#207): /etc/atrt-thess.plan-engine holds raptor, shadow (default: RAPTOR answers,
+# MOTIS is compared in the log) or motis (MOTIS answers, RAPTOR is the fallback).
 # Installed as /usr/local/bin/atrt-thess-deploy; the common part is /usr/local/lib/atrt-deploy-common.sh (#185).
 set -euo pipefail
 . /usr/local/lib/atrt-deploy-common.sh
@@ -25,7 +27,8 @@ docker run -d --name "$NAME" --restart unless-stopped --network host \
   -v atrt-thess-state:/var/lib/atrt -v /etc/atrt/export.token:/run/atrt/export.token:ro "$IMG" \
   serve --city thessaloniki --rps "$(cat /etc/atrt-thess.rps 2>/dev/null || echo 1)" --history \
   --listen 127.0.0.1:8098 --metrics-listen 127.0.0.1:8099 --state /var/lib/atrt \
-  --export-token-file /run/atrt/export.token >/dev/null
+  --export-token-file /run/atrt/export.token \
+  --motis-url http://127.0.0.1:18080 --plan-engine "$(cat /etc/atrt-thess.plan-engine 2>/dev/null || echo shadow)" >/dev/null
 for i in $(seq 1 24); do
   sleep 5
   if out=$(curl -fsS --max-time 5 127.0.0.1:8098/v1/status); then echo "ok: $out"; exit 0; fi
