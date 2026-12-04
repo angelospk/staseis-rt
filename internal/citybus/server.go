@@ -27,6 +27,9 @@ type Config struct {
 	// <state>/history (rt#142).
 	HistoryMaxBytes int64
 	HistoryKeep     time.Duration
+	// ExportToken is the bearer token of GET /{city}/internal/plan-gtfs.zip, the planner input
+	// as GTFS ("" = the endpoint is 404). Never logged.
+	ExportToken string
 }
 
 // ParseCities reads --cities: "all", or codes or slugs separated by commas. The output is always
@@ -78,14 +81,15 @@ type Service struct {
 	cities  map[string]*City
 	order   []*City
 	log     *slog.Logger
-	hist    *history.Writer // the one fix history of every city; nil = off
-	histDir string          // the directory of that history
+	hist    *history.Writer         // the one fix history of every city; nil = off
+	histDir string                  // the directory of that history
+	exports map[string]http.Handler // GET /{city}/internal/plan-gtfs.zip of each city
 }
 
 // New builds the cities; Run starts their rotations.
 func New(cfg Config, log *slog.Logger) (*Service, error) {
 	hc := &http.Client{Timeout: 20 * time.Second}
-	s := &Service{cities: map[string]*City{}, log: log}
+	s := &Service{cities: map[string]*City{}, log: log, exports: map[string]http.Handler{}}
 	if cfg.HistoryMaxBytes > 0 {
 		h, err := history.Open(filepath.Join(cfg.StateDir, "history"), cfg.HistoryMaxBytes, cfg.HistoryKeep, time.Now, log)
 		if err != nil {
@@ -110,6 +114,7 @@ func New(cfg Config, log *slog.Logger) (*Service, error) {
 		}
 		c.hist = s.hist
 		s.cities[conf.ID] = c
+		s.exports[conf.ID] = c.planExportHandler(cfg.ExportToken)
 		s.order = append(s.order, c)
 	}
 	return s, nil
@@ -229,6 +234,14 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, "internal", http.StatusInternalServerError)
 		}
 	}()
+	if m[2] == planExportPath {
+		if h := s.exports[m[1]]; h != nil {
+			h.ServeHTTP(w, r)
+		} else {
+			w.WriteHeader(http.StatusNotFound)
+		}
+		return
+	}
 	s.cities[m[1]].route(w, m[2])
 }
 

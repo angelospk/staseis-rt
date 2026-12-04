@@ -1,0 +1,53 @@
+package server
+
+import (
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/angelospk/athens-transit-rt/internal/gtfs"
+)
+
+func exportGet(a *App, auth string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest("GET", planExportPath, nil)
+	if auth != "" {
+		req.Header.Set("Authorization", auth)
+	}
+	rec := httptest.NewRecorder()
+	a.Handler().ServeHTTP(rec, req)
+	return rec
+}
+
+func TestPlanExportServesTheInputAsGTFS(t *testing.T) {
+	now := monday1020
+	a := planAt(t, &now, func(a *App) { a.cfg.ExportToken = "s3cret" })
+	rec := exportGet(a, "Bearer s3cret")
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "application/zip" || rec.Header().Get("Content-Encoding") != "" {
+		t.Fatalf("code %d type %q encoding %q", rec.Code, rec.Header().Get("Content-Type"), rec.Header().Get("Content-Encoding"))
+	}
+	path := filepath.Join(t.TempDir(), "plan.zip")
+	if err := os.WriteFile(path, rec.Body.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := gtfs.LoadZip(path, gtfs.LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Trips) == 0 || f.TripIndex("oasa:run:T02:2026-10-05") < 0 {
+		t.Fatalf("trips %d", len(f.Trips))
+	}
+	if c := exportGet(a, "Bearer nope").Code; c != 404 {
+		t.Fatalf("wrong token: %d", c)
+	}
+}
+
+func TestPlanExportIs404WithoutAToken(t *testing.T) {
+	now := monday1020
+	a := planAt(t, &now)
+	for _, auth := range []string{"", "Bearer ", "Bearer x"} {
+		if rec := exportGet(a, auth); rec.Code != 404 || rec.Body.Len() != 0 {
+			t.Fatalf("auth %q: %d %q", auth, rec.Code, rec.Body.String())
+		}
+	}
+}
