@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,7 +24,7 @@ func (a *App) planExportHandler() http.Handler {
 		if a.world() == nil {
 			return errWarming
 		}
-		days, err := a.planExportInputs(a.now())
+		days, err := a.planExportInputs(context.Background(), a.now())
 		if err != nil {
 			a.log.Error("plan export: build failed", "err", err)
 			return err
@@ -39,9 +40,23 @@ func (a *App) planExportHandler() http.Handler {
 	})
 }
 
-// planExportInputs is the Input of the service day of now and of the next one. It holds the
-// planner's build lock so it never runs next to a plan build.
-func (a *App) planExportInputs(now time.Time) (days []*plan.Input, err error) {
+// planBoardFetch bounds the fetch of one suburban board before an export.
+const planBoardFetch = 20 * time.Second
+
+// planExportInputs is the Input of the service day of now and of the next one. It first fetches
+// the suburban boards of both days (the plan build only reads cached ones, staseis-rt#210), then
+// holds the planner's build lock so it never runs next to a plan build.
+func (a *App) planExportInputs(ctx context.Context, now time.Time) (days []*plan.Input, err error) {
+	noon := planNoon(now)
+	if s := a.subAdapter(); s != nil {
+		for i := range 2 {
+			fctx, cancel := context.WithTimeout(ctx, planBoardFetch)
+			if _, _, ok := s.board.Board(fctx, noon.AddDate(0, 0, i)); !ok {
+				a.log.Warn("plan export: no suburban board", "day", noon.AddDate(0, 0, i).Format(time.DateOnly))
+			}
+			cancel()
+		}
+	}
 	a.planner.buildMu.Lock()
 	defer a.planner.buildMu.Unlock()
 	defer func() {
@@ -49,7 +64,6 @@ func (a *App) planExportInputs(now time.Time) (days []*plan.Input, err error) {
 			err = fmt.Errorf("plan export: %v\n%s", r, debug.Stack())
 		}
 	}()
-	noon := planNoon(now)
 	for i := range 2 {
 		in, _ := a.planInput(noon.AddDate(0, 0, i))
 		days = append(days, in)
