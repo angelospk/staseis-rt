@@ -1,0 +1,4228 @@
+{
+ "requestParameters": {},
+ "debugOutput": {
+  "algorithm": 1,
+  "direct": 0,
+  "execute_time": 4,
+  "fares": 0,
+  "fastest_direct": 0,
+  "fp_update_prevented_by_lower_bound": 15,
+  "interval_extensions": 0,
+  "lb_time": 0,
+  "n_dest_offsets": 2,
+  "n_earliest_arrival_updated_by_footpath": 1495,
+  "n_earliest_arrival_updated_by_route": 11215,
+  "n_earliest_trip_calls": 8499,
+  "n_events_skipped_by_early_termination": 0,
+  "n_execute_bwd": 6,
+  "n_execute_fwd": 3,
+  "n_footpaths_visited": 2265,
+  "n_routes_visited": 897,
+  "n_routing_time": 0,
+  "n_start_offsets": 45,
+  "n_td_dest_offsets": 0,
+  "n_td_start_offsets": 0,
+  "prepare": 4,
+  "prepare_backward_WALK": 0,
+  "prepare_forward_WALK": 4,
+  "route_update_prevented_by_lower_bound": 0,
+  "search_interval_reduction_by_early_termination": 0
+ },
+ "from": {
+  "name": "START",
+  "lat": 35.3392,
+  "lon": 25.1336,
+  "vertexType": "NORMAL"
+ },
+ "to": {
+  "name": "END",
+  "lat": 35.308,
+  "lon": 25.078,
+  "vertexType": "NORMAL"
+ },
+ "direct": [],
+ "itineraries": [
+  {
+   "duration": 3120,
+   "startTime": "2026-12-04T15:32:00Z",
+   "endTime": "2026-12-04T16:24:00Z",
+   "transfers": 1,
+   "id": "Ckshz2bV52qrQUAp4L4OnDMiOUAyEWNiLWhlcmFrbGlvbl8wMTE0ORnoNdFCq0FAQZea80LwIDlASPC5y9gGUNC9y9gGWgRXQUxLYAEKjQEKAjExEioyMDI2MTIwNF8xNzozMF9jYi1oZXJha2xpb25fMjAwOTNfNjQ4NTE5MDkaEWNiLWhlcmFrbGlvbl8wMTE0IRnoNdFCq0FAKZea80LwIDlAMhFjYi1oZXJha2xpb25fMjAxODnKlbEe26ZBQEFWJyD0thU5QEjQvcvYBlC8x8vYBloDQlVTYAEKXhoRY2ItaGVyYWtsaW9uXzIwMTghypWxHtumQUApVicg9LYVOUAyEWNiLWhlcmFrbGlvbl8yMDE4OcqVsR7bpkFAQVYnIPS2FTlASLzHy9gGULTIy9gGWgRXQUxLYAEKjQEKAjIwEioyMDI2MTIwNF8xODoxMF9jYi1oZXJha2xpb25fMzEwMTNfNjQ4NDg5NzYaEWNiLWhlcmFrbGlvbl8yMDE4IcqVsR7bpkFAKVYnIPS2FTlAMhFjYi1oZXJha2xpb25fMjAxMjlK9yl916ZBQEF+7hUnCBQ5QEjYy8vYBlCUzMvYBloDQlVTYAEKSxoRY2ItaGVyYWtsaW9uXzIwMTIhSvcpfdemQUApfu4VJwgUOUA5gZVDi2ynQUBBhxbZzvcTOUBIlMzL2AZQoNLL2AZaBFdBTEtgAQ==",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 35.3392,
+      "lon": 25.1336,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T15:32:00Z",
+      "scheduledDeparture": "2026-12-04T15:32:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "ΚΑΜΑΡΑΚΙ Λ. ΚΑΛΟΚΑΙΡΙΝΟΥ 166 - ΞΕΝΟΔΟΧΕΙΟ ΗΡΑΚΛΕΙΟ",
+      "stopId": "her_her:0114",
+      "importance": 0.00867990031838417,
+      "lat": 35.3379766,
+      "lon": 25.1286661,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T15:40:00Z",
+      "scheduledArrival": "2026-12-04T15:40:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 480,
+     "startTime": "2026-12-04T15:32:00Z",
+     "endTime": "2026-12-04T15:40:00Z",
+     "scheduledStartTime": "2026-12-04T15:32:00Z",
+     "scheduledEndTime": "2026-12-04T15:40:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 498.0,
+     "legGeometry": {
+      "points": "s}|kbAqz_}n@nAp@b@VjCzAdBbAf@X??c@jB??`CvA??mGzM??zB|B??fBrBNV??`CzEdDpB??pApAz@~@??oCrHi@xAUt@Qn@Mn@Gf@Ch@Al@Al@B|@NlB??V|C??vB`V??rArO|Cb\\PdB??jB|N??jBtL??xA`Jl@fDx@lDvChK??pAxEp@vBpBlH??jCvIhDpLdErM??f@nBt@hCl@`Cp@bD??b@zB",
+      "precision": 6,
+      "length": 67
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 25.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9078984725,
+       "polyline": {
+        "points": "s}|kbAqz_}n@nAp@b@VjCzAdBbAf@X",
+        "precision": 6,
+        "length": 6
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 25800511,
+       "fromOsmNode": 9078984725,
+       "toOsmNode": 60541287,
+       "polyline": {
+        "points": "eq|kbAmr_}n@c@jB",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Δαιδάλου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 8.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 96618167,
+       "fromOsmNode": 60541287,
+       "toOsmNode": 5873216567,
+       "polyline": {
+        "points": "ir|kbAao_}n@`CvA",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "25ης Αυγούστου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 26.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718944,
+       "fromOsmNode": 5873216567,
+       "toOsmNode": 5873216566,
+       "polyline": {
+        "points": "gn|kbAil_}n@mGzM",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Πλατεία Ελευθερίου Βενιζέλου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718942,
+       "fromOsmNode": 5873216566,
+       "toOsmNode": 3617501655,
+       "polyline": {
+        "points": "uv|kbAm}~|n@zB|B",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718941,
+       "fromOsmNode": 3617501655,
+       "toOsmNode": 9048038975,
+       "polyline": {
+        "points": "yr|kbAoy~|n@fBrBNV",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 23.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718941,
+       "fromOsmNode": 9048038975,
+       "toOsmNode": 5873218500,
+       "polyline": {
+        "points": "ao|kbAcu~|n@`CzEdDpB",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 10.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 356296329,
+       "fromOsmNode": 5873218500,
+       "toOsmNode": 1845837938,
+       "polyline": {
+        "points": "ye|kbAuj~|n@pApAz@~@",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 44.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 423941153,
+       "fromOsmNode": 1845837938,
+       "toOsmNode": 1845837944,
+       "polyline": {
+        "points": "ka|kbAcf~|n@oCrHi@xAUt@Qn@Mn@Gf@Ch@Al@Al@B|@NlB",
+        "precision": 6,
+        "length": 12
+       },
+       "streetName": "Ίδης",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 7.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1845837944,
+       "toOsmNode": 1845837902,
+       "polyline": {
+        "points": "wh|kbAej}|n@V|C",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 34.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1845837902,
+       "toOsmNode": 1859507646,
+       "polyline": {
+        "points": "_h|kbAge}|n@vB`V",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 73.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507646,
+       "toOsmNode": 1859507666,
+       "polyline": {
+        "points": "gd|kbAen||n@rArO|Cb\\PdB",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 24.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507666,
+       "toOsmNode": 6105957499,
+       "polyline": {
+        "points": "c|{kbAg}z|n@jB|N",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 21.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 6105957499,
+       "toOsmNode": 1859507671,
+       "polyline": {
+        "points": "wx{kbAimz|n@jBtL",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 53.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507671,
+       "toOsmNode": 1859507650,
+       "polyline": {
+        "points": "ku{kbAs_z|n@xA`Jl@fDx@lDvChK",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 32.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1113202789,
+       "fromOsmNode": 1859507650,
+       "toOsmNode": 1845837893,
+       "polyline": {
+        "points": "qj{kbAq}x|n@pAxEp@vBpBlH",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 63.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 217569861,
+       "fromOsmNode": 1845837893,
+       "toOsmNode": 1165878585,
+       "polyline": {
+        "points": "{b{kbAqix|n@jCvIhDpLdErM",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 27.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 217569861,
+       "fromOsmNode": 1165878585,
+       "toOsmNode": 2023424227,
+       "polyline": {
+        "points": "_szkbAsbw|n@f@nBt@hCl@`Cp@bD",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "fromOsmNode": 2023424227,
+       "polyline": {
+        "points": "amzkbAsqv|n@b@zB",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    },
+    {
+     "mode": "BUS",
+     "from": {
+      "name": "ΚΑΜΑΡΑΚΙ Λ. ΚΑΛΟΚΑΙΡΙΝΟΥ 166 - ΞΕΝΟΔΟΧΕΙΟ ΗΡΑΚΛΕΙΟ",
+      "stopId": "her_her:0114",
+      "importance": 0.00867990031838417,
+      "lat": 35.3379766,
+      "lon": 25.1286661,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T15:40:00Z",
+      "scheduledDeparture": "2026-12-04T15:40:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T16:01:00Z",
+      "scheduledArrival": "2026-12-04T16:01:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 1260,
+     "startTime": "2026-12-04T15:40:00Z",
+     "endTime": "2026-12-04T16:01:00Z",
+     "scheduledStartTime": "2026-12-04T15:40:00Z",
+     "scheduledEndTime": "2026-12-04T16:01:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "ΛΙΜΑΝΙ - ΠΑΓΝΗ - ΙΤΕ (Μ)",
+     "tripFrom": {
+      "name": "ΤΣ ΛΙΜΑΝΙ",
+      "stopId": "her_her:0022",
+      "importance": 0.005883397068828344,
+      "lat": 35.34099608740012,
+      "lon": 25.138825882838056,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T15:30:00Z",
+      "scheduledDeparture": "2026-12-04T15:30:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "ΔΙΑΣΤΑΥΡΩΣΗ ΣΤΑΥΡΑΚΙΑ",
+      "stopId": "her_her:2019",
+      "importance": 0.0019785359036177397,
+      "lat": 35.3020637,
+      "lon": 25.082680099999997,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T16:02:00Z",
+      "scheduledArrival": "2026-12-04T16:02:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "routeId": "her_her:11",
+     "routeUrl": "",
+     "directionId": "1",
+     "routeColor": "ff4081",
+     "routeTextColor": "ffffff",
+     "routeType": 3,
+     "agencyName": "heraklion",
+     "agencyUrl": "https://citybus.gr",
+     "agencyFareUrl": "",
+     "agencyId": "heraklion",
+     "tripId": "20261204_17:30_her_her:run:64851909:2026-12-04",
+     "routeShortName": "11",
+     "routeLongName": "ΠΑ.Γ.Ν.Η.- ΠΑΝΕΠΙΣΤΗΜΙΟ",
+     "tripShortName": "",
+     "displayName": "11",
+     "cancelled": false,
+     "source": "gtfs/cb-heraklion.zip/stop_times.txt:74351:74379",
+     "intermediateStops": [
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΚΑΛΟΚΑΙΡΙΝΟΥ 236",
+       "stopId": "her_her:0115",
+       "importance": 0.00867990031838417,
+       "lat": 35.3376124,
+       "lon": 25.125985100000005,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:41:00Z",
+       "departure": "2026-12-04T15:41:00Z",
+       "scheduledArrival": "2026-12-04T15:41:00Z",
+       "scheduledDeparture": "2026-12-04T15:41:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΧΑΝΙΟΠΟΡΤΑ",
+       "stopId": "her_her:0116",
+       "importance": 0.011273527517914772,
+       "lat": 35.336561499999995,
+       "lon": 25.124303,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:42:00Z",
+       "departure": "2026-12-04T15:42:00Z",
+       "scheduledArrival": "2026-12-04T15:42:00Z",
+       "scheduledDeparture": "2026-12-04T15:42:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 36",
+       "stopId": "her_her:0117",
+       "importance": 0.010285005904734135,
+       "lat": 35.336272,
+       "lon": 25.121975100000007,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:43:00Z",
+       "departure": "2026-12-04T15:43:00Z",
+       "scheduledArrival": "2026-12-04T15:43:00Z",
+       "scheduledDeparture": "2026-12-04T15:43:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΜΙΝΩΟΣ ΚΑΙ ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 78",
+       "stopId": "her_her:0118",
+       "importance": 0.010678823105990887,
+       "lat": 35.3358298,
+       "lon": 25.1192488,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:45:00Z",
+       "departure": "2026-12-04T15:45:00Z",
+       "scheduledArrival": "2026-12-04T15:45:00Z",
+       "scheduledDeparture": "2026-12-04T15:45:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΚΑΜΙΝΙΑ",
+       "stopId": "her_her:0119",
+       "importance": 0.010678823105990887,
+       "lat": 35.3353944,
+       "lon": 25.117355800000006,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:45:00Z",
+       "departure": "2026-12-04T15:45:00Z",
+       "scheduledArrival": "2026-12-04T15:45:00Z",
+       "scheduledDeparture": "2026-12-04T15:45:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΔΕΙΛΙΝΑ",
+       "stopId": "her_her:0120",
+       "importance": 0.010678823105990887,
+       "lat": 35.333116100000005,
+       "lon": 25.1143328,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:47:00Z",
+       "departure": "2026-12-04T15:47:00Z",
+       "scheduledArrival": "2026-12-04T15:47:00Z",
+       "scheduledDeparture": "2026-12-04T15:47:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 182",
+       "stopId": "her_her:0121",
+       "importance": 0.01065694447606802,
+       "lat": 35.331221799999994,
+       "lon": 25.1116468,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:48:00Z",
+       "departure": "2026-12-04T15:48:00Z",
+       "scheduledArrival": "2026-12-04T15:48:00Z",
+       "scheduledDeparture": "2026-12-04T15:48:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "62 ΜΑΡΤΥΡΩΝ 200 - JAMBO",
+       "stopId": "her_her:0122",
+       "importance": 0.006822194904088974,
+       "lat": 35.3301472,
+       "lon": 25.1094763,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:50:00Z",
+       "departure": "2026-12-04T15:50:00Z",
+       "scheduledArrival": "2026-12-04T15:50:00Z",
+       "scheduledDeparture": "2026-12-04T15:50:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΤΣ ΓΙΟΦΥΡΟ",
+       "stopId": "her_her:0025",
+       "importance": 0.005185266025364399,
+       "lat": 35.3293,
+       "lon": 25.106564700000003,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:52:00Z",
+       "departure": "2026-12-04T15:52:00Z",
+       "scheduledArrival": "2026-12-04T15:52:00Z",
+       "scheduledDeparture": "2026-12-04T15:52:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ  ΜΕΝΕΛΑΟΥ ΠΑΡΛΑΜΑ 26",
+       "stopId": "her_her:1101",
+       "importance": 0.007868397049605846,
+       "lat": 35.3273635,
+       "lon": 25.1063927,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:52:00Z",
+       "departure": "2026-12-04T15:52:00Z",
+       "scheduledArrival": "2026-12-04T15:52:00Z",
+       "scheduledDeparture": "2026-12-04T15:52:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΜΕΝΕΛΑΟΥ ΠΑΡΛΑΜΑ  58",
+       "stopId": "her_her:1102",
+       "importance": 0.005185266025364399,
+       "lat": 35.32373254111599,
+       "lon": 25.106708783523278,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:53:00Z",
+       "departure": "2026-12-04T15:53:00Z",
+       "scheduledArrival": "2026-12-04T15:53:00Z",
+       "scheduledDeparture": "2026-12-04T15:53:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΕΣΤΑΥΡΩΜΕΝΟΥ",
+       "stopId": "her_her:0201",
+       "importance": 0.004280280787497759,
+       "lat": 35.323542200000006,
+       "lon": 25.1010228,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:54:00Z",
+       "departure": "2026-12-04T15:54:00Z",
+       "scheduledArrival": "2026-12-04T15:54:00Z",
+       "scheduledDeparture": "2026-12-04T15:54:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΔΙΟΜΗΔΗ - Ι.Κ.Α.",
+       "stopId": "her_her:0202",
+       "importance": 0.004280280787497759,
+       "lat": 35.3193009,
+       "lon": 25.099555000000002,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:56:00Z",
+       "departure": "2026-12-04T15:56:00Z",
+       "scheduledArrival": "2026-12-04T15:56:00Z",
+       "scheduledDeparture": "2026-12-04T15:56:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΟΦΩΡΟΣ ΠΑΝΕΠΙΣΤΙΜΙΟΥ & ΚΕΦΑΛΟΓΙΑΝΝΗ",
+       "stopId": "her_her:0203",
+       "importance": 0.004214644432067871,
+       "lat": 35.320792600000004,
+       "lon": 25.098736699999996,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:56:00Z",
+       "departure": "2026-12-04T15:56:00Z",
+       "scheduledArrival": "2026-12-04T15:56:00Z",
+       "scheduledDeparture": "2026-12-04T15:56:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΠΑΝΕΠΙΣΤΙΜΙΟΥ & ΠΑΡΑΣΥΡΗ (Μ)",
+       "stopId": "her_her:0204",
+       "importance": 0.0024504209868609905,
+       "lat": 35.3205267,
+       "lon": 25.0957047,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:57:00Z",
+       "departure": "2026-12-04T15:57:00Z",
+       "scheduledArrival": "2026-12-04T15:57:00Z",
+       "scheduledDeparture": "2026-12-04T15:57:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΓΙΟΙ ΘΕΟΔΩΡΟΙ",
+       "stopId": "her_her:0205",
+       "importance": 0.004149008076637983,
+       "lat": 35.3182586,
+       "lon": 25.093349299999996,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:57:00Z",
+       "departure": "2026-12-04T15:57:00Z",
+       "scheduledArrival": "2026-12-04T15:57:00Z",
+       "scheduledDeparture": "2026-12-04T15:57:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΡΕΤΟΥΣΑΣ",
+       "stopId": "her_her:0206",
+       "importance": 0.004149008076637983,
+       "lat": 35.314408699999994,
+       "lon": 25.091826700000002,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:58:00Z",
+       "departure": "2026-12-04T15:58:00Z",
+       "scheduledArrival": "2026-12-04T15:58:00Z",
+       "scheduledDeparture": "2026-12-04T15:58:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΓΙΟΥ ΝΕΚΤΑΡΙΟΥ",
+       "stopId": "her_her:2015",
+       "importance": 0.00242854212410748,
+       "lat": 35.312093499999996,
+       "lon": 25.0912522,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:59:00Z",
+       "departure": "2026-12-04T15:59:00Z",
+       "scheduledArrival": "2026-12-04T15:59:00Z",
+       "scheduledDeparture": "2026-12-04T15:59:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΣΚΛΗΠΕΙΟΥ",
+       "stopId": "her_her:2016",
+       "importance": 0.00242854212410748,
+       "lat": 35.30989939999999,
+       "lon": 25.090792599999997,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:59:00Z",
+       "departure": "2026-12-04T15:59:00Z",
+       "scheduledArrival": "2026-12-04T15:59:00Z",
+       "scheduledDeparture": "2026-12-04T15:59:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΚΡΙΜΠΑ",
+       "stopId": "her_her:2017",
+       "importance": 0.0024504209868609905,
+       "lat": 35.3080603,
+       "lon": 25.0895951,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T15:59:00Z",
+       "departure": "2026-12-04T15:59:00Z",
+       "scheduledArrival": "2026-12-04T15:59:00Z",
+       "scheduledDeparture": "2026-12-04T15:59:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "qnzkbAslv|n@rAc@f@hC|@lFr@hFtAjMlA|KZ~Cx@lK`@bHTnElAhWb@hJb@nKHtCR`EXzGf@`OHfDZrLj@nRW`B]bDOpB_@zGGREVCV?VBVDTFTJPLPNLNJRDRBP?RC|DFtAJlAH|@NpEhAb@FZAf@f@f@Zf@\\nAn@|F`C|C`ArDdAhCr@|Aj@VJ|@l@`@`@`@h@Xh@Pb@Pj@Jj@N~@LhANdBJrADxADjA?vBAh@GbAKpAs@lHEj@A\\Bj@B\\Jf@Nb@T`@TXPLPNr@`BRf@Ln@RrBNjBFfAjGzeAhBhYr@tL`D~d@bAdNHhApAbQHlAdAbNx@jJb@vEj@`Gt@jGp@lFzAnKhBpMf@nDxD~Y`ClPlCxQxEl[fD|S~@dGn@jCfAdDfCxEhM|Rt@jA|b@nr@nH`LpBxCpB~BdBjBfCfCtKrJfDvC`MdMhEhFxPvT|FvHlRbWvHhKfGxJpA`ClGjKp@hApEzH~Xff@vLlStHnMLRhClEtG|K|HdNhDzFdAlBn@pAnAhCvA|CvA`DvDxIvArCN^vE|MvBvG`BnFlAfEt@xCd@vB\\~Ax@jFpBrNj@~FIlL?dO?rb@CnBCfDIbGMlDS|DU|D{@nM]dEe@pEm@`F_@fC[pBc@dCXjCpBjAbAPnARlCf@tCd@t@Jv@H|AHtBLpAFl@DlBRdFRhIR~CJnBFjIZzJX`A@`ACv@O~CRzD\\jDZpI`AbGv@zDb@|CXpE\\bAd@`AXx@LhCN`B@vCAzFQrGUx@C`J]rGYlGWvMe@bGQxJg@~FWtEQ|Mw@xLw@zJ_AjLw@fHYhFSpKU|Le@~FOlDOrHIlCCrBCtB@jBH`@Bf@D|@Jt@NfAXzAf@|B|@tAr@jGtCr@Wh@b@rBzBfA|A|@xA|@fBjAdC`A~Bx@dC`@xA\\fBX`BXvBJfCHfC@tDIxEYnEg@lEq@rDy@lD_ApCi@hAgApBaBfCiBfCmC~CgDvDaFxB}BbB}BvBgCjCeClCuC|E{AjDeBfE}BtG{AbFuAnFgApGs@jHWbEAlNx@vMtB|OfCbNNxC\\lEr@hFlD~LrF|MdHzOfIbMlFzGrAdB|KdKxHhFhAr@zInEfJlD|HfCxHzB~IdB|K|AjIh@bIRfELjJT~ObAbLzA|QnDlc@lIhEbA`VnEdRlD`@HxHvAfDlAx@d@t@p@j@r@`@r@Xx@Px@Hp@BdADpAApBIrC{AbHuAlEk@|Ao@rAi@|@s@|@m@p@o@t@{@bB}@\\_A^oA`@mAZ_ANaAHeDJuCBeCGiKYwJq@uLk@}V}@yFQ}CC_@?iE@eENuD^yDp@aB`@cAVqBp@gBt@aBx@_B`AqCbCgCjC_B~A{ApB_B~BcBzC_AjBq@fBs@~BeArDo@`Do@xD_@bDSlDSjEGvEFlDHnCRdD\\nCr@rDvAxFtAtEdBjEpAfClAlB~BzC`DbDbCvBpBpAlBfAbBt@hC`AxBr@vG`BnWxFlK`CxIpBdGzA|LnCzVrFfN`DhGbBdCv@lBr@hAf@z@`@f@ZdBlAxAfAhAbApBpBdBxB|@xAbAdBdAzBnAvDjAfEvA~F`CjMfK~h@hAvFzA~GPv@xAdGxA~DtA~CnBhDbCdD`BbBrC`C`DrB|BhArBr@zA^pCl@lBZjE`@hGf@zJb@n\\hBf[bBhOv@lEZdGd@pFn@pEt@~EfAtGdBhElAjDdAjDbAfN~DrEvAlF~AlW|HlFvAtBb@hQfC~P`CzC`@hX`Dth@fGzC\\`q@xH`\\xDxTfCdTfCnIlAF@tGv@rHlAdGnAlGzAhF`BfGbCjEtBfDfBxBrAxDjChDfC~BnBtBhBpBpBlCjCjCxCzBnCvGlIrBrCfB`CdB|BpMbQrGfJdKpNzGdJnHrKdHpKhDtFdKtQvFfK`FjJzTtb@vDbH~DzGnBxCzArBzAhBnAtAbCbCdB~AhBzAtC~BfClBpClBhFdD|PzKtStMrErCdDxBnF~C~EzChIzErFdE~U|L_BM",
+      "precision": 6,
+      "length": 540
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T16:01:00Z",
+      "departure": "2026-12-04T16:01:00Z",
+      "scheduledArrival": "2026-12-04T16:01:00Z",
+      "scheduledDeparture": "2026-12-04T16:01:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T16:03:00Z",
+      "scheduledArrival": "2026-12-04T16:03:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 120,
+     "startTime": "2026-12-04T16:01:00Z",
+     "endTime": "2026-12-04T16:03:00Z",
+     "scheduledStartTime": "2026-12-04T16:01:00Z",
+     "scheduledEndTime": "2026-12-04T16:03:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 0.0,
+     "legGeometry": {
+      "points": "sgwibAmx`zn@??",
+      "precision": 6,
+      "length": 2
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 0.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "polyline": {
+        "points": "sgwibAmx`zn@??",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    },
+    {
+     "mode": "BUS",
+     "from": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T16:10:00Z",
+      "scheduledDeparture": "2026-12-04T16:10:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΔΙΑΚΛΑΔΩΣΗ ΒΟΥΤΩΝ",
+      "stopId": "her_her:2012",
+      "importance": 0.001786102307960391,
+      "lat": 35.3034512,
+      "lon": 25.078249399999997,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T16:11:00Z",
+      "scheduledArrival": "2026-12-04T16:11:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 60,
+     "startTime": "2026-12-04T16:10:00Z",
+     "endTime": "2026-12-04T16:11:00Z",
+     "scheduledStartTime": "2026-12-04T16:10:00Z",
+     "scheduledEndTime": "2026-12-04T16:11:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "ΠΑΓΝΗ  ΠΑΝΕΠ/ΜΙΟ - ΛΙΜΑΝΙ",
+     "tripFrom": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T16:10:00Z",
+      "scheduledDeparture": "2026-12-04T16:10:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "ΚΕΝΤΡΙΚ. ΣΤΑΘΜΟΣ ΥΠΕΡ.ΛΕΩΦ. ΠΡΟΣ ΛΙΜΑΝΙ",
+      "stopId": "her_her:1220",
+      "importance": 0.0034827005583792925,
+      "lat": 35.3391666,
+      "lon": 25.140798,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:00:00Z",
+      "scheduledArrival": "2026-12-04T17:00:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "routeId": "her_her:20",
+     "routeUrl": "",
+     "directionId": "1",
+     "routeColor": "4caf50",
+     "routeTextColor": "ffffff",
+     "routeType": 3,
+     "agencyName": "heraklion",
+     "agencyUrl": "https://citybus.gr",
+     "agencyFareUrl": "",
+     "agencyId": "heraklion",
+     "tripId": "20261204_18:10_her_her:run:64848976:2026-12-04",
+     "routeShortName": "20",
+     "routeLongName": "ΛΙΜΑΝΙ",
+     "tripShortName": "",
+     "displayName": "20",
+     "cancelled": false,
+     "source": "gtfs/cb-heraklion.zip/stop_times.txt:130715:130746",
+     "intermediateStops": [
+      {
+       "name": "ΔΙΑΣΤΑΥΡΩΣΗ ΣΤΑΥΡΑΚΙΑ",
+       "stopId": "her_her:2019",
+       "importance": 0.0019785359036177397,
+       "lat": 35.3020637,
+       "lon": 25.082680099999997,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:10:00Z",
+       "departure": "2026-12-04T16:10:00Z",
+       "scheduledArrival": "2026-12-04T16:10:00Z",
+       "scheduledDeparture": "2026-12-04T16:10:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "sgwibAmx`zn@|C~@p_@~PnOnKjG|FvEfH`FrHzC|JnC`Hp@~Gv@tDKtD{@~DZ~DnA~EjC|CRrHp@vJX`O@xTeBn[}AzKsC|KwGtP}ItNgSt]sIlXeHlm@GhMk@rLuAxPsBxBiDJcGeJj@_A",
+      "precision": 6,
+      "length": 35
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "ΔΙΑΚΛΑΔΩΣΗ ΒΟΥΤΩΝ",
+      "stopId": "her_her:2012",
+      "importance": 0.001786102307960391,
+      "lat": 35.3034512,
+      "lon": 25.078249399999997,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T16:11:00Z",
+      "departure": "2026-12-04T16:11:00Z",
+      "scheduledArrival": "2026-12-04T16:11:00Z",
+      "scheduledDeparture": "2026-12-04T16:11:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 35.308,
+      "lon": 25.078,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T16:24:00Z",
+      "scheduledArrival": "2026-12-04T16:24:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 780,
+     "startTime": "2026-12-04T16:11:00Z",
+     "endTime": "2026-12-04T16:24:00Z",
+     "scheduledStartTime": "2026-12-04T16:11:00Z",
+     "scheduledEndTime": "2026-12-04T16:24:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 868.0,
+     "legGeometry": {
+      "points": "ibwibAc|syn@lAzB`A`Bd@l@ZZd@ZXHz@P??_Aj@u@|@g@hAYrA??G`B??WlAYv@w@~@wAdAqArAk@v@g@~@_@~@g@nAo@nBu@|BYz@kArE??yHzOeNpZgKjUgAjBoAfBk@f@w@n@eBhAoC~AgDdBsEvBqGlC{JbEsOdH??aHtC??wCjAgFlBmElAaHvAcCd@mCX_DPiLv@cJr@cK~@oMhAeCTyBPuBLiCLwCLcD?}SE??aAoGaCkGkAkD??cD_h@UgB_BsR??}@uK??aF_m@jB_FlGk@",
+      "precision": 6,
+      "length": 79
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 25.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 11462290006,
+       "polyline": {
+        "points": "ibwibAc|syn@lAzB`A`Bd@l@ZZd@ZXHz@P",
+        "precision": 6,
+        "length": 8
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 16.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1536917327,
+       "fromOsmNode": 11462290006,
+       "toOsmNode": 1880736961,
+       "polyline": {
+        "points": "{wvibAcqsyn@_Aj@u@|@g@hAYrA",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1536917327,
+       "fromOsmNode": 1880736961,
+       "toOsmNode": 2824672978,
+       "polyline": {
+        "points": "s}vibA{hsyn@G`B",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 63.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 443685008,
+       "fromOsmNode": 2824672978,
+       "toOsmNode": 3055756134,
+       "polyline": {
+        "points": "{}vibAyesyn@WlAYv@w@~@wAdAqArAk@v@g@~@_@~@g@nAo@nBu@|BYz@kArE",
+        "precision": 6,
+        "length": 14
+       },
+       "streetName": "Νικόλαου Πλαστήρα",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 248.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 516578037,
+       "fromOsmNode": 3055756134,
+       "toOsmNode": 714226356,
+       "polyline": {
+        "points": "wqwibAsbryn@yHzOeNpZgKjUgAjBoAfBk@f@w@n@eBhAoC~AgDdBsEvBqGlC{JbEsOdH",
+        "precision": 6,
+        "length": 15
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 18.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 516578037,
+       "fromOsmNode": 714226356,
+       "toOsmNode": 627610526,
+       "polyline": {
+        "points": "owzibAmvnyn@aHtC",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 251.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 64052837,
+       "fromOsmNode": 627610526,
+       "toOsmNode": 8143324461,
+       "polyline": {
+        "points": "q`{ibAwqnyn@wCjAgFlBmElAaHvAcCd@mCX_DPiLv@cJr@cK~@oMhAeCTyBPuBLiCLwCLcD?}SE",
+        "precision": 6,
+        "length": 19
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 36.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 813497057,
+       "fromOsmNode": 8143324461,
+       "toOsmNode": 7598854966,
+       "polyline": {
+        "points": "ok_jbAczmyn@aAoGaCkGkAkD",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 94.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354330990,
+       "fromOsmNode": 7598854966,
+       "toOsmNode": 3600625469,
+       "polyline": {
+        "points": "_t_jbAkpnyn@cD_h@UgB_BsR",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 19.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354330990,
+       "fromOsmNode": 3600625469,
+       "toOsmNode": 3600625470,
+       "polyline": {
+        "points": "y|_jbAgppyn@}@uK",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 94.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "fromOsmNode": 3600625470,
+       "polyline": {
+        "points": "w~_jbA}|pyn@aF_m@jB_FlGk@",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 3000,
+   "startTime": "2026-12-04T16:34:00Z",
+   "endTime": "2026-12-04T17:24:00Z",
+   "transfers": 1,
+   "id": "Ckshz2bV52qrQUAp4L4OnDMiOUAyEWNiLWhlcmFrbGlvbl8wMTE0ORnoNdFCq0FAQZea80LwIDlASPjWy9gGUNjay9gGWgRXQUxLYAEKjQEKAjExEioyMDI2MTIwNF8xODozMF9jYi1oZXJha2xpb25fMjAwOTNfNjQ4NTE5MjAaEWNiLWhlcmFrbGlvbl8wMTE0IRnoNdFCq0FAKZea80LwIDlAMhFjYi1oZXJha2xpb25fMjAxODnKlbEe26ZBQEFWJyD0thU5QEjY2svYBlDE5MvYBloDQlVTYAEKXhoRY2ItaGVyYWtsaW9uXzIwMTghypWxHtumQUApVicg9LYVOUAyEWNiLWhlcmFrbGlvbl8yMDE4OcqVsR7bpkFAQVYnIPS2FTlASMTky9gGULzly9gGWgRXQUxLYAEKjQEKAjIwEioyMDI2MTIwNF8xOToxMF9jYi1oZXJha2xpb25fMzEwMTNfNjQ4NDkwMzcaEWNiLWhlcmFrbGlvbl8yMDE4IcqVsR7bpkFAKVYnIPS2FTlAMhFjYi1oZXJha2xpb25fMjAxMjlK9yl916ZBQEF+7hUnCBQ5QEjo58vYBlCk6MvYBloDQlVTYAEKSxoRY2ItaGVyYWtsaW9uXzIwMTIhSvcpfdemQUApfu4VJwgUOUA5gZVDi2ynQUBBhxbZzvcTOUBIpOjL2AZQsO7L2AZaBFdBTEtgAQ==",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 35.3392,
+      "lon": 25.1336,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T16:34:00Z",
+      "scheduledDeparture": "2026-12-04T16:34:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "ΚΑΜΑΡΑΚΙ Λ. ΚΑΛΟΚΑΙΡΙΝΟΥ 166 - ΞΕΝΟΔΟΧΕΙΟ ΗΡΑΚΛΕΙΟ",
+      "stopId": "her_her:0114",
+      "importance": 0.00867990031838417,
+      "lat": 35.3379766,
+      "lon": 25.1286661,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T16:42:00Z",
+      "scheduledArrival": "2026-12-04T16:42:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 480,
+     "startTime": "2026-12-04T16:34:00Z",
+     "endTime": "2026-12-04T16:42:00Z",
+     "scheduledStartTime": "2026-12-04T16:34:00Z",
+     "scheduledEndTime": "2026-12-04T16:42:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 498.0,
+     "legGeometry": {
+      "points": "s}|kbAqz_}n@nAp@b@VjCzAdBbAf@X??c@jB??`CvA??mGzM??zB|B??fBrBNV??`CzEdDpB??pApAz@~@??oCrHi@xAUt@Qn@Mn@Gf@Ch@Al@Al@B|@NlB??V|C??vB`V??rArO|Cb\\PdB??jB|N??jBtL??xA`Jl@fDx@lDvChK??pAxEp@vBpBlH??jCvIhDpLdErM??f@nBt@hCl@`Cp@bD??b@zB",
+      "precision": 6,
+      "length": 67
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 25.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9078984725,
+       "polyline": {
+        "points": "s}|kbAqz_}n@nAp@b@VjCzAdBbAf@X",
+        "precision": 6,
+        "length": 6
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 25800511,
+       "fromOsmNode": 9078984725,
+       "toOsmNode": 60541287,
+       "polyline": {
+        "points": "eq|kbAmr_}n@c@jB",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Δαιδάλου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 8.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 96618167,
+       "fromOsmNode": 60541287,
+       "toOsmNode": 5873216567,
+       "polyline": {
+        "points": "ir|kbAao_}n@`CvA",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "25ης Αυγούστου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 26.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718944,
+       "fromOsmNode": 5873216567,
+       "toOsmNode": 5873216566,
+       "polyline": {
+        "points": "gn|kbAil_}n@mGzM",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Πλατεία Ελευθερίου Βενιζέλου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718942,
+       "fromOsmNode": 5873216566,
+       "toOsmNode": 3617501655,
+       "polyline": {
+        "points": "uv|kbAm}~|n@zB|B",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718941,
+       "fromOsmNode": 3617501655,
+       "toOsmNode": 9048038975,
+       "polyline": {
+        "points": "yr|kbAoy~|n@fBrBNV",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 23.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718941,
+       "fromOsmNode": 9048038975,
+       "toOsmNode": 5873218500,
+       "polyline": {
+        "points": "ao|kbAcu~|n@`CzEdDpB",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 10.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 356296329,
+       "fromOsmNode": 5873218500,
+       "toOsmNode": 1845837938,
+       "polyline": {
+        "points": "ye|kbAuj~|n@pApAz@~@",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 44.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 423941153,
+       "fromOsmNode": 1845837938,
+       "toOsmNode": 1845837944,
+       "polyline": {
+        "points": "ka|kbAcf~|n@oCrHi@xAUt@Qn@Mn@Gf@Ch@Al@Al@B|@NlB",
+        "precision": 6,
+        "length": 12
+       },
+       "streetName": "Ίδης",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 7.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1845837944,
+       "toOsmNode": 1845837902,
+       "polyline": {
+        "points": "wh|kbAej}|n@V|C",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 34.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1845837902,
+       "toOsmNode": 1859507646,
+       "polyline": {
+        "points": "_h|kbAge}|n@vB`V",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 73.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507646,
+       "toOsmNode": 1859507666,
+       "polyline": {
+        "points": "gd|kbAen||n@rArO|Cb\\PdB",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 24.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507666,
+       "toOsmNode": 6105957499,
+       "polyline": {
+        "points": "c|{kbAg}z|n@jB|N",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 21.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 6105957499,
+       "toOsmNode": 1859507671,
+       "polyline": {
+        "points": "wx{kbAimz|n@jBtL",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 53.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507671,
+       "toOsmNode": 1859507650,
+       "polyline": {
+        "points": "ku{kbAs_z|n@xA`Jl@fDx@lDvChK",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 32.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1113202789,
+       "fromOsmNode": 1859507650,
+       "toOsmNode": 1845837893,
+       "polyline": {
+        "points": "qj{kbAq}x|n@pAxEp@vBpBlH",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 63.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 217569861,
+       "fromOsmNode": 1845837893,
+       "toOsmNode": 1165878585,
+       "polyline": {
+        "points": "{b{kbAqix|n@jCvIhDpLdErM",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 27.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 217569861,
+       "fromOsmNode": 1165878585,
+       "toOsmNode": 2023424227,
+       "polyline": {
+        "points": "_szkbAsbw|n@f@nBt@hCl@`Cp@bD",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "fromOsmNode": 2023424227,
+       "polyline": {
+        "points": "amzkbAsqv|n@b@zB",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    },
+    {
+     "mode": "BUS",
+     "from": {
+      "name": "ΚΑΜΑΡΑΚΙ Λ. ΚΑΛΟΚΑΙΡΙΝΟΥ 166 - ΞΕΝΟΔΟΧΕΙΟ ΗΡΑΚΛΕΙΟ",
+      "stopId": "her_her:0114",
+      "importance": 0.00867990031838417,
+      "lat": 35.3379766,
+      "lon": 25.1286661,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T16:42:00Z",
+      "scheduledDeparture": "2026-12-04T16:42:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:03:00Z",
+      "scheduledArrival": "2026-12-04T17:03:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 1260,
+     "startTime": "2026-12-04T16:42:00Z",
+     "endTime": "2026-12-04T17:03:00Z",
+     "scheduledStartTime": "2026-12-04T16:42:00Z",
+     "scheduledEndTime": "2026-12-04T17:03:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "ΛΙΜΑΝΙ - ΠΑΓΝΗ - ΙΤΕ (Μ)",
+     "tripFrom": {
+      "name": "ΤΣ ΛΙΜΑΝΙ",
+      "stopId": "her_her:0022",
+      "importance": 0.005883397068828344,
+      "lat": 35.34099608740012,
+      "lon": 25.138825882838056,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T16:30:00Z",
+      "scheduledDeparture": "2026-12-04T16:30:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "ΔΙΑΣΤΑΥΡΩΣΗ ΣΤΑΥΡΑΚΙΑ",
+      "stopId": "her_her:2019",
+      "importance": 0.0019785359036177397,
+      "lat": 35.3020637,
+      "lon": 25.082680099999997,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:04:00Z",
+      "scheduledArrival": "2026-12-04T17:04:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "routeId": "her_her:11",
+     "routeUrl": "",
+     "directionId": "1",
+     "routeColor": "ff4081",
+     "routeTextColor": "ffffff",
+     "routeType": 3,
+     "agencyName": "heraklion",
+     "agencyUrl": "https://citybus.gr",
+     "agencyFareUrl": "",
+     "agencyId": "heraklion",
+     "tripId": "20261204_18:30_her_her:run:64851920:2026-12-04",
+     "routeShortName": "11",
+     "routeLongName": "ΠΑ.Γ.Ν.Η.- ΠΑΝΕΠΙΣΤΗΜΙΟ",
+     "tripShortName": "",
+     "displayName": "11",
+     "cancelled": false,
+     "source": "gtfs/cb-heraklion.zip/stop_times.txt:74380:74408",
+     "intermediateStops": [
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΚΑΛΟΚΑΙΡΙΝΟΥ 236",
+       "stopId": "her_her:0115",
+       "importance": 0.00867990031838417,
+       "lat": 35.3376124,
+       "lon": 25.125985100000005,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:43:00Z",
+       "departure": "2026-12-04T16:43:00Z",
+       "scheduledArrival": "2026-12-04T16:43:00Z",
+       "scheduledDeparture": "2026-12-04T16:43:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΧΑΝΙΟΠΟΡΤΑ",
+       "stopId": "her_her:0116",
+       "importance": 0.011273527517914772,
+       "lat": 35.336561499999995,
+       "lon": 25.124303,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:44:00Z",
+       "departure": "2026-12-04T16:44:00Z",
+       "scheduledArrival": "2026-12-04T16:44:00Z",
+       "scheduledDeparture": "2026-12-04T16:44:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 36",
+       "stopId": "her_her:0117",
+       "importance": 0.010285005904734135,
+       "lat": 35.336272,
+       "lon": 25.121975100000007,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:45:00Z",
+       "departure": "2026-12-04T16:45:00Z",
+       "scheduledArrival": "2026-12-04T16:45:00Z",
+       "scheduledDeparture": "2026-12-04T16:45:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΜΙΝΩΟΣ ΚΑΙ ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 78",
+       "stopId": "her_her:0118",
+       "importance": 0.010678823105990887,
+       "lat": 35.3358298,
+       "lon": 25.1192488,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:47:00Z",
+       "departure": "2026-12-04T16:47:00Z",
+       "scheduledArrival": "2026-12-04T16:47:00Z",
+       "scheduledDeparture": "2026-12-04T16:47:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΚΑΜΙΝΙΑ",
+       "stopId": "her_her:0119",
+       "importance": 0.010678823105990887,
+       "lat": 35.3353944,
+       "lon": 25.117355800000006,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:48:00Z",
+       "departure": "2026-12-04T16:48:00Z",
+       "scheduledArrival": "2026-12-04T16:48:00Z",
+       "scheduledDeparture": "2026-12-04T16:48:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΔΕΙΛΙΝΑ",
+       "stopId": "her_her:0120",
+       "importance": 0.010678823105990887,
+       "lat": 35.333116100000005,
+       "lon": 25.1143328,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:49:00Z",
+       "departure": "2026-12-04T16:49:00Z",
+       "scheduledArrival": "2026-12-04T16:49:00Z",
+       "scheduledDeparture": "2026-12-04T16:49:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 182",
+       "stopId": "her_her:0121",
+       "importance": 0.01065694447606802,
+       "lat": 35.331221799999994,
+       "lon": 25.1116468,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:51:00Z",
+       "departure": "2026-12-04T16:51:00Z",
+       "scheduledArrival": "2026-12-04T16:51:00Z",
+       "scheduledDeparture": "2026-12-04T16:51:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "62 ΜΑΡΤΥΡΩΝ 200 - JAMBO",
+       "stopId": "her_her:0122",
+       "importance": 0.006822194904088974,
+       "lat": 35.3301472,
+       "lon": 25.1094763,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:53:00Z",
+       "departure": "2026-12-04T16:53:00Z",
+       "scheduledArrival": "2026-12-04T16:53:00Z",
+       "scheduledDeparture": "2026-12-04T16:53:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΤΣ ΓΙΟΦΥΡΟ",
+       "stopId": "her_her:0025",
+       "importance": 0.005185266025364399,
+       "lat": 35.3293,
+       "lon": 25.106564700000003,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:54:00Z",
+       "departure": "2026-12-04T16:54:00Z",
+       "scheduledArrival": "2026-12-04T16:54:00Z",
+       "scheduledDeparture": "2026-12-04T16:54:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ  ΜΕΝΕΛΑΟΥ ΠΑΡΛΑΜΑ 26",
+       "stopId": "her_her:1101",
+       "importance": 0.007868397049605846,
+       "lat": 35.3273635,
+       "lon": 25.1063927,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:55:00Z",
+       "departure": "2026-12-04T16:55:00Z",
+       "scheduledArrival": "2026-12-04T16:55:00Z",
+       "scheduledDeparture": "2026-12-04T16:55:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΜΕΝΕΛΑΟΥ ΠΑΡΛΑΜΑ  58",
+       "stopId": "her_her:1102",
+       "importance": 0.005185266025364399,
+       "lat": 35.32373254111599,
+       "lon": 25.106708783523278,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:56:00Z",
+       "departure": "2026-12-04T16:56:00Z",
+       "scheduledArrival": "2026-12-04T16:56:00Z",
+       "scheduledDeparture": "2026-12-04T16:56:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΕΣΤΑΥΡΩΜΕΝΟΥ",
+       "stopId": "her_her:0201",
+       "importance": 0.004280280787497759,
+       "lat": 35.323542200000006,
+       "lon": 25.1010228,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:57:00Z",
+       "departure": "2026-12-04T16:57:00Z",
+       "scheduledArrival": "2026-12-04T16:57:00Z",
+       "scheduledDeparture": "2026-12-04T16:57:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΔΙΟΜΗΔΗ - Ι.Κ.Α.",
+       "stopId": "her_her:0202",
+       "importance": 0.004280280787497759,
+       "lat": 35.3193009,
+       "lon": 25.099555000000002,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:58:00Z",
+       "departure": "2026-12-04T16:58:00Z",
+       "scheduledArrival": "2026-12-04T16:58:00Z",
+       "scheduledDeparture": "2026-12-04T16:58:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΟΦΩΡΟΣ ΠΑΝΕΠΙΣΤΙΜΙΟΥ & ΚΕΦΑΛΟΓΙΑΝΝΗ",
+       "stopId": "her_her:0203",
+       "importance": 0.004214644432067871,
+       "lat": 35.320792600000004,
+       "lon": 25.098736699999996,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:59:00Z",
+       "departure": "2026-12-04T16:59:00Z",
+       "scheduledArrival": "2026-12-04T16:59:00Z",
+       "scheduledDeparture": "2026-12-04T16:59:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΠΑΝΕΠΙΣΤΙΜΙΟΥ & ΠΑΡΑΣΥΡΗ (Μ)",
+       "stopId": "her_her:0204",
+       "importance": 0.0024504209868609905,
+       "lat": 35.3205267,
+       "lon": 25.0957047,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T16:59:00Z",
+       "departure": "2026-12-04T16:59:00Z",
+       "scheduledArrival": "2026-12-04T16:59:00Z",
+       "scheduledDeparture": "2026-12-04T16:59:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΓΙΟΙ ΘΕΟΔΩΡΟΙ",
+       "stopId": "her_her:0205",
+       "importance": 0.004149008076637983,
+       "lat": 35.3182586,
+       "lon": 25.093349299999996,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:00:00Z",
+       "departure": "2026-12-04T17:00:00Z",
+       "scheduledArrival": "2026-12-04T17:00:00Z",
+       "scheduledDeparture": "2026-12-04T17:00:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΡΕΤΟΥΣΑΣ",
+       "stopId": "her_her:0206",
+       "importance": 0.004149008076637983,
+       "lat": 35.314408699999994,
+       "lon": 25.091826700000002,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:00:00Z",
+       "departure": "2026-12-04T17:00:00Z",
+       "scheduledArrival": "2026-12-04T17:00:00Z",
+       "scheduledDeparture": "2026-12-04T17:00:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΓΙΟΥ ΝΕΚΤΑΡΙΟΥ",
+       "stopId": "her_her:2015",
+       "importance": 0.00242854212410748,
+       "lat": 35.312093499999996,
+       "lon": 25.0912522,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:01:00Z",
+       "departure": "2026-12-04T17:01:00Z",
+       "scheduledArrival": "2026-12-04T17:01:00Z",
+       "scheduledDeparture": "2026-12-04T17:01:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΣΚΛΗΠΕΙΟΥ",
+       "stopId": "her_her:2016",
+       "importance": 0.00242854212410748,
+       "lat": 35.30989939999999,
+       "lon": 25.090792599999997,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:01:00Z",
+       "departure": "2026-12-04T17:01:00Z",
+       "scheduledArrival": "2026-12-04T17:01:00Z",
+       "scheduledDeparture": "2026-12-04T17:01:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΚΡΙΜΠΑ",
+       "stopId": "her_her:2017",
+       "importance": 0.0024504209868609905,
+       "lat": 35.3080603,
+       "lon": 25.0895951,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:01:00Z",
+       "departure": "2026-12-04T17:01:00Z",
+       "scheduledArrival": "2026-12-04T17:01:00Z",
+       "scheduledDeparture": "2026-12-04T17:01:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "qnzkbAslv|n@rAc@f@hC|@lFr@hFtAjMlA|KZ~Cx@lK`@bHTnElAhWb@hJb@nKHtCR`EXzGf@`OHfDZrLj@nRW`B]bDOpB_@zGGREVCV?VBVDTFTJPLPNLNJRDRBP?RC|DFtAJlAH|@NpEhAb@FZAf@f@f@Zf@\\nAn@|F`C|C`ArDdAhCr@|Aj@VJ|@l@`@`@`@h@Xh@Pb@Pj@Jj@N~@LhANdBJrADxADjA?vBAh@GbAKpAs@lHEj@A\\Bj@B\\Jf@Nb@T`@TXPLPNr@`BRf@Ln@RrBNjBFfAjGzeAhBhYr@tL`D~d@bAdNHhApAbQHlAdAbNx@jJb@vEj@`Gt@jGp@lFzAnKhBpMf@nDxD~Y`ClPlCxQxEl[fD|S~@dGn@jCfAdDfCxEhM|Rt@jA|b@nr@nH`LpBxCpB~BdBjBfCfCtKrJfDvC`MdMhEhFxPvT|FvHlRbWvHhKfGxJpA`ClGjKp@hApEzH~Xff@vLlStHnMLRhClEtG|K|HdNhDzFdAlBn@pAnAhCvA|CvA`DvDxIvArCN^vE|MvBvG`BnFlAfEt@xCd@vB\\~Ax@jFpBrNj@~FIlL?dO?rb@CnBCfDIbGMlDS|DU|D{@nM]dEe@pEm@`F_@fC[pBc@dCXjCpBjAbAPnARlCf@tCd@t@Jv@H|AHtBLpAFl@DlBRdFRhIR~CJnBFjIZzJX`A@`ACv@O~CRzD\\jDZpI`AbGv@zDb@|CXpE\\bAd@`AXx@LhCN`B@vCAzFQrGUx@C`J]rGYlGWvMe@bGQxJg@~FWtEQ|Mw@xLw@zJ_AjLw@fHYhFSpKU|Le@~FOlDOrHIlCCrBCtB@jBH`@Bf@D|@Jt@NfAXzAf@|B|@tAr@jGtCr@Wh@b@rBzBfA|A|@xA|@fBjAdC`A~Bx@dC`@xA\\fBX`BXvBJfCHfC@tDIxEYnEg@lEq@rDy@lD_ApCi@hAgApBaBfCiBfCmC~CgDvDaFxB}BbB}BvBgCjCeClCuC|E{AjDeBfE}BtG{AbFuAnFgApGs@jHWbEAlNx@vMtB|OfCbNNxC\\lEr@hFlD~LrF|MdHzOfIbMlFzGrAdB|KdKxHhFhAr@zInEfJlD|HfCxHzB~IdB|K|AjIh@bIRfELjJT~ObAbLzA|QnDlc@lIhEbA`VnEdRlD`@HxHvAfDlAx@d@t@p@j@r@`@r@Xx@Px@Hp@BdADpAApBIrC{AbHuAlEk@|Ao@rAi@|@s@|@m@p@o@t@{@bB}@\\_A^oA`@mAZ_ANaAHeDJuCBeCGiKYwJq@uLk@}V}@yFQ}CC_@?iE@eENuD^yDp@aB`@cAVqBp@gBt@aBx@_B`AqCbCgCjC_B~A{ApB_B~BcBzC_AjBq@fBs@~BeArDo@`Do@xD_@bDSlDSjEGvEFlDHnCRdD\\nCr@rDvAxFtAtEdBjEpAfClAlB~BzC`DbDbCvBpBpAlBfAbBt@hC`AxBr@vG`BnWxFlK`CxIpBdGzA|LnCzVrFfN`DhGbBdCv@lBr@hAf@z@`@f@ZdBlAxAfAhAbApBpBdBxB|@xAbAdBdAzBnAvDjAfEvA~F`CjMfK~h@hAvFzA~GPv@xAdGxA~DtA~CnBhDbCdD`BbBrC`C`DrB|BhArBr@zA^pCl@lBZjE`@hGf@zJb@n\\hBf[bBhOv@lEZdGd@pFn@pEt@~EfAtGdBhElAjDdAjDbAfN~DrEvAlF~AlW|HlFvAtBb@hQfC~P`CzC`@hX`Dth@fGzC\\`q@xH`\\xDxTfCdTfCnIlAF@tGv@rHlAdGnAlGzAhF`BfGbCjEtBfDfBxBrAxDjChDfC~BnBtBhBpBpBlCjCjCxCzBnCvGlIrBrCfB`CdB|BpMbQrGfJdKpNzGdJnHrKdHpKhDtFdKtQvFfK`FjJzTtb@vDbH~DzGnBxCzArBzAhBnAtAbCbCdB~AhBzAtC~BfClBpClBhFdD|PzKtStMrErCdDxBnF~C~EzChIzErFdE~U|L_BM",
+      "precision": 6,
+      "length": 540
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:03:00Z",
+      "departure": "2026-12-04T17:03:00Z",
+      "scheduledArrival": "2026-12-04T17:03:00Z",
+      "scheduledDeparture": "2026-12-04T17:03:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:05:00Z",
+      "scheduledArrival": "2026-12-04T17:05:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 120,
+     "startTime": "2026-12-04T17:03:00Z",
+     "endTime": "2026-12-04T17:05:00Z",
+     "scheduledStartTime": "2026-12-04T17:03:00Z",
+     "scheduledEndTime": "2026-12-04T17:05:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 0.0,
+     "legGeometry": {
+      "points": "sgwibAmx`zn@??",
+      "precision": 6,
+      "length": 2
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 0.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "polyline": {
+        "points": "sgwibAmx`zn@??",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    },
+    {
+     "mode": "BUS",
+     "from": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T17:10:00Z",
+      "scheduledDeparture": "2026-12-04T17:10:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΔΙΑΚΛΑΔΩΣΗ ΒΟΥΤΩΝ",
+      "stopId": "her_her:2012",
+      "importance": 0.001786102307960391,
+      "lat": 35.3034512,
+      "lon": 25.078249399999997,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:11:00Z",
+      "scheduledArrival": "2026-12-04T17:11:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 60,
+     "startTime": "2026-12-04T17:10:00Z",
+     "endTime": "2026-12-04T17:11:00Z",
+     "scheduledStartTime": "2026-12-04T17:10:00Z",
+     "scheduledEndTime": "2026-12-04T17:11:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "ΠΑΓΝΗ  ΠΑΝΕΠ/ΜΙΟ - ΛΙΜΑΝΙ",
+     "tripFrom": {
+      "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+      "stopId": "her_her:2018",
+      "importance": 0.0019785359036177397,
+      "lat": 35.303562008582574,
+      "lon": 25.084822900629057,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T17:10:00Z",
+      "scheduledDeparture": "2026-12-04T17:10:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "ΚΕΝΤΡΙΚ. ΣΤΑΘΜΟΣ ΥΠΕΡ.ΛΕΩΦ. ΠΡΟΣ ΛΙΜΑΝΙ",
+      "stopId": "her_her:1220",
+      "importance": 0.0034827005583792925,
+      "lat": 35.3391666,
+      "lon": 25.140798,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:53:00Z",
+      "scheduledArrival": "2026-12-04T17:53:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "routeId": "her_her:20",
+     "routeUrl": "",
+     "directionId": "1",
+     "routeColor": "4caf50",
+     "routeTextColor": "ffffff",
+     "routeType": 3,
+     "agencyName": "heraklion",
+     "agencyUrl": "https://citybus.gr",
+     "agencyFareUrl": "",
+     "agencyId": "heraklion",
+     "tripId": "20261204_19:10_her_her:run:64849037:2026-12-04",
+     "routeShortName": "20",
+     "routeLongName": "ΛΙΜΑΝΙ",
+     "tripShortName": "",
+     "displayName": "20",
+     "cancelled": false,
+     "source": "gtfs/cb-heraklion.zip/stop_times.txt:130747:130778",
+     "intermediateStops": [
+      {
+       "name": "ΔΙΑΣΤΑΥΡΩΣΗ ΣΤΑΥΡΑΚΙΑ",
+       "stopId": "her_her:2019",
+       "importance": 0.0019785359036177397,
+       "lat": 35.3020637,
+       "lon": 25.082680099999997,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:10:00Z",
+       "departure": "2026-12-04T17:10:00Z",
+       "scheduledArrival": "2026-12-04T17:10:00Z",
+       "scheduledDeparture": "2026-12-04T17:10:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "sgwibAmx`zn@|C~@p_@~PnOnKjG|FvEfH`FrHzC|JnC`Hp@~Gv@tDKtD{@~DZ~DnA~EjC|CRrHp@vJX`O@xTeBn[}AzKsC|KwGtP}ItNgSt]sIlXeHlm@GhMk@rLuAxPsBxBiDJcGeJj@_A",
+      "precision": 6,
+      "length": 35
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "ΔΙΑΚΛΑΔΩΣΗ ΒΟΥΤΩΝ",
+      "stopId": "her_her:2012",
+      "importance": 0.001786102307960391,
+      "lat": 35.3034512,
+      "lon": 25.078249399999997,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:11:00Z",
+      "departure": "2026-12-04T17:11:00Z",
+      "scheduledArrival": "2026-12-04T17:11:00Z",
+      "scheduledDeparture": "2026-12-04T17:11:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 35.308,
+      "lon": 25.078,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:24:00Z",
+      "scheduledArrival": "2026-12-04T17:24:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 780,
+     "startTime": "2026-12-04T17:11:00Z",
+     "endTime": "2026-12-04T17:24:00Z",
+     "scheduledStartTime": "2026-12-04T17:11:00Z",
+     "scheduledEndTime": "2026-12-04T17:24:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 868.0,
+     "legGeometry": {
+      "points": "ibwibAc|syn@lAzB`A`Bd@l@ZZd@ZXHz@P??_Aj@u@|@g@hAYrA??G`B??WlAYv@w@~@wAdAqArAk@v@g@~@_@~@g@nAo@nBu@|BYz@kArE??yHzOeNpZgKjUgAjBoAfBk@f@w@n@eBhAoC~AgDdBsEvBqGlC{JbEsOdH??aHtC??wCjAgFlBmElAaHvAcCd@mCX_DPiLv@cJr@cK~@oMhAeCTyBPuBLiCLwCLcD?}SE??aAoGaCkGkAkD??cD_h@UgB_BsR??}@uK??aF_m@jB_FlGk@",
+      "precision": 6,
+      "length": 79
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 25.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 11462290006,
+       "polyline": {
+        "points": "ibwibAc|syn@lAzB`A`Bd@l@ZZd@ZXHz@P",
+        "precision": 6,
+        "length": 8
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 16.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1536917327,
+       "fromOsmNode": 11462290006,
+       "toOsmNode": 1880736961,
+       "polyline": {
+        "points": "{wvibAcqsyn@_Aj@u@|@g@hAYrA",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1536917327,
+       "fromOsmNode": 1880736961,
+       "toOsmNode": 2824672978,
+       "polyline": {
+        "points": "s}vibA{hsyn@G`B",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 63.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 443685008,
+       "fromOsmNode": 2824672978,
+       "toOsmNode": 3055756134,
+       "polyline": {
+        "points": "{}vibAyesyn@WlAYv@w@~@wAdAqArAk@v@g@~@_@~@g@nAo@nBu@|BYz@kArE",
+        "precision": 6,
+        "length": 14
+       },
+       "streetName": "Νικόλαου Πλαστήρα",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 248.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 516578037,
+       "fromOsmNode": 3055756134,
+       "toOsmNode": 714226356,
+       "polyline": {
+        "points": "wqwibAsbryn@yHzOeNpZgKjUgAjBoAfBk@f@w@n@eBhAoC~AgDdBsEvBqGlC{JbEsOdH",
+        "precision": 6,
+        "length": 15
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 18.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 516578037,
+       "fromOsmNode": 714226356,
+       "toOsmNode": 627610526,
+       "polyline": {
+        "points": "owzibAmvnyn@aHtC",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 251.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 64052837,
+       "fromOsmNode": 627610526,
+       "toOsmNode": 8143324461,
+       "polyline": {
+        "points": "q`{ibAwqnyn@wCjAgFlBmElAaHvAcCd@mCX_DPiLv@cJr@cK~@oMhAeCTyBPuBLiCLwCLcD?}SE",
+        "precision": 6,
+        "length": 19
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 36.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 813497057,
+       "fromOsmNode": 8143324461,
+       "toOsmNode": 7598854966,
+       "polyline": {
+        "points": "ok_jbAczmyn@aAoGaCkGkAkD",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 94.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354330990,
+       "fromOsmNode": 7598854966,
+       "toOsmNode": 3600625469,
+       "polyline": {
+        "points": "_t_jbAkpnyn@cD_h@UgB_BsR",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 19.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354330990,
+       "fromOsmNode": 3600625469,
+       "toOsmNode": 3600625470,
+       "polyline": {
+        "points": "y|_jbAgppyn@}@uK",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 94.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "fromOsmNode": 3600625470,
+       "polyline": {
+        "points": "w~_jbA}|pyn@aF_m@jB_FlGk@",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "duration": 3000,
+   "startTime": "2026-12-04T17:16:00Z",
+   "endTime": "2026-12-04T18:06:00Z",
+   "transfers": 1,
+   "id": "Ckshz2bV52qrQUAp4L4OnDMiOUAyEWNiLWhlcmFrbGlvbl8wMTE0ORnoNdFCq0FAQZea80LwIDlASNDqy9gGULDuy9gGWgRXQUxLYAEKjQEKAjExEioyMDI2MTIwNF8xOToxMl9jYi1oZXJha2xpb25fMjEwMTNfNjQ4NDkwMzQaEWNiLWhlcmFrbGlvbl8wMTE0IRnoNdFCq0FAKZea80LwIDlAMhFjYi1oZXJha2xpb25fMDExODnYAox4/KpBQEFWFuAWhx45QEiw7svYBlCg8MvYBloDQlVTYAEKXhoRY2ItaGVyYWtsaW9uXzAxMTgh2AKMePyqQUApVhbgFoceOUAyEWNiLWhlcmFrbGlvbl8wMTE4OdgCjHj8qkFAQVYW4BaHHjlASKDwy9gGUJjxy9gGWgRXQUxLYAEKjAEKAjIxEikyMDI2MTIwNF8xOTowMF9jYi1oZXJha2xpb25fMTAyN182NDg1MDE4NhoRY2ItaGVyYWtsaW9uXzAxMTgh2AKMePyqQUApVhbgFoceOUAyEWNiLWhlcmFrbGlvbl8yMDEyOUr3KX3XpkFAQX7uFScIFDlASIjzy9gGUPz7y9gGWgNCVVNgAQpLGhFjYi1oZXJha2xpb25fMjAxMiFK9yl916ZBQCl+7hUnCBQ5QDmBlUOLbKdBQEGHFtnO9xM5QEj8+8vYBlCIgszYBloEV0FMS2AB",
+   "legs": [
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "START",
+      "lat": 35.3392,
+      "lon": 25.1336,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T17:16:00Z",
+      "scheduledDeparture": "2026-12-04T17:16:00Z",
+      "vertexType": "NORMAL"
+     },
+     "to": {
+      "name": "ΚΑΜΑΡΑΚΙ Λ. ΚΑΛΟΚΑΙΡΙΝΟΥ 166 - ΞΕΝΟΔΟΧΕΙΟ ΗΡΑΚΛΕΙΟ",
+      "stopId": "her_her:0114",
+      "importance": 0.00867990031838417,
+      "lat": 35.3379766,
+      "lon": 25.1286661,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:24:00Z",
+      "scheduledArrival": "2026-12-04T17:24:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 480,
+     "startTime": "2026-12-04T17:16:00Z",
+     "endTime": "2026-12-04T17:24:00Z",
+     "scheduledStartTime": "2026-12-04T17:16:00Z",
+     "scheduledEndTime": "2026-12-04T17:24:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 498.0,
+     "legGeometry": {
+      "points": "s}|kbAqz_}n@nAp@b@VjCzAdBbAf@X??c@jB??`CvA??mGzM??zB|B??fBrBNV??`CzEdDpB??pApAz@~@??oCrHi@xAUt@Qn@Mn@Gf@Ch@Al@Al@B|@NlB??V|C??vB`V??rArO|Cb\\PdB??jB|N??jBtL??xA`Jl@fDx@lDvChK??pAxEp@vBpBlH??jCvIhDpLdErM??f@nBt@hCl@`Cp@bD??b@zB",
+      "precision": 6,
+      "length": 67
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 25.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 9078984725,
+       "polyline": {
+        "points": "s}|kbAqz_}n@nAp@b@VjCzAdBbAf@X",
+        "precision": 6,
+        "length": 6
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 25800511,
+       "fromOsmNode": 9078984725,
+       "toOsmNode": 60541287,
+       "polyline": {
+        "points": "eq|kbAmr_}n@c@jB",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Δαιδάλου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 8.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 96618167,
+       "fromOsmNode": 60541287,
+       "toOsmNode": 5873216567,
+       "polyline": {
+        "points": "ir|kbAao_}n@`CvA",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "25ης Αυγούστου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 26.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718944,
+       "fromOsmNode": 5873216567,
+       "toOsmNode": 5873216566,
+       "polyline": {
+        "points": "gn|kbAil_}n@mGzM",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Πλατεία Ελευθερίου Βενιζέλου",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718942,
+       "fromOsmNode": 5873216566,
+       "toOsmNode": 3617501655,
+       "polyline": {
+        "points": "uv|kbAm}~|n@zB|B",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 9.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718941,
+       "fromOsmNode": 3617501655,
+       "toOsmNode": 9048038975,
+       "polyline": {
+        "points": "yr|kbAoy~|n@fBrBNV",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 23.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 621718941,
+       "fromOsmNode": 9048038975,
+       "toOsmNode": 5873218500,
+       "polyline": {
+        "points": "ao|kbAcu~|n@`CzEdDpB",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 10.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 356296329,
+       "fromOsmNode": 5873218500,
+       "toOsmNode": 1845837938,
+       "polyline": {
+        "points": "ye|kbAuj~|n@pApAz@~@",
+        "precision": 6,
+        "length": 3
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 44.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 423941153,
+       "fromOsmNode": 1845837938,
+       "toOsmNode": 1845837944,
+       "polyline": {
+        "points": "ka|kbAcf~|n@oCrHi@xAUt@Qn@Mn@Gf@Ch@Al@Al@B|@NlB",
+        "precision": 6,
+        "length": 12
+       },
+       "streetName": "Ίδης",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 7.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1845837944,
+       "toOsmNode": 1845837902,
+       "polyline": {
+        "points": "wh|kbAej}|n@V|C",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 34.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1845837902,
+       "toOsmNode": 1859507646,
+       "polyline": {
+        "points": "_h|kbAge}|n@vB`V",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 73.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507646,
+       "toOsmNode": 1859507666,
+       "polyline": {
+        "points": "gd|kbAen||n@rArO|Cb\\PdB",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 24.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507666,
+       "toOsmNode": 6105957499,
+       "polyline": {
+        "points": "c|{kbAg}z|n@jB|N",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 21.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 6105957499,
+       "toOsmNode": 1859507671,
+       "polyline": {
+        "points": "wx{kbAimz|n@jBtL",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 53.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354283390,
+       "fromOsmNode": 1859507671,
+       "toOsmNode": 1859507650,
+       "polyline": {
+        "points": "ku{kbAs_z|n@xA`Jl@fDx@lDvChK",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 32.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1113202789,
+       "fromOsmNode": 1859507650,
+       "toOsmNode": 1845837893,
+       "polyline": {
+        "points": "qj{kbAq}x|n@pAxEp@vBpBlH",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 63.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 217569861,
+       "fromOsmNode": 1845837893,
+       "toOsmNode": 1165878585,
+       "polyline": {
+        "points": "{b{kbAqix|n@jCvIhDpLdErM",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 27.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 217569861,
+       "fromOsmNode": 1165878585,
+       "toOsmNode": 2023424227,
+       "polyline": {
+        "points": "_szkbAsbw|n@f@nBt@hCl@`Cp@bD",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "Καλοκαιρινού",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 5.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "fromOsmNode": 2023424227,
+       "polyline": {
+        "points": "amzkbAsqv|n@b@zB",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    },
+    {
+     "mode": "BUS",
+     "from": {
+      "name": "ΚΑΜΑΡΑΚΙ Λ. ΚΑΛΟΚΑΙΡΙΝΟΥ 166 - ΞΕΝΟΔΟΧΕΙΟ ΗΡΑΚΛΕΙΟ",
+      "stopId": "her_her:0114",
+      "importance": 0.00867990031838417,
+      "lat": 35.3379766,
+      "lon": 25.1286661,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T17:24:00Z",
+      "scheduledDeparture": "2026-12-04T17:24:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΜΙΝΩΟΣ ΚΑΙ ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 78",
+      "stopId": "her_her:0118",
+      "importance": 0.010678823105990887,
+      "lat": 35.3358298,
+      "lon": 25.1192488,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:28:00Z",
+      "scheduledArrival": "2026-12-04T17:28:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 240,
+     "startTime": "2026-12-04T17:24:00Z",
+     "endTime": "2026-12-04T17:28:00Z",
+     "scheduledStartTime": "2026-12-04T17:24:00Z",
+     "scheduledEndTime": "2026-12-04T17:28:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "ΛΙΜΑΝΙ - ΠΑΓΝΗ",
+     "tripFrom": {
+      "name": "ΤΣ ΛΙΜΑΝΙ",
+      "stopId": "her_her:0022",
+      "importance": 0.005883397068828344,
+      "lat": 35.34099608740012,
+      "lon": 25.138825882838056,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T17:12:00Z",
+      "scheduledDeparture": "2026-12-04T17:12:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "ΚΡΙΜΠΑ",
+      "stopId": "her_her:2017",
+      "importance": 0.0024504209868609905,
+      "lat": 35.3080603,
+      "lon": 25.0895951,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:44:00Z",
+      "scheduledArrival": "2026-12-04T17:44:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "routeId": "her_her:11",
+     "routeUrl": "",
+     "directionId": "1",
+     "routeColor": "ff4081",
+     "routeTextColor": "ffffff",
+     "routeType": 3,
+     "agencyName": "heraklion",
+     "agencyUrl": "https://citybus.gr",
+     "agencyFareUrl": "",
+     "agencyId": "heraklion",
+     "tripId": "20261204_19:12_her_her:run:64849034:2026-12-04",
+     "routeShortName": "11",
+     "routeLongName": "ΠΑ.Γ.Ν.Η.- ΠΑΝΕΠΙΣΤΗΜΙΟ",
+     "tripShortName": "",
+     "displayName": "11",
+     "cancelled": false,
+     "source": "gtfs/cb-heraklion.zip/stop_times.txt:81190:81216",
+     "intermediateStops": [
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΚΑΛΟΚΑΙΡΙΝΟΥ 236",
+       "stopId": "her_her:0115",
+       "importance": 0.00867990031838417,
+       "lat": 35.3376124,
+       "lon": 25.125985100000005,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:25:00Z",
+       "departure": "2026-12-04T17:25:00Z",
+       "scheduledArrival": "2026-12-04T17:25:00Z",
+       "scheduledDeparture": "2026-12-04T17:25:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΧΑΝΙΟΠΟΡΤΑ",
+       "stopId": "her_her:0116",
+       "importance": 0.011273527517914772,
+       "lat": 35.336561499999995,
+       "lon": 25.124303,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:26:00Z",
+       "departure": "2026-12-04T17:26:00Z",
+       "scheduledArrival": "2026-12-04T17:26:00Z",
+       "scheduledDeparture": "2026-12-04T17:26:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 36",
+       "stopId": "her_her:0117",
+       "importance": 0.010285005904734135,
+       "lat": 35.336272,
+       "lon": 25.121975100000007,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:27:00Z",
+       "departure": "2026-12-04T17:27:00Z",
+       "scheduledArrival": "2026-12-04T17:27:00Z",
+       "scheduledDeparture": "2026-12-04T17:27:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "qnzkbAslv|n@rAc@f@hC|@lFr@hFtAjMlA|KZ~Cx@lK`@bHTnElAhWb@hJb@nKHtCR`EXzGf@`OHfDZrLj@nRW`B]bDOpB_@zGGREVCV?VBVDTFTJPLPNLNJRDRBP?RC|DFtAJlAH|@NpEhAb@FZAf@f@f@Zf@\\nAn@|F`C|C`ArDdAhCr@|Aj@VJ|@l@`@`@`@h@Xh@Pb@Pj@Jj@N~@LhANdBJrADxADjA?vBAh@GbAKpAs@lHEj@A\\Bj@B\\Jf@Nb@T`@TXPLPNr@`BRf@Ln@RrBNjBFfAjGzeAhBhYLzBd@xH`D~d@bAdNHhApAbQHlAdAbNx@jJb@vEj@`Gt@jGp@lFzAnKpC`S_B{C",
+      "precision": 6,
+      "length": 109
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "ΜΙΝΩΟΣ ΚΑΙ ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 78",
+      "stopId": "her_her:0118",
+      "importance": 0.010678823105990887,
+      "lat": 35.3358298,
+      "lon": 25.1192488,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:28:00Z",
+      "departure": "2026-12-04T17:28:00Z",
+      "scheduledArrival": "2026-12-04T17:28:00Z",
+      "scheduledDeparture": "2026-12-04T17:28:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΜΙΝΩΟΣ ΚΑΙ ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 78",
+      "stopId": "her_her:0118",
+      "importance": 0.010678823105990887,
+      "lat": 35.3358298,
+      "lon": 25.1192488,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:30:00Z",
+      "scheduledArrival": "2026-12-04T17:30:00Z",
+      "vertexType": "TRANSIT",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 120,
+     "startTime": "2026-12-04T17:28:00Z",
+     "endTime": "2026-12-04T17:30:00Z",
+     "scheduledStartTime": "2026-12-04T17:28:00Z",
+     "scheduledEndTime": "2026-12-04T17:30:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 0.0,
+     "legGeometry": {
+      "points": "khvkbAa`d|n@??",
+      "precision": 6,
+      "length": 2
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 0.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "polyline": {
+        "points": "khvkbAa`d|n@??",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    },
+    {
+     "mode": "BUS",
+     "from": {
+      "name": "ΜΙΝΩΟΣ ΚΑΙ ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 78",
+      "stopId": "her_her:0118",
+      "importance": 0.010678823105990887,
+      "lat": 35.3358298,
+      "lon": 25.1192488,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T17:34:00Z",
+      "scheduledDeparture": "2026-12-04T17:34:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "ΔΙΑΚΛΑΔΩΣΗ ΒΟΥΤΩΝ",
+      "stopId": "her_her:2012",
+      "importance": 0.001786102307960391,
+      "lat": 35.3034512,
+      "lon": 25.078249399999997,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:53:00Z",
+      "scheduledArrival": "2026-12-04T17:53:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "duration": 1140,
+     "startTime": "2026-12-04T17:34:00Z",
+     "endTime": "2026-12-04T17:53:00Z",
+     "scheduledStartTime": "2026-12-04T17:34:00Z",
+     "scheduledEndTime": "2026-12-04T17:53:00Z",
+     "realTime": false,
+     "scheduled": true,
+     "interlineWithPreviousLeg": false,
+     "headsign": "ΚΝΩΣΣΟΣ - ΜΑΣΤΑΜΠΑΣ - ΠΑΓΝΗ - ΜΑΣΤΑΜΠΑ - ΚΝΩΣΣΟΣ",
+     "tripFrom": {
+      "name": "ΤΣ ΚΝΩΣΣΟΣ (Ε)",
+      "stopId": "her_her:0024",
+      "importance": 0.0013246594462543726,
+      "lat": 35.29942044815482,
+      "lon": 25.1607967048935,
+      "tz": "Europe/Athens",
+      "departure": "2026-12-04T17:00:00Z",
+      "scheduledDeparture": "2026-12-04T17:00:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "tripTo": {
+      "name": "ΑΡΙΑΔΝΗ",
+      "stopId": "her_her:1305",
+      "importance": 0.003128662472590804,
+      "lat": 35.30106469999999,
+      "lon": 25.1592927,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T18:43:00Z",
+      "scheduledArrival": "2026-12-04T18:43:00Z",
+      "vertexType": "TRANSIT",
+      "pickupType": "NORMAL",
+      "dropoffType": "NORMAL",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "routeId": "her_her:21",
+     "routeUrl": "",
+     "directionId": "1",
+     "routeColor": "827717",
+     "routeTextColor": "ffffff",
+     "routeType": 3,
+     "agencyName": "heraklion",
+     "agencyUrl": "https://citybus.gr",
+     "agencyFareUrl": "",
+     "agencyId": "heraklion",
+     "tripId": "20261204_19:00_her_her:run:64850186:2026-12-04",
+     "routeShortName": "21",
+     "routeLongName": "ΚΝΩΣΣΟΣ - ΠΑ.Γ.Ν.Η.",
+     "tripShortName": "",
+     "displayName": "21",
+     "cancelled": false,
+     "source": "gtfs/cb-heraklion.zip/stop_times.txt:135507:135595",
+     "intermediateStops": [
+      {
+       "name": "ΚΑΜΙΝΙΑ",
+       "stopId": "her_her:0119",
+       "importance": 0.010678823105990887,
+       "lat": 35.3353944,
+       "lon": 25.117355800000006,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:34:00Z",
+       "departure": "2026-12-04T17:34:00Z",
+       "scheduledArrival": "2026-12-04T17:34:00Z",
+       "scheduledDeparture": "2026-12-04T17:34:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΔΕΙΛΙΝΑ",
+       "stopId": "her_her:0120",
+       "importance": 0.010678823105990887,
+       "lat": 35.333116100000005,
+       "lon": 25.1143328,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:36:00Z",
+       "departure": "2026-12-04T17:36:00Z",
+       "scheduledArrival": "2026-12-04T17:36:00Z",
+       "scheduledDeparture": "2026-12-04T17:36:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ 62 ΜΑΡΤΥΡΩΝ 182",
+       "stopId": "her_her:0121",
+       "importance": 0.01065694447606802,
+       "lat": 35.331221799999994,
+       "lon": 25.1116468,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:40:00Z",
+       "departure": "2026-12-04T17:40:00Z",
+       "scheduledArrival": "2026-12-04T17:40:00Z",
+       "scheduledDeparture": "2026-12-04T17:40:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "62 ΜΑΡΤΥΡΩΝ 200 - JAMBO",
+       "stopId": "her_her:0122",
+       "importance": 0.006822194904088974,
+       "lat": 35.3301472,
+       "lon": 25.1094763,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:41:00Z",
+       "departure": "2026-12-04T17:41:00Z",
+       "scheduledArrival": "2026-12-04T17:41:00Z",
+       "scheduledDeparture": "2026-12-04T17:41:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΤΣ ΓΙΟΦΥΡΟ",
+       "stopId": "her_her:0025",
+       "importance": 0.005185266025364399,
+       "lat": 35.3293,
+       "lon": 25.106564700000003,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:42:00Z",
+       "departure": "2026-12-04T17:42:00Z",
+       "scheduledArrival": "2026-12-04T17:42:00Z",
+       "scheduledDeparture": "2026-12-04T17:42:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ  ΜΕΝΕΛΑΟΥ ΠΑΡΛΑΜΑ 26",
+       "stopId": "her_her:1101",
+       "importance": 0.007868397049605846,
+       "lat": 35.3273635,
+       "lon": 25.1063927,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:43:00Z",
+       "departure": "2026-12-04T17:43:00Z",
+       "scheduledArrival": "2026-12-04T17:43:00Z",
+       "scheduledDeparture": "2026-12-04T17:43:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΜΕΝΕΛΑΟΥ ΠΑΡΛΑΜΑ  58",
+       "stopId": "her_her:1102",
+       "importance": 0.005185266025364399,
+       "lat": 35.32373254111599,
+       "lon": 25.106708783523278,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:44:00Z",
+       "departure": "2026-12-04T17:44:00Z",
+       "scheduledArrival": "2026-12-04T17:44:00Z",
+       "scheduledDeparture": "2026-12-04T17:44:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΕΣΤΑΥΡΩΜΕΝΟΥ",
+       "stopId": "her_her:0201",
+       "importance": 0.004280280787497759,
+       "lat": 35.323542200000006,
+       "lon": 25.1010228,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:45:00Z",
+       "departure": "2026-12-04T17:45:00Z",
+       "scheduledArrival": "2026-12-04T17:45:00Z",
+       "scheduledDeparture": "2026-12-04T17:45:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΔΙΟΜΗΔΗ - Ι.Κ.Α.",
+       "stopId": "her_her:0202",
+       "importance": 0.004280280787497759,
+       "lat": 35.3193009,
+       "lon": 25.099555000000002,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:46:00Z",
+       "departure": "2026-12-04T17:46:00Z",
+       "scheduledArrival": "2026-12-04T17:46:00Z",
+       "scheduledDeparture": "2026-12-04T17:46:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΟΦΩΡΟΣ ΠΑΝΕΠΙΣΤΙΜΙΟΥ & ΚΕΦΑΛΟΓΙΑΝΝΗ",
+       "stopId": "her_her:0203",
+       "importance": 0.004214644432067871,
+       "lat": 35.320792600000004,
+       "lon": 25.098736699999996,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:47:00Z",
+       "departure": "2026-12-04T17:47:00Z",
+       "scheduledArrival": "2026-12-04T17:47:00Z",
+       "scheduledDeparture": "2026-12-04T17:47:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΛΕΩΦΟΡΟΣ ΠΑΝΕΠΙΣΤΙΜΙΟΥ & ΠΑΡΑΣΥΡΗ (Μ)",
+       "stopId": "her_her:0204",
+       "importance": 0.0024504209868609905,
+       "lat": 35.3205267,
+       "lon": 25.0957047,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:47:00Z",
+       "departure": "2026-12-04T17:47:00Z",
+       "scheduledArrival": "2026-12-04T17:47:00Z",
+       "scheduledDeparture": "2026-12-04T17:47:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΓΙΟΙ ΘΕΟΔΩΡΟΙ",
+       "stopId": "her_her:0205",
+       "importance": 0.004149008076637983,
+       "lat": 35.3182586,
+       "lon": 25.093349299999996,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:48:00Z",
+       "departure": "2026-12-04T17:48:00Z",
+       "scheduledArrival": "2026-12-04T17:48:00Z",
+       "scheduledDeparture": "2026-12-04T17:48:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΡΕΤΟΥΣΑΣ",
+       "stopId": "her_her:0206",
+       "importance": 0.004149008076637983,
+       "lat": 35.314408699999994,
+       "lon": 25.091826700000002,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:48:00Z",
+       "departure": "2026-12-04T17:48:00Z",
+       "scheduledArrival": "2026-12-04T17:48:00Z",
+       "scheduledDeparture": "2026-12-04T17:48:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΓΙΟΥ ΝΕΚΤΑΡΙΟΥ",
+       "stopId": "her_her:2015",
+       "importance": 0.00242854212410748,
+       "lat": 35.312093499999996,
+       "lon": 25.0912522,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:49:00Z",
+       "departure": "2026-12-04T17:49:00Z",
+       "scheduledArrival": "2026-12-04T17:49:00Z",
+       "scheduledDeparture": "2026-12-04T17:49:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΑΣΚΛΗΠΕΙΟΥ",
+       "stopId": "her_her:2016",
+       "importance": 0.00242854212410748,
+       "lat": 35.30989939999999,
+       "lon": 25.090792599999997,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:49:00Z",
+       "departure": "2026-12-04T17:49:00Z",
+       "scheduledArrival": "2026-12-04T17:49:00Z",
+       "scheduledDeparture": "2026-12-04T17:49:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΚΡΙΜΠΑ",
+       "stopId": "her_her:2017",
+       "importance": 0.0024504209868609905,
+       "lat": 35.3080603,
+       "lon": 25.0895951,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:49:00Z",
+       "departure": "2026-12-04T17:49:00Z",
+       "scheduledArrival": "2026-12-04T17:49:00Z",
+       "scheduledDeparture": "2026-12-04T17:49:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΠΑΓΝΗ - ΝΟΣΟΚΟΜΕΙΟ",
+       "stopId": "her_her:2018",
+       "importance": 0.0019785359036177397,
+       "lat": 35.303562008582574,
+       "lon": 25.084822900629057,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:51:00Z",
+       "departure": "2026-12-04T17:51:00Z",
+       "scheduledArrival": "2026-12-04T17:51:00Z",
+       "scheduledDeparture": "2026-12-04T17:51:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      },
+      {
+       "name": "ΔΙΑΣΤΑΥΡΩΣΗ ΣΤΑΥΡΑΚΙΑ",
+       "stopId": "her_her:2019",
+       "importance": 0.0019785359036177397,
+       "lat": 35.3020637,
+       "lon": 25.082680099999997,
+       "tz": "Europe/Athens",
+       "arrival": "2026-12-04T17:52:00Z",
+       "departure": "2026-12-04T17:52:00Z",
+       "scheduledArrival": "2026-12-04T17:52:00Z",
+       "scheduledDeparture": "2026-12-04T17:52:00Z",
+       "vertexType": "TRANSIT",
+       "pickupType": "NORMAL",
+       "dropoffType": "NORMAL",
+       "cancelled": false,
+       "arrivalTimestampReason": "NO_RT_DATA",
+       "departureTimestampReason": "NO_RT_DATA",
+       "modes": [
+        "BUS"
+       ]
+      }
+     ],
+     "legGeometry": {
+      "points": "khvkbAa`d|n@_A{OxIvo@`ClPlCxQjEt[vDhXjC|I|AjDdObVjAhBlUv_@dKfPtIbMpCbEdHdI~JjJpFnF|AzAxA~AnBtBxBfC|EjGnUlXnUvYtHrKfGxJfCvEhMjSbUn_@tNjWpWde@vCfFjEbI~DtI~BlEjCdFjErIrBpDAb@Db@P^VV\\H|BjHtB~GvAlElAhEpA~En@~BbBrIrArJb@bEj@xFCrJE`NF~EBzJ?`MDpDCxBC|CIbG_@`Iu@nM}BdUw@dH}@vFjA|EzD`A`CT~BVjEh@|AJjBPpER|Lf@rBHdDNnFNxULxl@xG~JjAlJJj\\{AnOAtUsA`Qs@pJ]bQkA|IUbNkAtHEpKq@xO}@jQ_AhMHfFSfDHhDLpB^vCd@dDv@zBt@rBx@rE|AnFhEpGxMhDzOf@dK{@tPeB~L}ExJoIpLgJvH}BbB}BvBgCjCeClCuC|E{AjDeBfE}BtG{AbFuAnFgApGs@jHWbEAlNx@vMtB|OfCbNNxC\\lEr@hFlD~LvEdLZv@dHzOfIbM`I`K`FrEzDpDbK|GzInEfJlD|HfCxHzB~IdB|K|AjIh@bIRfELjJT~ObAbLzA|QnDvi@pKdYbFbPbDxHvA|D|@lAnBz@~Al@zCBhEQbI_BnHwFxKsCdDmFdBkN`@uLAwLcAaT_AwYuAuXv@cQpGsGbGeGtFaJ~O_DjMwBbQUzPzAdQlFrP~GxNxHxIvNbHvKzDp\\jGlNlDvKxCfb@pIfb@pKlJjGxGlIdFvLtIzd@`Kpg@lEdSrGvM`HdIrElEtFxBlHdB|Hz@vlBfKfTnDpg@pNhd@dOt_@fHbWxCrT~B`m@xGjn@xHxgAbLxQxCvMfCxMbD`NhDjLrGtTzPjI~IlUrZpPhUjo@l{@tSn^p_@tu@`IpNvJrM`OvNjh@l]vMvIzRnKlWtNxH`EnTlKlRdJvH|DdH`FtG~F~F~GhFzHbDdJlAvGlCvJn@zCPdCMvCW`D[dCRhCz@tBxAvB`AbCf@`C\\pFZxHf@jIQv`@_@tPaDrQsGrQe@z@yK|SeGzKcIlOcFrLuDhM{CpRiCbYc@dNm@vCs@nPe@~Dm@vB[l@mCxAyAGiGkHr@mB",
+      "precision": 6,
+      "length": 282
+     },
+     "bikesAllowed": false,
+     "wheelchairAccessible": "NOT_ACCESSIBLE",
+     "reservation": "NONE",
+     "alternatives": []
+    },
+    {
+     "mode": "WALK",
+     "from": {
+      "name": "ΔΙΑΚΛΑΔΩΣΗ ΒΟΥΤΩΝ",
+      "stopId": "her_her:2012",
+      "importance": 0.001786102307960391,
+      "lat": 35.3034512,
+      "lon": 25.078249399999997,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T17:53:00Z",
+      "departure": "2026-12-04T17:53:00Z",
+      "scheduledArrival": "2026-12-04T17:53:00Z",
+      "scheduledDeparture": "2026-12-04T17:53:00Z",
+      "vertexType": "TRANSIT",
+      "cancelled": false,
+      "arrivalTimestampReason": "NO_RT_DATA",
+      "departureTimestampReason": "NO_RT_DATA",
+      "modes": [
+       "BUS"
+      ]
+     },
+     "to": {
+      "name": "END",
+      "lat": 35.308,
+      "lon": 25.078,
+      "tz": "Europe/Athens",
+      "arrival": "2026-12-04T18:06:00Z",
+      "scheduledArrival": "2026-12-04T18:06:00Z",
+      "vertexType": "NORMAL"
+     },
+     "duration": 780,
+     "startTime": "2026-12-04T17:53:00Z",
+     "endTime": "2026-12-04T18:06:00Z",
+     "scheduledStartTime": "2026-12-04T17:53:00Z",
+     "scheduledEndTime": "2026-12-04T18:06:00Z",
+     "realTime": false,
+     "scheduled": false,
+     "distance": 868.0,
+     "legGeometry": {
+      "points": "ibwibAc|syn@lAzB`A`Bd@l@ZZd@ZXHz@P??_Aj@u@|@g@hAYrA??G`B??WlAYv@w@~@wAdAqArAk@v@g@~@_@~@g@nAo@nBu@|BYz@kArE??yHzOeNpZgKjUgAjBoAfBk@f@w@n@eBhAoC~AgDdBsEvBqGlC{JbEsOdH??aHtC??wCjAgFlBmElAaHvAcCd@mCX_DPiLv@cJr@cK~@oMhAeCTyBPuBLiCLwCLcD?}SE??aAoGaCkGkAkD??cD_h@UgB_BsR??}@uK??aF_m@jB_FlGk@",
+      "precision": 6,
+      "length": 79
+     },
+     "steps": [
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 25.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "toOsmNode": 11462290006,
+       "polyline": {
+        "points": "ibwibAc|syn@lAzB`A`Bd@l@ZZd@ZXHz@P",
+        "precision": 6,
+        "length": 8
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 16.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1536917327,
+       "fromOsmNode": 11462290006,
+       "toOsmNode": 1880736961,
+       "polyline": {
+        "points": "{wvibAcqsyn@_Aj@u@|@g@hAYrA",
+        "precision": 6,
+        "length": 5
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 4.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 1536917327,
+       "fromOsmNode": 1880736961,
+       "toOsmNode": 2824672978,
+       "polyline": {
+        "points": "s}vibA{hsyn@G`B",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 63.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 443685008,
+       "fromOsmNode": 2824672978,
+       "toOsmNode": 3055756134,
+       "polyline": {
+        "points": "{}vibAyesyn@WlAYv@w@~@wAdAqArAk@v@g@~@_@~@g@nAo@nBu@|BYz@kArE",
+        "precision": 6,
+        "length": 14
+       },
+       "streetName": "Νικόλαου Πλαστήρα",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 248.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 516578037,
+       "fromOsmNode": 3055756134,
+       "toOsmNode": 714226356,
+       "polyline": {
+        "points": "wqwibAsbryn@yHzOeNpZgKjUgAjBoAfBk@f@w@n@eBhAoC~AgDdBsEvBqGlC{JbEsOdH",
+        "precision": 6,
+        "length": 15
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 18.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 516578037,
+       "fromOsmNode": 714226356,
+       "toOsmNode": 627610526,
+       "polyline": {
+        "points": "owzibAmvnyn@aHtC",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 251.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 64052837,
+       "fromOsmNode": 627610526,
+       "toOsmNode": 8143324461,
+       "polyline": {
+        "points": "q`{ibAwqnyn@wCjAgFlBmElAaHvAcCd@mCX_DPiLv@cJr@cK~@oMhAeCTyBPuBLiCLwCLcD?}SE",
+        "precision": 6,
+        "length": 19
+       },
+       "streetName": "Πλαστήρα Νικ.",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 36.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 813497057,
+       "fromOsmNode": 8143324461,
+       "toOsmNode": 7598854966,
+       "polyline": {
+        "points": "ok_jbAczmyn@aAoGaCkGkAkD",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 94.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354330990,
+       "fromOsmNode": 7598854966,
+       "toOsmNode": 3600625469,
+       "polyline": {
+        "points": "_t_jbAkpnyn@cD_h@UgB_BsR",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 19.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "osmWay": 354330990,
+       "fromOsmNode": 3600625469,
+       "toOsmNode": 3600625470,
+       "polyline": {
+        "points": "y|_jbAgppyn@}@uK",
+        "precision": 6,
+        "length": 2
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      },
+      {
+       "relativeDirection": "CONTINUE",
+       "distance": 94.0,
+       "fromLevel": 0.0,
+       "toLevel": 0.0,
+       "fromOsmNode": 3600625470,
+       "polyline": {
+        "points": "w~_jbA}|pyn@aF_m@jB_FlGk@",
+        "precision": 6,
+        "length": 4
+       },
+       "streetName": "",
+       "exit": "",
+       "stayOn": false,
+       "area": false,
+       "toll": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "previousPageCursor": "EARLIER|1796398200",
+ "nextPageCursor": "LATER|1796404620"
+}
