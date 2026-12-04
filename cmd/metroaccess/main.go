@@ -15,6 +15,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -24,6 +25,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -119,13 +121,27 @@ func run(stationsSrc, depthsPath, boardingPath, outPath, gtfsDir string) error {
 
 // inputSHA is the SHA-256 of the stations and lines the generator reads, as JSON. It does not
 // cover the date or the OSM metadata, so it changes when an entrance or a station changes.
+//
+// Stations and their entrances are hashed in OSM id order, so the order of an input does not
+// change the hash. The station lists of the lines stay as given: they are the route order.
 func inputSHA(in *StationsFile) string {
 	b, _ := json.Marshal(struct {
 		Lines    any         `json:"lines"`
 		Stations []InStation `json:"stations"`
-	}{in.Lines, in.Stations})
+	}{in.Lines, sortedStations(in.Stations)})
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
+}
+
+// sortedStations is a copy of ss with the stations and each station's entrances in OSM id order.
+func sortedStations(ss []InStation) []InStation {
+	out := slices.Clone(ss)
+	for i := range out {
+		out[i].Entrances = slices.Clone(out[i].Entrances)
+		slices.SortFunc(out[i].Entrances, func(a, b InEntrance) int { return cmp.Compare(a.ID, b.ID) })
+	}
+	slices.SortFunc(out, func(a, b InStation) int { return cmp.Compare(a.ID, b.ID) })
+	return out
 }
 
 func readSource(src string) ([]byte, error) {

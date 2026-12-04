@@ -153,6 +153,9 @@ type Transfer struct {
 // a new station, a new line at a station, a new interchange or an unknown stasy id needs a
 // person to add its depth first.
 func generate(in *StationsFile, d *DepthsFile, sha string) (*Access, error) {
+	cp := *in // the stations in OSM id order, so the input order never changes the output
+	cp.Stations = sortedStations(in.Stations)
+	in = &cp
 	depth := map[int64]DepthEntry{}
 	for _, e := range d.Stations {
 		depth[e.OSMID] = e
@@ -262,8 +265,8 @@ func buildStation(s InStation, de DepthEntry, fallback float64) (Station, error)
 	}
 	st.DepthM, st.DepthSource = de.Platforms[deepest].DepthM, de.Platforms[deepest].DepthSource
 
-	enters := map[string][]int{}
-	exits := map[string][]int{}
+	enters := map[string][]float64{} // raw seconds: the median rounds once, at the end
+	exits := map[string][]float64{}
 	for _, e := range s.Entrances {
 		if dropped(e) {
 			continue
@@ -275,12 +278,12 @@ func buildStation(s InStation, de DepthEntry, fallback float64) (Station, error)
 			en.ByLine = map[string]LineTimes{}
 		}
 		for _, l := range s.Lines {
-			t := LineTimes{EnterS: enterS(dist, de.Platforms[l].DepthM), ExitS: exitS(dist, de.Platforms[l].DepthM)}
+			rawIn, rawOut := rawEnterS(dist, de.Platforms[l].DepthM), rawExitS(dist, de.Platforms[l].DepthM)
 			if en.ByLine != nil {
-				en.ByLine[l] = t
+				en.ByLine[l] = LineTimes{EnterS: round5(rawIn), ExitS: round5(rawOut)}
 			}
-			enters[l] = append(enters[l], t.EnterS)
-			exits[l] = append(exits[l], t.ExitS)
+			enters[l] = append(enters[l], rawIn)
+			exits[l] = append(exits[l], rawOut)
 		}
 		if err := checkS(s.Name+" entrance enter_s", en.EnterS); err != nil {
 			return st, err
@@ -298,7 +301,7 @@ func buildStation(s InStation, de DepthEntry, fallback float64) (Station, error)
 		if len(s.Entrances) == 0 || len(enters[l]) == 0 {
 			pl.EnterSMedian, pl.ExitSMedian = enterS(fallback, p.DepthM), exitS(fallback, p.DepthM)
 		} else {
-			pl.EnterSMedian, pl.ExitSMedian = medianS(enters[l]), medianS(exits[l])
+			pl.EnterSMedian, pl.ExitSMedian = round5(medianF(enters[l])), round5(medianF(exits[l]))
 		}
 		if err := checkS(s.Name+" "+l+" enter_s_median", pl.EnterSMedian); err != nil {
 			return st, err

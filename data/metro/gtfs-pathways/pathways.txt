@@ -449,11 +449,11 @@ stasy:κορωπι-metro:entrance:2541832982:M3:enter,stasy:κορωπι-metro:e
 stasy:κορωπι-metro:entrance:2541832982:M3:exit,stasy:κορωπι-metro:platform:M3,stasy:κορωπι-metro:entrance:2541832982,1,0,50
 stasy:ελ.-βενιζελοσ-metro:station-point:361456404:M3:enter,stasy:ελ.-βενιζελοσ-metro:station-point:361456404,stasy:ελ.-βενιζελοσ-metro:platform:M3,1,0,70
 stasy:ελ.-βενιζελοσ-metro:station-point:361456404:M3:exit,stasy:ελ.-βενιζελοσ-metro:platform:M3,stasy:ελ.-βενιζελοσ-metro:station-point:361456404,1,0,65
-stasy:αττικη-metro:transfer:M1-M2,stasy:αττικη-metro:platform:M1,stasy:αττικη-metro:platform:M2,1,1,135
-stasy:μοναστηρακι-metro:transfer:M1-M3,stasy:μοναστηρακι-metro:platform:M1,stasy:μοναστηρακι-metro:platform:M3,1,1,155
-stasy:ομονοια-metro:transfer:M1-M2,stasy:ομονοια-metro:platform:M1,stasy:ομονοια-metro:platform:M2,1,1,135
-stasy:πειραιασ-metro:transfer:M1-M3,stasy:πειραιασ-metro:platform:M1,stasy:πειραιασ-metro:platform:M3,1,1,130
-stasy:συνταγμα-metro:transfer:M2-M3,stasy:συνταγμα-metro:platform:M2,stasy:συνταγμα-metro:platform:M3,1,1,170
+stasy:αττικη-metro:transfer:M1-M2,stasy:αττικη-metro:platform:M1,stasy:αττικη-metro:platform:M2,1,1,165
+stasy:μοναστηρακι-metro:transfer:M1-M3,stasy:μοναστηρακι-metro:platform:M1,stasy:μοναστηρακι-metro:platform:M3,1,1,185
+stasy:ομονοια-metro:transfer:M1-M2,stasy:ομονοια-metro:platform:M1,stasy:ομονοια-metro:platform:M2,1,1,165
+stasy:πειραιασ-metro:transfer:M1-M3,stasy:πειραιασ-metro:platform:M1,stasy:πειραιασ-metro:platform:M3,1,1,260
+stasy:συνταγμα-metro:transfer:M2-M3,stasy:συνταγμα-metro:platform:M2,stasy:συνταγμα-metro:platform:M3,1,1,200
 stasy:αγ.-δημητριοσ-metro:platform:M2:board:10,stasy:αγ.-δημητριοσ-metro:platform:M2,10,1,1,1
 stasy:αγ.-δημητριοσ-metro:platform:M2:board:11,stasy:αγ.-δημητριοσ-metro:platform:M2,11,1,1,1
 stasy:αγια-βαρβαρα-metro:platform:M3:board:248,stasy:αγια-βαρβαρα-metro:platform:M3,248,1,1,1

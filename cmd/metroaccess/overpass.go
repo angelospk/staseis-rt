@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 )
@@ -162,7 +163,7 @@ func dOSM(aLat, aLon, bLat, bLon float64) float64 {
 func nearest(lat, lon float64, pool []osmPoint) osmPoint {
 	best, bd := pool[0], math.MaxFloat64
 	for _, p := range pool {
-		if d := dOSM(lat, lon, p.lat, p.lon); d < bd {
+		if d := dOSM(lat, lon, p.lat, p.lon); d < bd || (d == bd && p.id < best.id) { // equal distance: the lower OSM id
 			best, bd = p, d
 		}
 	}
@@ -220,6 +221,10 @@ func stationsFromOverpass(fullJSON, routesJSON []byte, today string) (*StationsF
 	if len(stas) == 0 {
 		return nil, errors.New("overpass: the answer has no station")
 	}
+	// Overpass does not promise an order. Match in OSM id order so the same OSM data always gives
+	// the same file.
+	sort.Slice(stas, func(i, j int) bool { return stas[i].id < stas[j].id })
+	sort.Slice(ents, func(i, j int) bool { return ents[i].id < ents[j].id })
 	ids := map[int64]bool{}
 	for _, s := range stas {
 		if ids[s.id] {

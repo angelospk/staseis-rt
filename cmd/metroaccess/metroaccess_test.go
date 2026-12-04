@@ -47,9 +47,10 @@ func TestAtGradeStationStillClimbsFourMetres(t *testing.T) {
 
 func TestTransferModel(t *testing.T) {
 	// Syntagma: concourse 8 m, platforms at 17 and 28 m, corridor 120 m.
-	// Vertical |17-8| + |28-8| = 29 m = 58 s. Walk 120 / 1.2 = 100 s. Platform 30 s. = 188 -> 190.
-	if got := transferS(120, 8, 17, 28); got != 190 {
-		t.Errorf("transferS = %d, want 190", got)
+	// Vertical |17-8| + |28-8| = 29 m = 58 s. Walk 120 / 1.2 = 100 s. Two platform walks, one on each
+	// platform, 2 × 30 s. = 218 -> 220.
+	if got := transferS(120, 8, 17, 28); got != 220 {
+		t.Errorf("transferS = %d, want 220", got)
 	}
 	if got := transferVerticalM(8, 17, 28); got != 29 {
 		t.Errorf("transferVerticalM = %v, want 29", got)
@@ -482,7 +483,7 @@ func TestWheelchairColumnPrefersTheExplicitNo(t *testing.T) {
 		want string
 	}{
 		{Entrance{Elevator: true, Wheelchair: "yes"}, "1"},
-		{Entrance{Elevator: true}, "1"},
+		{Entrance{Elevator: true}, "0"}, // an elevator tag alone says nothing about the way to the platform
 		{Entrance{Elevator: true, Wheelchair: "no"}, "2"},
 		{Entrance{Wheelchair: "limited"}, "2"},
 		{Entrance{Wheelchair: "yes"}, "1"},
@@ -578,13 +579,21 @@ func readCSV(t *testing.T, path string) [][]string {
 	return rows
 }
 
-// A change inside the station must not be slower than leaving by the best exit of one line and
-// coming in by the best entrance of the other, even with no walk between them: a planner would
-// take that way. The hand-set corridor lengths must respect it.
+// A change inside the station must not be slower than leaving by one exit of the first line,
+// walking in the street to an entrance of the other line and coming in there: a planner would
+// take that way. The hand-set corridor lengths must respect it. The street walk between two
+// entrances is the straight line × detour at walking speed (0 for the same entrance), so two
+// stations side by side, like Πειραιάς, are allowed their real distance. The corridor lengths are
+// hand estimates good to about 50 m (40 s), so the bound has a slack of 60 s: it catches a gross
+// error, not a difference of a few seconds.
 func TestRealTransferNotSlowerThanLeavingAndReentering(t *testing.T) {
 	a := loadAccess(t)
-	best := func(station, line string, exit bool) int {
-		m := 1 << 30
+	type point struct {
+		lat, lon float64
+		s        int // exit_s or enter_s of this entrance to the platform of the line
+	}
+	points := func(station, line string, exit bool) []point {
+		var ps []point
 		for _, s := range a.Stations {
 			if s.StasyID != station || !slices.Contains(s.Lines, line) {
 				continue
@@ -600,15 +609,79 @@ func TestRealTransferNotSlowerThanLeavingAndReentering(t *testing.T) {
 						v = e.ByLine[line].ExitS
 					}
 				}
-				m = min(m, v)
+				ps = append(ps, point{e.Lat, e.Lon, v})
 			}
 		}
-		return m
+		return ps
 	}
 	for _, tr := range a.Transfers {
-		out, in := best(tr.Station, tr.FromLine, true), best(tr.Station, tr.ToLine, false)
-		if tr.TransferS > out+in {
-			t.Errorf("%s %s->%s: transfer_s %d > exit %d + enter %d", tr.Station, tr.FromLine, tr.ToLine, tr.TransferS, out, in)
+		outs, ins := points(tr.Station, tr.FromLine, true), points(tr.Station, tr.ToLine, false)
+		if len(outs) == 0 || len(ins) == 0 {
+			t.Fatalf("%s %s->%s: no entrance to compare with", tr.Station, tr.FromLine, tr.ToLine)
 		}
+		best := 1 << 30
+		for _, o := range outs {
+			for _, i := range ins {
+				walk := distM(o.lat, o.lon, i.lat, i.lon) * detour / walkSpeed
+				best = min(best, o.s+i.s+int(walk))
+			}
+		}
+		if tr.TransferS > best+60 {
+			t.Errorf("%s %s->%s: transfer_s %d > leaving and re-entering %d + 60 s (exit + street walk + enter)", tr.Station, tr.FromLine, tr.ToLine, tr.TransferS, best)
+		}
+	}
+}
+
+// The same stations in another order give the same hash and the same output.
+func TestInputOrderDoesNotChangeTheOutput(t *testing.T) {
+	var in, rev StationsFile
+	for _, f := range []*StationsFile{&in, &rev} {
+		if err := json.Unmarshal([]byte(fixtureStations), f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	slices.Reverse(rev.Stations)
+	for i := range rev.Stations {
+		slices.Reverse(rev.Stations[i].Entrances)
+	}
+	if inputSHA(&in) != inputSHA(&rev) {
+		t.Error("input_sha256 depends on the order of stations or entrances")
+	}
+	var d DepthsFile
+	if err := json.Unmarshal([]byte(fixtureDepths), &d); err != nil {
+		t.Fatal(err)
+	}
+	a, err1 := generate(&in, &d, "x")
+	b, err2 := generate(&rev, &d, "x")
+	if err1 != nil || err2 != nil {
+		t.Fatal(err1, err2)
+	}
+	ja, _ := json.Marshal(a)
+	jb, _ := json.Marshal(b)
+	if string(ja) != string(jb) {
+		t.Error("the output depends on the order of stations or entrances")
+	}
+}
+
+// The median of a station rounds once, over the raw times. Two entrances with raw enter times of
+// about 81 s and 103 s round to 80 and 105; the median of the raw times is 92 s -> 90, not the
+// median of the rounded times, 92.5 -> 95.
+func TestStationMedianRoundsOnceOverRawTimes(t *testing.T) {
+	const lat, lon = 38.0, 23.7
+	off := func(distM float64) float64 { return lat + distM/111320 }
+	s := InStation{ID: 1, Name: "T", Lat: lat, Lon: lon, Lines: []string{"M1"}, Entrances: []InEntrance{
+		{ID: 1, Lat: off(25 + 16*walkSpeed/detour), Lon: lon}, // walk 16 s
+		{ID: 2, Lat: off(25 + 38*walkSpeed/detour), Lon: lon}, // walk 38 s
+	}}
+	de := DepthEntry{StasyID: "stasy:συνταγμα-metro", Platforms: map[string]PlatDepth{"M1": {DepthM: 10, DepthSource: "estimate"}}}
+	st, err := buildStation(s, de, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Entrances[0].EnterS != 80 || st.Entrances[1].EnterS != 105 {
+		t.Fatalf("entrance enter_s = %d, %d, want 80, 105", st.Entrances[0].EnterS, st.Entrances[1].EnterS)
+	}
+	if got := st.Platforms[0].EnterSMedian; got != 90 {
+		t.Errorf("enter_s_median = %d, want 90", got)
 	}
 }

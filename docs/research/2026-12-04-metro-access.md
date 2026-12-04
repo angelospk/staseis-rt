@@ -44,14 +44,16 @@ exit_s   = walk + 10 s gate + vertical + 30 s platform
 
 ```
 vertical   = |depth_a − concourse| + |depth_b − concourse|
-transfer_s = 30 s platform + corridor / 1.2 m/s + vertical / 0.5 m/s
+transfer_s = 2 × 30 s platform (one walk on each platform) + corridor / 1.2 m/s + vertical / 0.5 m/s
 ```
 
   No timed figure for any interchange is published (searched: Attiko Metro, STASY, the Greek
   and English Wikipedia, press). `corridor_m` and `concourse_m` in `depths.json` are
-  estimates; every transfer says `"source": "estimate"`. A test keeps each transfer no slower
-  than leaving by the best exit of one line and entering by the best entrance of the other
-  (the planner would take that way): this is why the corridors are 60 to 100 m.
+  estimates; every transfer says `"source": "estimate"`. A test keeps each transfer within 60 s
+  of leaving by an exit of one line, walking in the street (straight line × 1.3 at 1.2 m/s) and
+  entering by an entrance of the other (the planner would take that way): it catches a gross
+  error in a corridor, not a few seconds. Πειραιάς keeps its 180 m estimate: two buildings, and
+  the walk goes through the M3 concourse.
 
 ## Inputs
 
@@ -96,8 +98,8 @@ An overlay for planners that read pathways (MOTIS 2, OpenTripPlanner):
 
 - `stops.txt`: one row per station (`location_type=1`, the `/v2` Stop id such as
   `stasy:συνταγμα-metro`), one per entrance (`location_type=2`, id
-  `<stop id>:entrance:<osm id>`, `wheelchair_boarding` 1 if step-free, 2 for OSM `no` or
-  `limited`, 0 no information) and one generic node per line platform (`location_type=3`, id
+  `<stop id>:entrance:<osm id>`, `wheelchair_boarding` 1 for OSM `wheelchair=yes`, 2 for `no` or
+  `limited`, 0 no information; an `elevator` tag alone gives 0) and one generic node per line platform (`location_type=3`, id
   `<stop id>:platform:<line>`). Entrances and nodes have the station as `parent_station`. A
   station with no mapped entrance (10) gets one entrance at its station point
   (`<stop id>:station-point:<osm id>`) with the median times, so every platform can be reached.
@@ -113,6 +115,12 @@ which carries the trips. A consumer loads both and the pathways resolve. The tes
 every pathway end is an overlay stop or a stop of the STASY GTFS (the snapshot, and with
 `STASY_DIR` the whole feed, where each boarding stop must also be called at by its line).
 
+The overlay stops and pathways are not a feed of their own. Merge them into the full STASY
+feed (the same dataset that carries the trips and the boarding stops) before an OpenTripPlanner-style
+import. MOTIS/nigiri ignores `location_type` 2 and 3 and pathways, so the planner reads
+`access.json` directly: the enter and exit medians for the walk to and from a station, and
+`transfer_s` for an interchange.
+
 Limits, stated plainly: I did not run MOTIS or OTP on it. The STASY stops have no
 `parent_station`, so a router that expects the platform stop to sit under the station row
 needs that link added on its side; the pathways already connect them.
@@ -121,11 +129,11 @@ needs that link added on its side; the pathways already connect them.
 
 | Station | Lines | Corridor m | Vertical m | transfer_s |
 |---|---|---|---|---|
-| Αττική | M1 ↔ M2 | 80 | 18 | 135 |
-| Μοναστηράκι | M1 ↔ M3 | 80 | 30 | 155 |
-| Ομόνοια | M1 ↔ M2 | 90 | 16 | 135 |
-| Πειραιάς | M1 ↔ M3 | 60 | 25 | 130 |
-| Σύνταγμα | M2 ↔ M3 | 100 | 29 | 170 |
+| Αττική | M1 ↔ M2 | 80 | 18 | 165 |
+| Μοναστηράκι | M1 ↔ M3 | 80 | 30 | 185 |
+| Ομόνοια | M1 ↔ M2 | 90 | 16 | 165 |
+| Πειραιάς | M1 ↔ M3 | 180 | 25 | 260 |
+| Σύνταγμα | M2 ↔ M3 | 100 | 29 | 200 |
 
 Σύνταγμα M2↔M3, Ομόνοια M1↔M2, Μοναστηράκι M1↔M3, Αττική M1↔M2, Πειραιάς M1↔M3 (the M3
 extension of 2022 made Πειραιάς a real interchange). Others checked and **not** metro↔metro:
@@ -186,13 +194,13 @@ platform. Entrances = entrances kept in the data (190 in all).
 | Ηράκλειο | ηρακλειο | M1 | 0 | estimate | 2 | 55 | 50 |
 | Ειρήνη | ειρηνη | M1 | 0 | estimate | 3 | 55 | 50 |
 | Νερατζιώτισσα | νερατζιωτισσα | M1 | 0 | estimate | 3 | 100 | 95 |
-| Μαρούσι | μαρουσι | M1 | 0 | estimate | 2 | 60 | 55 |
+| Μαρούσι | μαρουσι | M1 | 0 | estimate | 2 | 55 | 50 |
 | ΚΑΤ | κατ | M1 | 0 | estimate | 0 | 70 | 65 |
 | Κηφισιά | κηφισια | M1 | 0 | estimate | 1 | 55 | 50 |
 | Ελληνικό | ελληνικο | M2 | 15 | estimate | 4 | 90 | 85 |
 | Αργυρούπολη | αργυρουπολη | M2 | 18 | estimate | 4 | 105 | 100 |
 | Άλιμος | αλιμοσ | M2 | 18 | estimate | 3 | 85 | 80 |
-| Ηλιούπολη | ηλιουπολη | M2 | 18 | estimate | 2 | 100 | 95 |
+| Ηλιούπολη | ηλιουπολη | M2 | 18 | estimate | 2 | 95 | 90 |
 | Άγιος Δημήτριος | αγ.-δημητριοσ | M2 | 18 | sourced: [el.wikipedia](https://el.wikipedia.org/wiki/Σταθμός_Άγιος_Δημήτριος) | 6 | 130 | 125 |
 | Δάφνη | δαφνη | M2 | 18 | sourced: [el.wikipedia](https://el.wikipedia.org/wiki/Σταθμός_Δάφνη_(Μετρό_Αθήνας)) | 3 | 95 | 90 |
 | Άγιος Ιωάννης | αγιοσ-ιωαννησ | M2 | 20 | estimate | 3 | 95 | 90 |
@@ -204,13 +212,13 @@ platform. Entrances = entrances kept in the data (190 in all).
 | Πανεπιστήμιο | πανεπιστημιο | M2 | 20 | estimate | 3 | 100 | 95 |
 | Μεταξουργείο | μεταξουργειο | M2 | 18 | sourced: [el.wikipedia](https://el.wikipedia.org/wiki/Σταθμός_Μεταξουργείο_(Μετρό_Αθήνας)) | 2 | 115 | 110 |
 | Σταθμός Λαρίσης | σ.-λαρισησ | M2 | 18 | estimate | 2 | 110 | 105 |
-| Σεπόλια | σεπολια | M2 | 20 | estimate | 4 | 115 | 110 |
+| Σεπόλια | σεπολια | M2 | 20 | estimate | 4 | 110 | 105 |
 | Άγιος Αντώνιος | αγιοσ-αντωνιοσ | M2 | 18 | estimate | 2 | 110 | 105 |
 | Περιστέρι | περιστερι | M2 | 18 | estimate | 3 | 105 | 100 |
 | Ανθούπολη | ανθουπολη | M2 | 18 | estimate | 2 | 130 | 125 |
 | Δημοτικό Θέατρο | δημοτικο-θεατρο | M3 | 20 | estimate | 5 | 115 | 110 |
 | Πειραιάς | πειραιασ | M3 | 25 | sourced: [el.wikipedia](https://el.wikipedia.org/wiki/Σταθμός_Πειραιάς_(Μετρό_Αθήνας)) | 7 | 95 | 90 |
-| Μανιάτικα | μανιατικα | M3 | 22 | estimate | 2 | 95 | 90 |
+| Μανιάτικα | μανιατικα | M3 | 22 | estimate | 2 | 90 | 85 |
 | Νίκαια | νικαια | M3 | 22 | sourced: [el.wikipedia](https://el.wikipedia.org/wiki/Σταθμός_Νίκαια_(Μετρό_Αθήνας)) | 4 | 95 | 90 |
 | Κορυδαλλός | κορυδαλλοσ | M3 | 26 | sourced: [el.wikipedia](https://el.wikipedia.org/wiki/Σταθμός_Κορυδαλλός_(Μετρό_Αθήνας)) | 2 | 140 | 135 |
 | Αγία Βαρβάρα | αγια-βαρβαρα | M3 | 20 | sourced: [el.wikipedia](https://el.wikipedia.org/wiki/Σταθμός_Αγία_Βαρβάρα_(Μετρό_Αθήνας)) | 4 | 95 | 90 |
@@ -227,7 +235,7 @@ platform. Entrances = entrances kept in the data (190 in all).
 | Χολαργός | χολαργοσ | M3 | 22 | sourced: [emetro.gr](https://www.emetro.gr/?p=19668) | 4 | 110 | 105 |
 | Νομισματοκοπείο | νομισματοκοπειο | M3 | 22 | estimate | 2 | 120 | 115 |
 | Αγία Παρασκευή | αγια-παρασκευη | M3 | 22 | estimate | 3 | 90 | 85 |
-| Χαλάνδρι | χαλανδρι | M3 | 28 | estimate | 2 | 120 | 115 |
+| Χαλάνδρι | χαλανδρι | M3 | 28 | estimate | 2 | 115 | 110 |
 | Δουκίσσης Πλακεντίας | δ.-πλακεντιασ | M3 | 15 | estimate | 9 | 175 | 170 |
 | Παλλήνη | παλληνη | M3 | 0 | estimate | 0 | 70 | 65 |
 | Παιανία-Κάντζα | καντζα | M3 | 0 | estimate | 0 | 70 | 65 |

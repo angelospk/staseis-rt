@@ -108,7 +108,7 @@ func wheelchair(e Entrance) string {
 	switch {
 	case e.Wheelchair == "no" || e.Wheelchair == "limited": // an explicit tag wins; GTFS has no "limited": the safe side
 		return "2"
-	case e.Elevator || e.Wheelchair == "yes":
+	case e.Wheelchair == "yes": // an elevator tag alone is not a step-free route to the platform
 		return "1"
 	}
 	return "0"

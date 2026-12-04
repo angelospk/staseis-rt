@@ -31,13 +31,18 @@ func round5(x float64) int { return int(math.Round(x/roundS)) * roundS }
 
 // enterS is the time from an entrance distM metres from the station point to the platform
 // depthM metres down.
-func enterS(distM, depthM float64) int {
-	return round5(walkS(distM) + gateInS + vertS(depthM) + platformS)
+func enterS(distM, depthM float64) int { return round5(rawEnterS(distM, depthM)) }
+
+// rawEnterS and rawExitS are the times before rounding. A median over entrances rounds them once.
+func rawEnterS(distM, depthM float64) float64 {
+	return walkS(distM) + gateInS + vertS(depthM) + platformS
 }
 
 // exitS is the time from the platform to the same entrance.
-func exitS(distM, depthM float64) int {
-	return round5(walkS(distM) + gateOutS + vertS(depthM) + platformS)
+func exitS(distM, depthM float64) int { return round5(rawExitS(distM, depthM)) }
+
+func rawExitS(distM, depthM float64) float64 {
+	return walkS(distM) + gateOutS + vertS(depthM) + platformS
 }
 
 // transferVerticalM is the climb of a change by the concourse: up from one platform to the
@@ -46,9 +51,10 @@ func transferVerticalM(concourseM, depthA, depthB float64) float64 {
 	return math.Abs(depthA-concourseM) + math.Abs(depthB-concourseM)
 }
 
-// transferS is the time of a change between two platforms of one station.
+// transferS is the time of a change between two platforms of one station: the walk from the
+// first platform to its stairs, the corridor and the climb, and the walk on the second platform.
 func transferS(corridorM, concourseM, depthA, depthB float64) int {
-	return round5(platformS + corridorM/walkSpeed + transferVerticalM(concourseM, depthA, depthB)/vertSpeed)
+	return round5(2*platformS + corridorM/walkSpeed + transferVerticalM(concourseM, depthA, depthB)/vertSpeed)
 }
 
 // medianS is the median of times, round to 5 s; 0 for none.
