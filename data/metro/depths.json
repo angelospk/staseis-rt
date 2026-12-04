@@ -1,0 +1,894 @@
+{
+ "note": "Platform depths in metres below the street (see docs/research/2026-12-04-metro-access.md). depth_source \"sourced\": a published figure at \"source\". \"estimate\": from the station type and the sourced neighbours. Keyed by OSM station id; stasy_id is the /v2 Stop id.",
+ "stations": [
+  {
+   "osm_id": 5369377228,
+   "name_el": "Πειραιάς",
+   "stasy_id": "stasy:πειραιασ-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 terminal, M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 9664750374,
+   "name_el": "Φάληρο",
+   "stasy_id": "stasy:φαληρο-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 5,
+     "depth_source": "estimate",
+     "note": "M1 at grade; concourse on a bridge or underpass above or below the platforms"
+    }
+   }
+  },
+  {
+   "osm_id": 5369290564,
+   "name_el": "Μοσχάτο",
+   "stasy_id": "stasy:μοσχατο-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2264949791,
+   "name_el": "Καλλιθέα",
+   "stasy_id": "stasy:καλλιθεα-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2278849834,
+   "name_el": "Ταύρος-Ελευθέριος Βενιζέλος",
+   "stasy_id": "stasy:ταυροσ-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2278849833,
+   "name_el": "Πετράλωνα",
+   "stasy_id": "stasy:πετραλωνα-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 5,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street"
+    }
+   }
+  },
+  {
+   "osm_id": 2284727248,
+   "name_el": "Θησείο",
+   "stasy_id": "stasy:θησειο-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street"
+    }
+   }
+  },
+  {
+   "osm_id": 9666216537,
+   "name_el": "Μοναστηράκι",
+   "stasy_id": "stasy:μοναστηρακι-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 10,
+     "depth_source": "estimate",
+     "note": "M1 platforms in an open cut below ground level, much higher than the M3 platforms (el.wikipedia)",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Μοναστηράκι_(Μετρό_Αθήνας)"
+    },
+    "M3": {
+     "depth_m": 32,
+     "depth_source": "sourced",
+     "source": "https://www.carandmotor.gr/nea/metro-se-ti-bathos-kinoyntai-oi-syrmoi-stin-athina",
+     "note": "also el.wikipedia: Σταθμός Μοναστηράκι (Μετρό Αθήνας)"
+    }
+   }
+  },
+  {
+   "osm_id": 5374594466,
+   "name_el": "Ομόνοια",
+   "stasy_id": "stasy:ομονοια-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 8,
+     "depth_source": "estimate",
+     "note": "M1 cut-and-cover station of 1930, excavated about 8 m deep (el.wikipedia)",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Ομόνοια_(Μετρό_Αθήνας)"
+    },
+    "M2": {
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 251082983,
+   "name_el": "Βικτώρια",
+   "stasy_id": "stasy:βικτωρια-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 8,
+     "depth_source": "estimate",
+     "note": "M1 underground, cut and cover; shallow"
+    }
+   }
+  },
+  {
+   "osm_id": 1956875655,
+   "name_el": "Αττική",
+   "stasy_id": "stasy:αττικη-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 10,
+     "depth_source": "estimate",
+     "note": "M1 underground, cut and cover; shallow"
+    },
+    "M2": {
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 2973313515,
+   "name_el": "Άγιος Νικόλαος",
+   "stasy_id": "stasy:αγιοσ-νικολαοσ-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street"
+    }
+   }
+  },
+  {
+   "osm_id": 957182474,
+   "name_el": "Κάτω Πατήσια",
+   "stasy_id": "stasy:κατω-πατησια-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street"
+    }
+   }
+  },
+  {
+   "osm_id": 957182417,
+   "name_el": "Άγιος Ελευθέριος",
+   "stasy_id": "stasy:αγιοσ-ελευθεριοσ-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street"
+    }
+   }
+  },
+  {
+   "osm_id": 957178130,
+   "name_el": "Άνω Πατήσια",
+   "stasy_id": "stasy:ανω-πατησια-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street"
+    }
+   }
+  },
+  {
+   "osm_id": 957178322,
+   "name_el": "Περισσός",
+   "stasy_id": "stasy:περισσοσ-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 6,
+     "depth_source": "estimate",
+     "note": "M1 in an open cutting or trench; stairs up or down to the street"
+    }
+   }
+  },
+  {
+   "osm_id": 957178135,
+   "name_el": "Πευκάκια",
+   "stasy_id": "stasy:πευκακια-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 957178165,
+   "name_el": "Νέα Ιωνία",
+   "stasy_id": "stasy:νεα-ιωνια-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 3951242228,
+   "name_el": "Ηράκλειο",
+   "stasy_id": "stasy:ηρακλειο-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 4998101321,
+   "name_el": "Ειρήνη",
+   "stasy_id": "stasy:ειρηνη-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 10700888566,
+   "name_el": "Νερατζιώτισσα",
+   "stasy_id": "stasy:νερατζιωτισσα-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 5374496212,
+   "name_el": "Μαρούσι",
+   "stasy_id": "stasy:μαρουσι-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 5369376192,
+   "name_el": "ΚΑΤ",
+   "stasy_id": "stasy:κατ-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2024235425,
+   "name_el": "Κηφισιά",
+   "stasy_id": "stasy:κηφισια-metro",
+   "platforms": {
+    "M1": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M1 at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2393088478,
+   "name_el": "Ελληνικό",
+   "stasy_id": "stasy:ελληνικο-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 15,
+     "depth_source": "estimate",
+     "note": "M2 terminal, cut and cover; shallower than the TBM stations"
+    }
+   }
+  },
+  {
+   "osm_id": 4727202073,
+   "name_el": "Αργυρούπολη",
+   "stasy_id": "stasy:αργυρουπολη-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 2200308961,
+   "name_el": "Άλιμος",
+   "stasy_id": "stasy:αλιμοσ-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 2200308970,
+   "name_el": "Ηλιούπολη",
+   "stasy_id": "stasy:ηλιουπολη-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 518535675,
+   "name_el": "Άγιος Δημήτριος",
+   "stasy_id": "stasy:αγ.-δημητριοσ-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Άγιος_Δημήτριος",
+     "note": "platform depth 18 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2482323248,
+   "name_el": "Δάφνη",
+   "stasy_id": "stasy:δαφνη-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Δάφνη_(Μετρό_Αθήνας)",
+     "note": "platform depth 18 m"
+    }
+   }
+  },
+  {
+   "osm_id": 1957144317,
+   "name_el": "Άγιος Ιωάννης",
+   "stasy_id": "stasy:αγιοσ-ιωαννησ-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 1957144325,
+   "name_el": "Νέος Κόσμος",
+   "stasy_id": "stasy:ν.κοσμοσ-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 1957144329,
+   "name_el": "Συγγρού-Φιξ",
+   "stasy_id": "stasy:συγγρου-φιξ-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 1957144319,
+   "name_el": "Ακρόπολη",
+   "stasy_id": "stasy:ακροπολη-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 28,
+     "depth_source": "estimate",
+     "note": "M2 Akropoli: deep multi-level station under the historic centre; no published figure"
+    }
+   }
+  },
+  {
+   "osm_id": 5374534510,
+   "name_el": "Σύνταγμα",
+   "stasy_id": "stasy:συνταγμα-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 17,
+     "depth_source": "sourced",
+     "source": "https://www.carandmotor.gr/nea/metro-se-ti-bathos-kinoyntai-oi-syrmoi-stin-athina",
+     "note": "rails of M2 at 17 m"
+    },
+    "M3": {
+     "depth_m": 28,
+     "depth_source": "sourced",
+     "source": "https://www.carandmotor.gr/nea/metro-se-ti-bathos-kinoyntai-oi-syrmoi-stin-athina",
+     "note": "rails of M3 at 28 m"
+    }
+   }
+  },
+  {
+   "osm_id": 250920014,
+   "name_el": "Πανεπιστήμιο",
+   "stasy_id": "stasy:πανεπιστημιο-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 251083112,
+   "name_el": "Μεταξουργείο",
+   "stasy_id": "stasy:μεταξουργειο-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Μεταξουργείο_(Μετρό_Αθήνας)",
+     "note": "underground, 18 m, two side platforms"
+    }
+   }
+  },
+  {
+   "osm_id": 251083102,
+   "name_el": "Σταθμός Λαρίσης",
+   "stasy_id": "stasy:σ.-λαρισησ-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 626786830,
+   "name_el": "Σεπόλια",
+   "stasy_id": "stasy:σεπολια-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 638707500,
+   "name_el": "Άγιος Αντώνιος",
+   "stasy_id": "stasy:αγιοσ-αντωνιοσ-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 2251078982,
+   "name_el": "Περιστέρι",
+   "stasy_id": "stasy:περιστερι-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 2115108603,
+   "name_el": "Ανθούπολη",
+   "stasy_id": "stasy:ανθουπολη-metro",
+   "platforms": {
+    "M2": {
+     "depth_m": 18,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 2724167854,
+   "name_el": "Δημοτικό Θέατρο",
+   "stasy_id": "stasy:δημοτικο-θεατρο-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 20,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 2397979323,
+   "name_el": "Πειραιάς",
+   "stasy_id": "stasy:πειραιασ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 25,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Πειραιάς_(Μετρό_Αθήνας)",
+     "note": "platforms of M3 at 25 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2397979321,
+   "name_el": "Μανιάτικα",
+   "stasy_id": "stasy:μανιατικα-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 7690300219,
+   "name_el": "Νίκαια",
+   "stasy_id": "stasy:νικαια-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 22,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Νίκαια_(Μετρό_Αθήνας)",
+     "note": "platforms at 22 m"
+    }
+   }
+  },
+  {
+   "osm_id": 7690300218,
+   "name_el": "Κορυδαλλός",
+   "stasy_id": "stasy:κορυδαλλοσ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 26,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Κορυδαλλός_(Μετρό_Αθήνας)",
+     "note": "platforms at 26 m"
+    }
+   }
+  },
+  {
+   "osm_id": 7690300217,
+   "name_el": "Αγία Βαρβάρα",
+   "stasy_id": "stasy:αγια-βαρβαρα-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 20,
+     "depth_source": "sourced",
+     "source": "https://el.wikipedia.org/wiki/Σταθμός_Αγία_Βαρβάρα_(Μετρό_Αθήνας)",
+     "note": "platforms at 20 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2162896901,
+   "name_el": "Αγία Μαρίνα",
+   "stasy_id": "stasy:αγια-μαρινα-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 851631431,
+   "name_el": "Αιγάλεω",
+   "stasy_id": "stasy:αιγαλεω-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 20,
+     "depth_source": "sourced",
+     "source": "https://www.emetro.gr/?p=5226",
+     "note": "\"approximately 20 m\""
+    }
+   }
+  },
+  {
+   "osm_id": 638386566,
+   "name_el": "Ελαιώνας",
+   "stasy_id": "stasy:ελαιωνασ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 26,
+     "depth_source": "sourced",
+     "source": "https://www.emetro.gr/?p=5226"
+    }
+   }
+  },
+  {
+   "osm_id": 850935197,
+   "name_el": "Κεραμεικός",
+   "stasy_id": "stasy:κεραμικοσ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 21,
+     "depth_source": "sourced",
+     "source": "https://www.emetro.gr/?p=5226"
+    }
+   }
+  },
+  {
+   "osm_id": 250702355,
+   "name_el": "Ευαγγελισμός",
+   "stasy_id": "stasy:ευαγγελισμοσ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 28,
+     "depth_source": "estimate",
+     "note": "M3 Evangelismos: deep station; no published figure"
+    }
+   }
+  },
+  {
+   "osm_id": 250702349,
+   "name_el": "Μέγαρο Μουσικής",
+   "stasy_id": "stasy:μεγαρο-μουσικησ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 25,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 1958901557,
+   "name_el": "Αμπελόκηποι",
+   "stasy_id": "stasy:αμπελοκηποι-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 26,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 1958901565,
+   "name_el": "Πανόρμου",
+   "stasy_id": "stasy:πανορμου-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 28,
+     "depth_source": "estimate",
+     "note": "M3 Panormou: deep station; no published figure"
+    }
+   }
+  },
+  {
+   "osm_id": 799602874,
+   "name_el": "Κατεχάκη",
+   "stasy_id": "stasy:κατεχακη-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 25,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 492938281,
+   "name_el": "Εθνική Άμυνα",
+   "stasy_id": "stasy:εθνικη-αμυνα-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 1236161917,
+   "name_el": "Χολαργός",
+   "stasy_id": "stasy:χολαργοσ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 22,
+     "depth_source": "sourced",
+     "source": "https://www.emetro.gr/?p=19668"
+    }
+   }
+  },
+  {
+   "osm_id": 1846451020,
+   "name_el": "Νομισματοκοπείο",
+   "stasy_id": "stasy:νομισματοκοπειο-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 1236148123,
+   "name_el": "Αγία Παρασκευή",
+   "stasy_id": "stasy:αγια-παρασκευη-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 22,
+     "depth_source": "estimate",
+     "note": "M2/M3 deep tube or cut and cover; 20-30 m is the range for the network (Car & Motor, Attiko Metro); neighbours sourced"
+    }
+   }
+  },
+  {
+   "osm_id": 1236192762,
+   "name_el": "Χαλάνδρι",
+   "stasy_id": "stasy:χαλανδρι-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 28,
+     "depth_source": "estimate",
+     "note": "M3 Chalandri: deep station; no published figure"
+    }
+   }
+  },
+  {
+   "osm_id": 460405367,
+   "name_el": "Δουκίσσης Πλακεντίας",
+   "stasy_id": "stasy:δ.-πλακεντιασ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 15,
+     "depth_source": "estimate",
+     "note": "M3 interchange with the suburban railway; no published figure"
+    }
+   }
+  },
+  {
+   "osm_id": 6241176547,
+   "name_el": "Παλλήνη",
+   "stasy_id": "stasy:παλληνη-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M3 on the suburban railway line, at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2585407031,
+   "name_el": "Παιανία-Κάντζα",
+   "stasy_id": "stasy:καντζα-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M3 on the suburban railway line, at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 2541827616,
+   "name_el": "Κορωπί",
+   "stasy_id": "stasy:κορωπι-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M3 on the suburban railway line, at grade; footbridge or underpass of about 4 m"
+    }
+   }
+  },
+  {
+   "osm_id": 361456404,
+   "name_el": "Αεροδρόμιο",
+   "stasy_id": "stasy:ελ.-βενιζελοσ-metro",
+   "platforms": {
+    "M3": {
+     "depth_m": 0,
+     "depth_source": "estimate",
+     "note": "M3 airport station, at grade with the terminal; footbridge or underpass of about 4 m"
+    }
+   }
+  }
+ ],
+ "transfers": [
+  {
+   "stasy_id": "stasy:συνταγμα-metro",
+   "lines": [
+    "M2",
+    "M3"
+   ],
+   "concourse_m": 8,
+   "corridor_m": 100,
+   "note": "M3 platform up to the concourse, along it, down to the M2 platform; no timed figure published"
+  },
+  {
+   "stasy_id": "stasy:ομονοια-metro",
+   "lines": [
+    "M1",
+    "M2"
+   ],
+   "concourse_m": 6,
+   "corridor_m": 90,
+   "note": "estimate; no timed figure published"
+  },
+  {
+   "stasy_id": "stasy:μοναστηρακι-metro",
+   "lines": [
+    "M1",
+    "M3"
+   ],
+   "concourse_m": 6,
+   "corridor_m": 80,
+   "note": "M3 platforms are far below the M1 open cut (el.wikipedia); estimate"
+  },
+  {
+   "stasy_id": "stasy:αττικη-metro",
+   "lines": [
+    "M1",
+    "M2"
+   ],
+   "concourse_m": 6,
+   "corridor_m": 80,
+   "note": "estimate; no timed figure published"
+  },
+  {
+   "stasy_id": "stasy:πειραιασ-metro",
+   "lines": [
+    "M1",
+    "M3"
+   ],
+   "concourse_m": 0,
+   "corridor_m": 180,
+   "note": "two buildings: the M1 station at grade, the M3 station next to it; the walk goes through the M3 concourse; estimate"
+  }
+ ]
+}
