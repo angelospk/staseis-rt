@@ -1,0 +1,47 @@
+{
+ "requestParameters": {},
+ "debugOutput": {
+  "algorithm": 1,
+  "direct": 0,
+  "execute_time": 1,
+  "fares": 0,
+  "fastest_direct": 0,
+  "fp_update_prevented_by_lower_bound": 0,
+  "interval_extensions": 0,
+  "lb_time": 0,
+  "n_dest_offsets": 1,
+  "n_earliest_arrival_updated_by_footpath": 0,
+  "n_earliest_arrival_updated_by_route": 0,
+  "n_earliest_trip_calls": 0,
+  "n_events_skipped_by_early_termination": 0,
+  "n_execute_bwd": 0,
+  "n_execute_fwd": 1,
+  "n_footpaths_visited": 0,
+  "n_routes_visited": 9,
+  "n_routing_time": 0,
+  "n_start_offsets": 2,
+  "n_td_dest_offsets": 0,
+  "n_td_start_offsets": 0,
+  "prepare": 1,
+  "prepare_backward_WALK": 0,
+  "prepare_forward_WALK": 0,
+  "route_update_prevented_by_lower_bound": 0,
+  "search_interval_reduction_by_early_termination": 0
+ },
+ "from": {
+  "name": "START",
+  "lat": 35.308,
+  "lon": 25.078,
+  "vertexType": "NORMAL"
+ },
+ "to": {
+  "name": "END",
+  "lat": 35.3397,
+  "lon": 25.1745,
+  "vertexType": "NORMAL"
+ },
+ "direct": [],
+ "itineraries": [],
+ "previousPageCursor": "EARLIER|1796364000",
+ "nextPageCursor": "LATER|1796364000"
+}
