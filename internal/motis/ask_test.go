@@ -58,7 +58,7 @@ func TestItinerariesQuery(t *testing.T) {
 	end := time.Unix(unix("2026-12-04T17:00:00Z"), 0)
 	its, err = c.Itineraries(context.Background(), from, to, after, true, 3, end, Options{})
 	got = <-queries
-	if err != nil || got.Get("arriveBy") != "true" || got.Get("time") != "2026-12-04T17:30:00Z" {
+	if err != nil || got.Get("arriveBy") != "true" || got.Get("time") != "2026-12-04T17:30:00Z" || got.Get("numItineraries") != "12" {
 		t.Fatalf("last: %v %v", err, got)
 	}
 	if len(its) != 2 || its[1].DepartAt != unix("2026-12-04T16:34:00Z") {

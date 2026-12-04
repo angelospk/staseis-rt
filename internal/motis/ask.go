@@ -23,7 +23,8 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 	dayEnd time.Time, o Options) ([]plan.Itinerary, error) {
 	q := Query{From: from, To: to, Time: time.Unix(after, 0), N: max(5, 2*n)}
 	if last {
-		q.Time, q.ArriveBy = dayEnd.Add(lastArrival), true
+		// More options: those of the next day (leaving after dayEnd, dropped below) may come first.
+		q.Time, q.ArriveBy, q.N = dayEnd.Add(lastArrival), true, max(10, 4*n)
 	}
 	r, err := c.Plan(ctx, q)
 	if err != nil {
