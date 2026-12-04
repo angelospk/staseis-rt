@@ -198,3 +198,15 @@ func TestV2PlanBusyAfterFourPlans(t *testing.T) {
 		t.Fatalf("with a free slot: %d", code)
 	}
 }
+
+// Before the first model the answer keeps the §9 shape: no options, planner motis, max-age 5.
+func TestV2PlanWarming(t *testing.T) {
+	srv, hits := motisServer(t, "plan-her.json", 200)
+	s := herCity(t, srv.URL)
+	s.cities["her"].model = nil
+	code, body := getBody(t, s, "/her/v2/plan?from="+herFrom+"&to="+herTo)
+	its, ok := body["itineraries"].([]any)
+	if code != 200 || !ok || len(its) != 0 || body["planner"] != "motis" || hits.Load() != 0 {
+		t.Fatalf("%d %v", code, body)
+	}
+}

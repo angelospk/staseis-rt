@@ -289,6 +289,10 @@ func (c *City) route(w http.ResponseWriter, r *http.Request, path string) {
 		writeJSON(w, c.debug(), http.StatusOK, 0)
 		return
 	}
+	if path == "/v2/plan" && c.motis != nil {
+		c.v2Plan(w, r) // answers its own warming-up shape (§9)
+		return
+	}
 	if !c.ready() {
 		if strings.HasPrefix(path, "/v2/") {
 			c.mu.Lock()
@@ -308,10 +312,6 @@ func (c *City) route(w http.ResponseWriter, r *http.Request, path string) {
 			return min(n, 5)
 		}
 		return n
-	}
-	if path == "/v2/plan" && c.motis != nil {
-		c.v2Plan(w, r)
-		return
 	}
 	var m []string
 	match := func(re *regexp.Regexp) bool { m = re.FindStringSubmatch(path); return m != nil }
