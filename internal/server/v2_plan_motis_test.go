@@ -23,10 +23,11 @@ type motisPlan struct {
 }
 
 // fakeMotis answers every /api/v6/plan with the fixture (mode "ok"), a 500 ("500"), an answer
-// that comes too late ("slow") or the empty fixture ("empty"), and counts the calls.
+// that comes too late ("slow") or the empty fixture ("empty"), and counts the calls: hits the plan
+// questions, alt the second queries without the metro that Athens adds (staseis-rt#217).
 type fakeMotis struct {
 	*httptest.Server
-	hits atomic.Int32
+	hits, alt atomic.Int32
 }
 
 func newFakeMotis(t *testing.T, mode string) *fakeMotis {
@@ -41,7 +42,11 @@ func newFakeMotis(t *testing.T, mode string) *fakeMotis {
 	ok, empty := read("plan-athens-metro.json"), read("plan-her-empty.json")
 	f := &fakeMotis{}
 	f.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		f.hits.Add(1)
+		if r.URL.Query().Get("transitModes") != "" {
+			f.alt.Add(1)
+		} else {
+			f.hits.Add(1)
+		}
 		if r.URL.Path != "/api/v6/plan" {
 			http.NotFound(w, r)
 			return
@@ -106,7 +111,7 @@ func TestV2PlanEngineRaptorNeverCallsMotis(t *testing.T) {
 	if code, _ := v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3, &p); code != 200 || p.Planner != "raptor" || len(p.Itineraries) != 3 {
 		t.Fatalf("%d %s", code, asJSON(p))
 	}
-	if n := f.hits.Load(); n != 0 {
+	if n := f.hits.Load() + f.alt.Load(); n != 0 {
 		t.Fatalf("MOTIS called %d times", n)
 	}
 }
@@ -133,8 +138,8 @@ func TestV2PlanEngineMotisUsesItsAnswer(t *testing.T) {
 	if len(p.Lines) != 0 || len(p.Stops) != 0 {
 		t.Errorf("lines %s stops %s", asJSON(p.Lines), asJSON(p.Stops))
 	}
-	if f.hits.Load() != 1 {
-		t.Errorf("MOTIS called %d times", f.hits.Load())
+	if f.hits.Load() != 1 || f.alt.Load() != 1 {
+		t.Errorf("MOTIS called %d times, %d without the metro", f.hits.Load(), f.alt.Load())
 	}
 }
 
@@ -194,7 +199,7 @@ func TestV2PlanShadowSkippedWhenBusy(t *testing.T) {
 		t.Fatalf("%d %s", code, asJSON(p))
 	}
 	time.Sleep(100 * time.Millisecond)
-	if n := f.hits.Load(); n != 0 {
+	if n := f.hits.Load() + f.alt.Load(); n != 0 {
 		t.Fatalf("MOTIS called %d times with every shadow slot taken", n)
 	}
 }
