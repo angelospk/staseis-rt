@@ -51,3 +51,24 @@ func TestPlanExportIs404WithoutAToken(t *testing.T) {
 		}
 	}
 }
+
+// Athens's export carries the metro change times (data/metro/access.json) as transfers of a
+// station to itself; Thessaloniki's carries none.
+func TestPlanExportFeedHasMetroInterchanges(t *testing.T) {
+	now := monday1020
+	a := planAt(t, &now)
+	got := map[string]int{}
+	for _, tr := range a.planExportFeed().Transfers {
+		if tr.From != tr.To {
+			t.Fatalf("transfer %+v: want a station to itself", tr)
+		}
+		got[tr.From] = tr.Secs
+	}
+	if s := got["stasy:συνταγμα-metro"]; s < 60 || s > 600 || len(got) < 4 {
+		t.Fatalf("transfers %v", got)
+	}
+	a.city.ID = "thessaloniki"
+	if tr := a.planExportFeed().Transfers; len(tr) != 0 {
+		t.Fatalf("thessaloniki: %v", tr)
+	}
+}
