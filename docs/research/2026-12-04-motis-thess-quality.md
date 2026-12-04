@@ -36,16 +36,21 @@ change of 60-70 s at the same stop is not a plan a rider can rely on: MOTIS' 2 m
 
 `internal/motis/client.go` now sends, with every plan:
 
-- `useRoutedTransfers=true`: changes between stops on OSM streets, up to the import's
-  `max_footpath_length` (15 min). Without it MOTIS links stops within `link_stop_distance` (100 m)
-  only.
+- `useRoutedTransfers=true`, except in Athens: changes between stops on OSM streets, up to the
+  import's `max_footpath_length` (15 min). Without it MOTIS links stops within
+  `link_stop_distance` (100 m) and stops of the same name, and a footpath from a stop takes at least
+  the stop's own change time. Athens keeps that: its metro stations carry their interchange time
+  (3-5 min) in `transfers.txt`, and a routed change from the metro to a bus would take 2 min, less
+  than leaving the station (Πειραιάς, Σύνταγμα). Counting the enter/exit times on such changes is
+  #217's ground.
 - `minTransferTime=2`: a routed transfer is `ceil(walk / 60 s)` minutes with no floor (MOTIS
   `src/compute_footpaths.cc`), so a bus to a stop 5 m away took 1 min while the same stop takes 2
   (`default_transfer_time`). With this every change takes at least 2 min; interchanges with their own
   time in `transfers.txt` (Athens metro, 3-4 min) keep it.
-- `pedestrianSpeed=1.33`: the first and last walk (the API default is 1.2 m/s,
-  `include/motis/osr/parameters.h`). 1.33 m/s is the OpenTripPlanner default (4.8 km/h). The routed
-  transfers stay at the 1.2 m/s of the import.
+- `pedestrianSpeed=1.33`: the street walks to and from the stops, and a walk-only answer, which
+  MOTIS also uses to drop transit options slower than walking (the API default is 1.2 m/s,
+  `include/motis/osr/parameters.h`). 1.33 m/s is the OpenTripPlanner default (4.8 km/h). Transfer
+  times come from the import (1.2 m/s) and do not change.
 
 No config or data change on a1; no restart. MOTIS v2.11.4 answers these in 20-40 ms on a1.
 
@@ -58,11 +63,12 @@ No config or data change on a1; no restart. MOTIS v2.11.4 answers these in 20-40
 | Before (production parameters) | 36 / 15 / 8 of 90 | 27 / 13 / 2 of 120 | 32 |
 | `useRoutedTransfers` only | 31 / 10 / 6 | 21 / 9 / 0 | 41 |
 | `pedestrianSpeed=1.33` only | 24 / 10 / 5 | 16 / 10 / 2 | 60 |
-| **All three (this change)** | **18 / 6 / 3** | **10 / 6 / 0** | 63 |
+| All three in both cities | 18 / 6 / 3 | 10 / 6 / 0 | 63 |
+| **This change** (Athens without routed transfers) | **18 / 6 / 3** | **16 / 10 / 2** | 60 |
 
 The 3 Thessaloniki queries still later by more than 10 min (Θέρμη → Σταυρούπολη 17:30,
 Σταυρούπολη → Χαριλάου 17:30, Πολίχνη → Χαριλάου 12:30) all depend on RAPTOR's 60-85 s same-stop
-changes: RAPTOR is not right there. `last=true`: in all 20 queries the latest option leaves at the
+changes: RAPTOR is not right there. Athens keeps the same 2 (no regression). `last=true`: in all 20 queries the latest option leaves at the
 same time or later than before.
 
 ## Tried and left out
@@ -73,6 +79,13 @@ same time or later than before.
   the production parameters, and Athens 1 with all three parameters. It moves arrivals later too,
   and it changes the export of every city; worth its own study, not needed for the gate.
 - `numItineraries` ×2 and `searchWindow=3600`: no change.
+
+## Citybus cities
+
+No RAPTOR there, so MOTIS was compared with itself: 30 random stop pairs (1-8 km) × 08:00/15:00 UTC
+in each of her, pat, ioa, vol, lra, kat, cha, xan (480 queries), the new parameters with and
+without routed transfers. Routed transfers lost no answer, arrived later on 2 (none by more than
+5 min), earlier on 52, and found an answer on 29 queries that had none (21 in Ξάνθη).
 
 A second opinion (Gemini) agreed on the routed transfers and the 2 min changes, and preferred the
 rounding to the faster walk. The rounding alone made Athens worse (2 → 5), so the walk speed stays.

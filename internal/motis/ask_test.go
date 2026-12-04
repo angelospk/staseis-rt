@@ -53,6 +53,18 @@ func TestItinerariesQuery(t *testing.T) {
 	if err != nil || len(its) != 3 || got.Get("maxTransfers") != "3" || got.Get("arriveBy") != "" {
 		t.Fatalf("forward: %v %d %v", err, len(its), got)
 	}
+	if got.Get("useRoutedTransfers") != "true" {
+		t.Fatalf("no metro times: street transfers (staseis-rt#216): %v", got)
+	}
+	// With metro times (Athens) MOTIS keeps its own transfers: routed ones skip a station's change
+	// time, so a change from the metro to a bus would take 2 min.
+	access := func(string) (int, int, bool) { return 120, 120, true }
+	if _, err := c.Itineraries(context.Background(), from, to, after, false, 3, time.Unix(unix("2026-12-05T01:00:00Z"), 0), Options{Access: access}); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-queries; got.Get("useRoutedTransfers") != "" {
+		t.Fatalf("metro times: no street transfers: %v", got)
+	}
 
 	// The fixture's options leave 15:32, 16:34 and 17:16; a day that ends 17:00 keeps two.
 	end := time.Unix(unix("2026-12-04T17:00:00Z"), 0)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -252,10 +253,7 @@ func TestClient(t *testing.T) {
 		t.Fatalf("%d itineraries", len(r.Itineraries))
 	}
 	for _, want := range []string{"/api/v6/plan?", "fromPlace=35.3392%2C25.1336", "toPlace=35.308%2C25.078",
-		"time=2026-12-04T15%3A30%3A00Z", "numItineraries=5",
-		// staseis-rt#216: street transfers between stops, never under the 2 min of a same-stop
-		// change, and walks at 1.33 m/s.
-		"useRoutedTransfers=true", "minTransferTime=2", "pedestrianSpeed=1.33"} {
+		"time=2026-12-04T15%3A30%3A00Z", "numItineraries=5"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("request %s lacks %s", got, want)
 		}
@@ -265,6 +263,21 @@ func TestClient(t *testing.T) {
 	}
 	if _, err := c.Plan(context.Background(), Query{Time: at, N: 2, ArriveBy: true}); err != nil || !strings.Contains(got, "arriveBy=true") {
 		t.Fatalf("arriveBy: %v %s", err, got)
+	}
+	// staseis-rt#216: every change at least 2 min, walks at 1.33 m/s, both directions; street
+	// transfers between stops only when asked.
+	for _, q := range []Query{{Time: at, N: 2}, {Time: at, N: 2, ArriveBy: true, RoutedTransfers: true}} {
+		if _, err := c.Plan(context.Background(), q); err != nil {
+			t.Fatal(err)
+		}
+		v, _ := url.ParseQuery(strings.SplitN(got, "?", 2)[1])
+		routed := ""
+		if q.RoutedTransfers {
+			routed = "true"
+		}
+		if v.Get("minTransferTime") != "2" || v.Get("pedestrianSpeed") != "1.33" || v.Get("useRoutedTransfers") != routed {
+			t.Fatalf("%+v: %v", q, v)
+		}
 	}
 }
 
