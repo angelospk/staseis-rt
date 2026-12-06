@@ -8,6 +8,12 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
 
 ## Unreleased
 
+### Stop-board ETAs follow today's traffic
+- `/v1/stops` and the `/v2` stop boards time the way to the stop with the live road speeds (buses
+  of any line in the last 20 min, as `path_speeds` already did) blended into the 14-day typical
+  speed; a stretch no bus crossed lately keeps the typical or timetable time. No contract change
+  ([#107](https://github.com/angelospk/staseis-rt/pull/107), by @GreekCaptain).
+
 ### MOTIS plans: street transfers and walk speed
 - MOTIS plans outside Athens change between stops along OSM streets (before: only stops within
   100 m or of the same name), every change takes at least 2 min, and the walks to and from the stops count 1.33 m/s. In

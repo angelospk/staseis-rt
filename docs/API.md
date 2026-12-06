@@ -143,7 +143,8 @@ there and `arrivals`, soonest first, up to 60 min ahead, at most 3 per line and 
 
 - `source: live`: a bus of those lines that still has the stop ahead, from a fix of the last
   5 minutes. `at` is its fix plus the driving time to the stop (typical speeds per 200 m of the
-  shape, else the timetable's running time); an unmatched bus is placed on its shape and has no
+  shape, else the timetable's running time, blended with the live road speeds where buses of any
+  line crossed in the last 20 min); an unmatched bus is placed on its shape and has no
   `trip_id`. A bus not past the stop by its last fix is never overdue: late, it is due now.
 - `source: schedule`: a trip that has not left yet and has no bus (`vehicle` is `""`). None
   while the static GTFS is expired.
