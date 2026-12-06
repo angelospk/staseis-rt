@@ -73,11 +73,12 @@ cities; `/` and `/{city}/debug` show the rotation state.
   is skipped, so re-runs upload nothing twice. On the VPS: `deploy/atrt-history-release.{service,timer}`,
   token in `GITHUB_TOKEN` (Contents: write on this repo only). `veh` holds the citybus.gr vehicle
   code: a run slot, or for some buses the tracker's device id, both already public in `/v1/vehicles`.
-  Install on oracle-vm (once, by a person, #175). The deploy script `atrt-citybus-deploy` does not
+  Installed on `vps-atrt` on 2026-12-03 (#175; `atrt-citybus` and `atrt-thess` moved there from
+  oracle-vm on 2026-11-29/30). To install it again (once, by a person): The deploy script `atrt-citybus-deploy` does not
   install it. From the repo root:
   ```bash
-  scp deploy/atrt-history-release.service deploy/atrt-history-release.timer oracle-vm:/tmp/
-  ssh -t oracle-vm 'set -e
+  scp deploy/atrt-history-release.service deploy/atrt-history-release.timer vps-atrt:/tmp/
+  ssh -t vps-atrt 'set -e
     sudo install -d -m 700 /etc/atrt
     read -rsp "token: " T; echo
     printf "GITHUB_TOKEN=%s\n" "$T" | sudo install -m 600 /dev/stdin /etc/atrt/history-release.env
