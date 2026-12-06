@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/stats"
 )
 
@@ -57,8 +58,14 @@ func (a *App) statsPlan(date string) (*stats.Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := DailyPlan(w.feed, worldVersion(w), date, loc, a.dailyArchiveDir())
-	if err == nil && a.city.ID == "thessaloniki" {
+	return CityDailyPlan(a.city, w.feed, worldVersion(w), date, loc, a.dailyArchiveDir())
+}
+
+// CityDailyPlan is DailyPlan plus the city's own stats switches. serve and `atrt stats` both
+// build their plan with it, so a --force rerun writes the same days as the live run (#183).
+func CityDailyPlan(city City, f *gtfs.Feed, version, date string, loc *time.Location, dir string) (*stats.Plan, error) {
+	p, err := DailyPlan(f, version, date, loc, dir)
+	if err == nil && city.ID == "thessaloniki" {
 		p.GTFSHeadways = true // OASTH has no daily schedule: headways from the GTFS trips (#164)
 	}
 	return p, err

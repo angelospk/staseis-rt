@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/angelospk/athens-transit-rt/internal/stats"
 )
 
 func TestStatsEndpoints(t *testing.T) {
@@ -37,6 +39,30 @@ func TestStatsEndpoints(t *testing.T) {
 	for _, p := range []string{"/v1/stats/days/2026-1-31", "/v1/stats/days/index", "/v1/stats/days/2026-10-30.json"} {
 		if res, _ := get(t, a, p); res.StatusCode != 400 {
 			t.Fatalf("%s: %d", p, res.StatusCode)
+		}
+	}
+}
+
+// The plan of `atrt stats` and of the serve path comes from one function, so a --force rerun
+// of Thessaloniki keeps the GTFS headways (#183).
+func TestCityDailyPlanGTFSHeadways(t *testing.T) {
+	a := newApp(t, time.Unix(1_800_000_000, 0))
+	w := a.world()
+	loc, err := time.LoadLocation(stats.TZ)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		id   string
+		want bool
+	}{{"athens", false}, {"thessaloniki", true}} {
+		city, err := CityByID(c.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := CityDailyPlan(city, w.feed, worldVersion(w), "2026-09-28", loc, a.dailyArchiveDir())
+		if err != nil || p.GTFSHeadways != c.want {
+			t.Errorf("%s: GTFSHeadways = %v (want %v), err %v", c.id, p != nil && p.GTFSHeadways, c.want, err)
 		}
 	}
 }

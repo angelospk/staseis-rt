@@ -1,0 +1,611 @@
+{
+"version": 0.6,
+"elements": [
+{
+"type": "node",
+"id": 250920014,
+"lat": 37.9803554,
+"lon": 23.7330199,
+"timestamp": "2025-11-29T11:11:41Z",
+"version": 24,
+"changeset": 175270923,
+"user": "dpolovinkin",
+"uid": 6710042,
+"tags": {
+"int_name": "Panepistimio",
+"name": "Πανεπιστήμιο",
+"name:el": "Πανεπιστήμιο",
+"name:en": "Panepistimio",
+"name:ml": "പനേപിസ്റ്റിമിയോ",
+"name:ru": "Панэпистимио",
+"network": "Μετρό Αθήνας",
+"operator": "ΣΤΑΣΥ",
+"public_transport": "station",
+"railway": "station",
+"station": "subway",
+"subway": "yes",
+"wheelchair": "yes",
+"wikidata": "Q7130848",
+"wikipedia": "el:Σταθμός Πανεπιστημίου (Μετρό Αθήνας)"
+}
+},
+{
+"type": "node",
+"id": 956502037,
+"lat": 37.9800465,
+"lon": 23.7324086,
+"timestamp": "2025-10-26T22:32:32Z",
+"version": 10,
+"changeset": 173814659,
+"user": "PeachyOne",
+"uid": 20957081,
+"tags": {
+"layer": "-1",
+"name": "Κοραή",
+"railway": "subway_entrance",
+"wheelchair": "yes"
+}
+},
+{
+"type": "node",
+"id": 2024235425,
+"lat": 38.0736082,
+"lon": 23.8082244,
+"timestamp": "2025-11-08T13:24:04Z",
+"version": 29,
+"changeset": 174376166,
+"user": "SomeoneElse_Revert",
+"uid": 1778799,
+"tags": {
+"int_name": "Kifisia",
+"name": "Κηφισιά",
+"name:el": "Κηφισιά",
+"name:en": "Kifissia",
+"name:fr": "Kifissia",
+"name:ml": "കിഫിസിയ",
+"name:ru": "Кифисия",
+"network": "Μετρό Αθήνας",
+"operator": "ΣΤΑΣΥ",
+"public_transport": "station",
+"railway": "station",
+"station": "subway",
+"subway": "yes",
+"wheelchair": "yes",
+"wikidata": "Q2454953"
+}
+},
+{
+"type": "node",
+"id": 2893297308,
+"lat": 37.9801273,
+"lon": 23.7332937,
+"timestamp": "2024-03-19T21:44:31Z",
+"version": 5,
+"changeset": 148883101,
+"user": "PeachyOne",
+"uid": 20957081,
+"tags": {
+"name": "Ακαδημία",
+"railway": "subway_entrance",
+"wheelchair": "no"
+}
+},
+{
+"type": "node",
+"id": 2893297343,
+"lat": 37.9806765,
+"lon": 23.7328343,
+"timestamp": "2024-03-19T21:44:31Z",
+"version": 4,
+"changeset": 148883101,
+"user": "PeachyOne",
+"uid": 20957081,
+"tags": {
+"name": "Εθνική Βιβλιοθήκη",
+"railway": "subway_entrance",
+"wheelchair": "no"
+}
+},
+{
+"type": "node",
+"id": 4017006485,
+"lat": 37.9769951,
+"lon": 23.7261111,
+"timestamp": "2026-04-08T00:25:12Z",
+"version": 11,
+"changeset": 181024831,
+"user": "ultramarinemotley",
+"uid": 22588532,
+"tags": {
+"addr:floor": "1",
+"level": "0",
+"name": "Οδός Αθηνάς",
+"name:el": "Οδός Αθηνάς",
+"name:en": "Athinas Street",
+"railway": "subway_entrance",
+"wheelchair": "no"
+}
+},
+{
+"type": "node",
+"id": 9666216537,
+"lat": 37.9760959,
+"lon": 23.7256297,
+"timestamp": "2025-11-08T13:24:00Z",
+"version": 15,
+"changeset": 174376166,
+"user": "SomeoneElse_Revert",
+"uid": 1778799,
+"tags": {
+"int_name": "Monastiraki",
+"name": "Μοναστηράκι",
+"name:de": "Monastiraki",
+"name:el": "Μοναστηράκι",
+"name:en": "Monastiraki",
+"name:fr": "Monastiraki",
+"name:ko": "모나스티라키 역",
+"name:ml": "മൊണാസ്റ്റിറാക്കി",
+"name:ru": "Монастираки",
+"network": "Μετρό Αθήνας",
+"old_int_name": "Monastirion",
+"old_name": "Μοναστήριον",
+"old_name:el": "Μοναστήριον",
+"operator": "ΣΤΑΣΥ",
+"public_transport": "station",
+"railway": "station",
+"station": "subway",
+"subway": "yes",
+"wheelchair": "yes",
+"wikidata": "Q428990",
+"wikipedia": "el:Σταθμός Μοναστηρακίου (Μετρό Αθήνας)"
+}
+},
+{
+"type": "node",
+"id": 11746775571,
+"lat": 37.9801387,
+"lon": 23.7324594,
+"timestamp": "2024-03-19T21:44:31Z",
+"version": 1,
+"changeset": 148883101,
+"user": "PeachyOne",
+"uid": 20957081,
+"tags": {
+"railway": "subway_entrance",
+"wheelchair": "yes"
+}
+},
+{
+"type": "node",
+"id": 12843875720,
+"lat": 37.9770481,
+"lon": 23.7258091,
+"timestamp": "2025-05-18T11:35:09Z",
+"version": 4,
+"changeset": 166426649,
+"user": "Robot8A",
+"uid": 393359,
+"tags": {
+"addr:floor": "1",
+"level": "0",
+"name": "Οδός Θέμιδος",
+"name:el": "Οδός Θέμιδος",
+"name:en": "Thedimos Street",
+"panoramax": "a598f691-dd70-4dba-9a39-55ffa2c13a84",
+"railway": "subway_entrance"
+}
+},
+{
+"type": "node",
+"id": 12843875721,
+"lat": 37.9770115,
+"lon": 23.7258413,
+"timestamp": "2026-04-08T00:25:12Z",
+"version": 4,
+"changeset": 181024831,
+"user": "ultramarinemotley",
+"uid": 22588532,
+"tags": {
+"access": "yes",
+"addr:floor": "-1;1",
+"highway": "elevator",
+"level": "0;-1",
+"operator": "ΣΤΑ.ΣΥ",
+"railway": "subway_entrance",
+"wheelchair": "yes"
+}
+},
+{
+"type": "node",
+"id": 13172075729,
+"lat": 38.0737183,
+"lon": 23.8082721,
+"timestamp": "2025-09-25T21:51:48Z",
+"version": 1,
+"changeset": 172459869,
+"user": "ultramarinemotley",
+"uid": 22588532,
+"tags": {
+"level": "0",
+"railway": "subway_entrance",
+"wheelchair": "yes"
+}
+},
+{
+"type": "node",
+"id": 13717353056,
+"lat": 37.9759181,
+"lon": 23.7257485,
+"timestamp": "2026-04-08T22:00:38Z",
+"version": 1,
+"changeset": 181071253,
+"user": "ultramarinemotley",
+"uid": 22588532,
+"tags": {
+"level": "0",
+"railway": "subway_entrance",
+"wheelchair": "yes"
+}
+},
+{
+"type": "node",
+"id": 13717353057,
+"lat": 37.9760822,
+"lon": 23.7257648,
+"timestamp": "2026-04-08T22:00:38Z",
+"version": 1,
+"changeset": 181071253,
+"user": "ultramarinemotley",
+"uid": 22588532,
+"tags": {
+"level": "0",
+"railway": "subway_entrance",
+"wheelchair": "no"
+}
+},
+{
+"type": "node",
+"id": 13717353058,
+"lat": 37.9762005,
+"lon": 23.725642,
+"timestamp": "2026-04-08T22:00:38Z",
+"version": 1,
+"changeset": 181071253,
+"user": "ultramarinemotley",
+"uid": 22588532,
+"tags": {
+"railway": "subway_entrance",
+"wheelchair": "no"
+}
+},
+{
+"type": "node",
+"id": 13717353059,
+"lat": 37.9762136,
+"lon": 23.7254913,
+"timestamp": "2026-04-08T22:00:38Z",
+"version": 1,
+"changeset": 181071253,
+"user": "ultramarinemotley",
+"uid": 22588532,
+"tags": {
+"railway": "subway_entrance"
+}
+},
+{
+"type": "way",
+"id": 200250775,
+"nodes": [
+2047125922,
+2102473947,
+9666192407,
+2102473952,
+4052866999,
+9666216519,
+1002501886,
+13942340394,
+97819323,
+2047125920,
+2102473949,
+2102473951,
+4052867013,
+2102473954,
+2102473948,
+6690659997,
+7331950371,
+7329991513,
+4052867012,
+13717353059,
+2047125968,
+13717353058,
+13717353057,
+1002501856,
+13717353056,
+2047125913,
+7329991512,
+7329991519,
+7329991518,
+7329991517,
+7329991516,
+2047125922
+],
+"tags": {
+"area": "yes",
+"int_name": "Monastiraki",
+"name": "Μοναστηράκι",
+"name:de": "Monastiraki",
+"name:el": "Μοναστηράκι",
+"name:en": "Monastiraki",
+"name:fr": "Monastiraki",
+"name:ko": "모나스티라키 역",
+"name:ru": "Монастираки",
+"network": "Μετρό Αθήνας",
+"old_int_name": "Monastirion",
+"old_name": "Μοναστήριον",
+"old_name:el": "Μοναστήριον",
+"operator": "ΣΤΑΣΥ",
+"public_transport": "station",
+"wikidata": "Q428990"
+}
+},
+{
+"type": "way",
+"id": 251787101,
+"nodes": [
+2579633317,
+5602962880,
+2579633320,
+2579633321,
+4017006485,
+5602962879,
+2579633315,
+2579633316,
+2579633317
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"type": "way",
+"id": 285541875,
+"nodes": [
+2892028180,
+2892028183,
+2892028178,
+11746775571,
+2975073719,
+2892028180
+],
+"tags": {
+"area": "yes",
+"highway": "elevator",
+"wheelchair": "yes"
+}
+},
+{
+"type": "way",
+"id": 285542650,
+"nodes": [
+2892028161,
+956502037
+],
+"tags": {
+"handrail": "yes",
+"highway": "steps",
+"incline": "up",
+"ramp": "no",
+"surface": "concrete"
+}
+},
+{
+"type": "way",
+"id": 285666736,
+"nodes": [
+2893297302,
+2893297308
+],
+"tags": {
+"handrail": "yes",
+"highway": "steps",
+"incline": "down",
+"ramp": "no",
+"surface": "paving_stones"
+}
+},
+{
+"type": "way",
+"id": 285666738,
+"nodes": [
+3865159017,
+2893297343
+],
+"tags": {
+"handrail": "yes",
+"highway": "steps",
+"incline": "down",
+"lit": "yes",
+"ramp": "no",
+"surface": "paving_stones"
+}
+},
+{
+"type": "way",
+"id": 418589005,
+"nodes": [
+4189709644,
+4189709646,
+13172075729,
+4189709645
+],
+"tags": {
+"highway": "footway",
+"tunnel": "building_passage"
+}
+},
+{
+"type": "way",
+"id": 586411731,
+"nodes": [
+12843875720,
+12843875722
+],
+"tags": {
+"handrail": "yes",
+"highway": "steps",
+"incline": "up",
+"ramp": "no",
+"step_count": "9",
+"surface": "paving_stones"
+}
+},
+{
+"type": "way",
+"id": 784609434,
+"nodes": [
+2047125913,
+7329991512,
+7329991519,
+7329991518,
+7329991517,
+7329991516,
+2047125922,
+7329991515,
+9666192403,
+9666192404,
+7329991514,
+7329991513,
+4052867012,
+13717353059,
+2047125968,
+13717353058,
+13717353057,
+1002501856,
+13717353056,
+2047125913
+],
+"tags": {
+"building": "train_station"
+}
+},
+{
+"type": "way",
+"id": 850951582,
+"nodes": [
+6690659998,
+7965948825,
+7965948904,
+7965948898,
+7938076315,
+1004420009,
+8188716439,
+8188716440,
+7938076316,
+7938081592,
+7938081595,
+1004420007,
+7938076367,
+7938076359,
+7938076355,
+7938076353,
+7938076370,
+7489194800,
+6835266134,
+6835266135,
+8188716437,
+1002501856,
+13717353057,
+13717353058,
+2047125968,
+8188716438,
+6690659998
+]
+},
+{
+"type": "way",
+"id": 1073283872,
+"nodes": [
+9845991692,
+13172075729,
+9845991684,
+9845991683,
+9845991691,
+9845991690,
+9845991681,
+9845991682,
+9845991689,
+9845991687,
+9845991686,
+9845991685,
+9845991688,
+9845991692
+],
+"tags": {
+"building": "yes",
+"building:levels": "1",
+"layer": "1"
+}
+},
+{
+"type": "way",
+"id": 1387176280,
+"nodes": [
+12841522926,
+4017006485
+],
+"tags": {
+"highway": "footway"
+}
+},
+{
+"type": "way",
+"id": 1387176282,
+"nodes": [
+4017006485,
+12841522934
+],
+"tags": {
+"highway": "footway",
+"surface": "paving_stones",
+"tunnel": "building_passage"
+}
+},
+{
+"type": "way",
+"id": 1387484174,
+"nodes": [
+12843875721,
+12843875719,
+12843875718
+],
+"tags": {
+"highway": "footway",
+"layer": "-1",
+"tunnel": "yes"
+}
+},
+{
+"type": "way",
+"id": 1387484176,
+"nodes": [
+12843875723,
+12843875721
+],
+"tags": {
+"highway": "footway",
+"surface": "paving_stones"
+}
+},
+{
+"type": "way",
+"id": 1387486475,
+"nodes": [
+353767240,
+12843875720
+],
+"tags": {
+"highway": "footway"
+}
+}
+]
+}

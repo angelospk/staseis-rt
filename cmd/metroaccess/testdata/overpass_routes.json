@@ -1,0 +1,218 @@
+{
+"version": 0.6,
+"elements": [
+{
+"type": "relation",
+"id": 445858,
+"tags": {
+"alt_name": "Ηλεκτρικός",
+"alt_name:ca": "L'elèctric",
+"alt_name:de": "Electrikos",
+"alt_name:el": "Ηλεκτρικός",
+"alt_name:en": "Electrikos",
+"alt_name:fr": "L'électrique",
+"colour": "#007A33",
+"from": "Πειραιάς",
+"name": "Μετρό Μ1: Πειραιά → Κηφισιά",
+"name:ca": "Metro Μ1: El Pireu → Kifisia",
+"name:de": "U-Bahn Μ1: Piräus → Kifisia",
+"name:el": "Μετρό Μ1: Πειραιά → Κηφισιά",
+"name:en": "Metro Μ1: Piraeus → Kifissia",
+"name:fr": "Métro Μ1: Le Pirée → Céphisie",
+"network": "Μετρό Αθήνας",
+"network:el": "Μετρό Αθήνας",
+"network:en": "Athens Metro",
+"network:wikidata": "Q336488",
+"network:wikipedia": "el:Μετρό Αθήνας",
+"old_name": "ΗΣΑΠ",
+"operator": "Σταθερές Συγκοινωνίες",
+"operator:short": "ΣΤΑΣΥ",
+"operator:wikidata": "Q109331635",
+"operator:wikipedia": "el:Σταθερές Συγκοινωνίες",
+"public_transport:version": "2",
+"ref": "Μ1",
+"route": "subway",
+"start_date": "1860-02-27",
+"to": "Κηφισιά",
+"type": "route",
+"wheelchair": "yes",
+"wikidata": "Q6553095",
+"wikipedia": "el:Γραμμή Ηλεκτρικού (Μετρό Αθήνας)"
+},
+"members": [
+{
+"type": "node",
+"ref": 9666216520,
+"role": "stop"
+},
+{
+"type": "node",
+"ref": 9178426337,
+"role": "stop"
+}
+]
+},
+{
+"type": "relation",
+"id": 445945,
+"tags": {
+"colour": "#10069F",
+"from": "Δημοτικό Θέατρο",
+"name": "Μετρό Μ3: Δημοτικό Θέατρο → Αεροδρόμιο",
+"name:ca": "Metro Μ3: Dimotiko Theatro → Aeroport",
+"name:de": "U-Bahn Μ3: Dimotiko Theatro → Flughafen",
+"name:el": "Μετρό Μ3: Δημοτικό Θέατρο → Αεροδρόμιο",
+"name:en": "Metro Μ3: Dimotiko Theatro → Airport",
+"name:fr": "Métro Μ3: Dimotiko Theatro → Aéroport",
+"network": "Μετρό Αθήνας",
+"network:el": "Μετρό Αθήνας",
+"network:en": "Athens Metro",
+"network:wikidata": "Q336488",
+"network:wikipedia": "el:Μετρό Αθήνας",
+"operator": "Σταθερές Συγκοινωνίες",
+"operator:short": "ΣΤΑΣΥ",
+"operator:wikidata": "Q109331635",
+"operator:wikipedia": "el:Σταθερές Συγκοινωνίες",
+"public_transport:version": "2",
+"ref": "Μ3",
+"route": "subway",
+"start_date": "2004-07-30",
+"to": "Αεροδρόμιο",
+"type": "route",
+"wheelchair": "yes",
+"wikidata": "Q6553119",
+"wikipedia": "el:Γραμμή 3 (Μετρό Αθήνας)"
+},
+"members": [
+{
+"type": "node",
+"ref": 7478372546,
+"role": "stop"
+}
+]
+},
+{
+"type": "relation",
+"id": 3095900,
+"tags": {
+"colour": "#DA291C",
+"from": "Ελληνικό",
+"name": "Μετρό Μ2: Ελληνικό → Ανθούπολη",
+"name:ca": "Metro Μ2: Elliniko → Anthoupoli",
+"name:de": "U-Bahn Μ2: Elliniko → Anthoupoli",
+"name:el": "Μετρό Μ2: Ελληνικό → Ανθούπολη",
+"name:en": "Metro Μ2: Elliniko → Anthoupoli",
+"name:fr": "Métro Μ2: Elliniko → Anthoupoli",
+"network": "Μετρό Αθήνας",
+"network:el": "Μετρό Αθήνας",
+"network:en": "Athens Metro",
+"network:wikidata": "Q336488",
+"network:wikipedia": "el:Μετρό Αθήνας",
+"operator": "Σταθερές Συγκοινωνίες",
+"operator:short": "ΣΤΑΣΥ",
+"operator:wikidata": "Q109331635",
+"operator:wikipedia": "el:Σταθερές Συγκοινωνίες",
+"public_transport:version": "2",
+"ref": "Μ2",
+"route": "subway",
+"start_date": "2000-01-28",
+"to": "Ανθούπολη",
+"type": "route",
+"wheelchair": "yes",
+"wikidata": "Q9295813",
+"wikipedia": "el:Γραμμή 2 (Μετρό Αθήνας)"
+},
+"members": [
+{
+"type": "node",
+"ref": 7480425260,
+"role": "stop"
+}
+]
+},
+{
+"type": "node",
+"id": 7478372546,
+"lat": 37.9766579,
+"lon": 23.7263158,
+"tags": {
+"int_name": "Monastiraki",
+"name": "Μοναστηράκι",
+"name:de": "Monastiraki",
+"name:el": "Μοναστηράκι",
+"name:en": "Monastiraki",
+"name:fr": "Monastiraki",
+"name:ko": "모나스티라키 역",
+"name:ru": "Монастираки",
+"old_int_name": "Monastirion",
+"old_name": "Μοναστήριον",
+"old_name:el": "Μοναστήριον",
+"public_transport": "stop_position",
+"railway": "stop",
+"ref": "Αεροδρόμιο",
+"subway": "yes",
+"wheelchair": "yes"
+}
+},
+{
+"type": "node",
+"id": 7480425260,
+"lat": 37.9803647,
+"lon": 23.733036,
+"tags": {
+"int_name": "Panepistimio",
+"name": "Πανεπιστήμιο",
+"name:el": "Πανεπιστήμιο",
+"name:en": "Panepistimio",
+"name:ru": "Панэпистимио",
+"public_transport": "stop_position",
+"railway": "stop",
+"ref": "Ανθούπολη",
+"subway": "yes",
+"wheelchair": "yes"
+}
+},
+{
+"type": "node",
+"id": 9178426337,
+"lat": 38.0733951,
+"lon": 23.8082198,
+"tags": {
+"int_name": "Kifisia",
+"name": "Κηφισιά",
+"name:el": "Κηφισιά",
+"name:en": "Kifissia",
+"name:fr": "Kifissia",
+"name:ru": "Кифисия",
+"public_transport": "stop_position",
+"railway": "stop",
+"subway": "yes",
+"wheelchair": "yes"
+}
+},
+{
+"type": "node",
+"id": 9666216520,
+"lat": 37.976336,
+"lon": 23.7258259,
+"tags": {
+"int_name": "Monastiraki",
+"name": "Μοναστηράκι",
+"name:de": "Monastiraki",
+"name:el": "Μοναστηράκι",
+"name:en": "Monastiraki",
+"name:fr": "Monastiraki",
+"name:ko": "모나스티라키 역",
+"name:ru": "Монастираки",
+"old_int_name": "Monastirion",
+"old_name": "Μοναστήριον",
+"old_name:el": "Μοναστήριον",
+"public_transport": "stop_position",
+"railway": "stop",
+"ref": "Κηφισιά",
+"subway": "yes",
+"wheelchair": "yes"
+}
+}
+]
+}

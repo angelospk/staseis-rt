@@ -21,7 +21,12 @@ func statsCmd(args []string) error {
 	gtfsPath := fs.String("gtfs", "", "GTFS zip for the trips section (default: the snapshot in -state)")
 	state := fs.String("state", "/var/lib/atrt", "state directory with the GTFS snapshot and the daily schedule archive (daily/)")
 	force := fs.Bool("force", false, "rewrite days that already have a file")
+	cityID := fs.String("city", "athens", "athens or thessaloniki (thessaloniki: headways from the GTFS trips)")
 	fs.Parse(args)
+	city, err := server.CityByID(*cityID)
+	if err != nil {
+		return fmt.Errorf("bad --city: %w", err)
+	}
 	loc, err := time.LoadLocation(stats.TZ)
 	if err != nil {
 		return err
@@ -35,7 +40,9 @@ func statsCmd(args []string) error {
 		fmt.Fprintln(os.Stderr, "stats: no GTFS feed found (-gtfs or -state): days get no trips section")
 	} else {
 		daily := filepath.Join(*state, "daily") // the archived OASA daily schedules (serve writes them)
-		plan = func(date string) (*stats.Plan, error) { return server.DailyPlan(feed, version, date, loc, daily) }
+		plan = func(date string) (*stats.Plan, error) {
+			return server.CityDailyPlan(city, feed, version, date, loc, daily)
+		}
 	}
 	days, err := stats.Run(*hist, *out, loc, time.Now(), *force, plan)
 	for _, d := range days {

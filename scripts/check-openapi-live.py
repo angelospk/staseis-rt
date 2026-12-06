@@ -21,6 +21,7 @@ at a time with service (the Arrival checks need trains and buses running).
 """
 
 import copy
+import datetime
 import json
 import pathlib
 import sys
@@ -28,6 +29,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zoneinfo
 
 import yaml
 from google.transit import gtfs_realtime_pb2
@@ -100,6 +102,9 @@ CASES = [
     ("/v2/vehicles/tiles/{z}/{x}/{y}", "/v2/vehicles/tiles/13/1/1", 404),
     ("/v2/vehicles/rail", "/v2/vehicles/rail", 200),
     ("/v2/vehicles/suburban", "/v2/vehicles/suburban", 200),  # no train at night: an empty list
+    ("/v2/municipal", "/v2/municipal", 200),
+    ("/v2/plan", "/v2/plan?from=37.97527,23.73552&to=37.87390,23.75400", 200),
+    ("/v2/plan", "/v2/plan?from=37.97527,23.73552", 400),
 ]
 
 # Values that later cases need, taken from the answer of a case: path -> (name, getter).
@@ -197,8 +202,13 @@ def v2_checks(bodies):
         for s in data.get("sources") or []:
             if s.get("state") == "down":
                 problems.append(f"{path}: Source {s['id']} is down")
+    # Regular buses stop at night (00:00-05:00 Athens): the bus Stop has no Arrivals then.
+    night = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Athens")).hour < 5
     for path in ("/v2/stops/oasa:240084", SYNTAGMA_METRO):
         if path in bodies and not bodies[path].get("arrivals"):
+            if night and path.startswith("/v2/stops/oasa:"):
+                print(f"{path}: no Arrivals, skipped (night)")
+                continue
             problems.append(f"{path}: no Arrivals")
     # Metro names that are written in capitals: an acronym, not a name the table is missing.
     METRO_ACRONYMS = {"ΚΑΤ"}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/model"
+	"github.com/angelospk/athens-transit-rt/internal/motis"
 	"github.com/angelospk/athens-transit-rt/internal/plan"
 	"github.com/angelospk/athens-transit-rt/internal/rail"
 )
@@ -31,6 +32,7 @@ const (
 	planDayStart  = 3 * time.Hour                // a service day runs 03:00 to 03:00
 	planLateBuild = 4*time.Hour + 30*time.Minute // a new day is built by 04:30 whatever is cached
 	planPastAfter = time.Hour                    // after may lie this far before now
+	shadowSlots   = 2                            // shadow comparisons with MOTIS running at once
 )
 
 // planner holds the Timetable of one service day and the slots of the running plans.
@@ -497,6 +499,7 @@ type planBody struct {
 	To          planPoint             `json:"to"`
 	After       int64                 `json:"after"`
 	Last        bool                  `json:"last"`
+	Planner     string                `json:"planner"`
 	Itineraries []plan.Itinerary      `json:"itineraries"`
 	WalkOnly    *plan.WalkOnly        `json:"walk_only"`
 	Lines       map[string]model.Line `json:"lines"`
@@ -518,8 +521,9 @@ func parsePoint(s string) (planPoint, bool) {
 	return planPoint{lat, lon}, true
 }
 
-func inAttica(p planPoint) bool {
-	return p.Lat >= 37.6 && p.Lat <= 38.4 && p.Lon >= 23.2 && p.Lon <= 24.2
+// inPlanArea reports whether p lies inside the city's PlanBox.
+func inPlanArea(b TileBox, p planPoint) bool {
+	return p.Lat >= b.South && p.Lat <= b.North && p.Lon >= b.West && p.Lon <= b.East
 }
 
 func planError(w http.ResponseWriter, code string) {
@@ -539,7 +543,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		planError(w, "bad_to")
 		return
 	}
-	if !inAttica(from) || !inAttica(to) {
+	if !inPlanArea(a.city.PlanBox, from) || !inPlanArea(a.city.PlanBox, to) {
 		planError(w, "outside_area")
 		return
 	}
@@ -583,23 +587,106 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	pf, pt := plan.LatLon{Lat: from.Lat, Lon: from.Lon}, plan.LatLon{Lat: to.Lat, Lon: to.Lon}
 	body.WalkOnly = plan.Walk(pf, pt)
-	if s != nil {
-		res := s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: n})
-		body.Itineraries = res.Itineraries
-		for _, it := range res.Itineraries {
-			for _, l := range it.Legs {
-				if l.Kind == plan.KindRide {
-					a.planLine(body.Lines, l.Line)
-				}
-				for _, p := range []plan.Place{l.From, l.To} {
-					if p.Stop != nil {
-						a.planStop(body.Stops, *p.Stop)
-					}
+	motisNoon := planNoon(now) // MOTIS: the service day of now, even while RAPTOR rebuilds
+	_, dayEnd := planBounds(motisNoon)
+	engine := a.cfg.PlanEngine
+	body.Planner = "raptor"
+	if engine == "motis" && a.motis != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), a.motisTimeout())
+		its, err := a.motis.Itineraries(ctx, pf, pt, after, last, n, dayEnd, motis.Options{Access: a.metroAccess})
+		cancel()
+		switch {
+		case err != nil:
+			a.log.Warn("plan: motis fallback", "reason", err.Error())
+		case len(its) == 0:
+			a.log.Warn("plan: motis fallback", "reason", "no itineraries")
+		default:
+			body.Planner, body.Itineraries = "motis", its
+			body.ServiceDay = motisNoon.Format(time.DateOnly)
+		}
+	}
+	if body.Planner == "raptor" && s != nil {
+		body.Itineraries = s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: n}).Itineraries
+	}
+	a.planFill(&body, body.Itineraries)
+	if engine == "shadow" && a.motis != nil {
+		a.planShadow(pf, pt, after, last, n, dayEnd, body.Itineraries)
+	}
+	writeJSON(w, http.StatusOK, maxAge, body)
+}
+
+// planFill puts every Line and Stop that the legs name in the body; an id the adapters do not
+// know is left out.
+func (a *App) planFill(body *planBody, its []plan.Itinerary) {
+	for _, it := range its {
+		for _, l := range it.Legs {
+			if l.Kind == plan.KindRide {
+				a.planLine(body.Lines, l.Line)
+			}
+			for _, p := range []plan.Place{l.From, l.To} {
+				if p.Stop != nil {
+					a.planStop(body.Stops, *p.Stop)
 				}
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, maxAge, body)
+}
+
+func (a *App) motisTimeout() time.Duration {
+	if a.cfg.MotisTimeout > 0 {
+		return a.cfg.MotisTimeout
+	}
+	return motis.DefaultTimeout
+}
+
+// planShadow asks MOTIS the same question as a plan that RAPTOR answered, in the background, and
+// logs how the two differ. At most shadowSlots run at once; another is skipped. It never touches
+// the response.
+func (a *App) planShadow(from, to plan.LatLon, after int64, last bool, n int, dayEnd time.Time, raptor []plan.Itinerary) {
+	select {
+	case a.shadowSem <- struct{}{}:
+	default:
+		return
+	}
+	go func() {
+		defer func() { <-a.shadowSem }()
+		defer func() {
+			if r := recover(); r != nil {
+				a.log.Error("plan: shadow panic", "err", r)
+			}
+		}()
+		ctx, cancel := context.WithTimeout(context.Background(), a.motisTimeout())
+		defer cancel()
+		its, err := a.motis.Itineraries(ctx, from, to, after, last, n, dayEnd, motis.Options{Access: a.metroAccess})
+		// Points to about 100 m: enough to replay the question.
+		args := []any{"from", fmt.Sprintf("%.3f,%.3f", from.Lat, from.Lon), "to", fmt.Sprintf("%.3f,%.3f", to.Lat, to.Lon), "after", after, "last", last, "raptor_n", len(raptor), "motis_n", len(its)}
+		rb, mb := bestArrival(raptor), bestArrival(its)
+		if rb != nil {
+			args = append(args, "raptor_arrive_at", rb.ArriveAt, "raptor_transfers", rb.Transfers, "raptor_walk_m", rb.WalkM)
+		}
+		if mb != nil {
+			args = append(args, "motis_arrive_at", mb.ArriveAt, "motis_transfers", mb.Transfers, "motis_walk_m", mb.WalkM)
+		}
+		if rb != nil && mb != nil {
+			args = append(args, "delta_s", mb.ArriveAt-rb.ArriveAt)
+		}
+		if err != nil {
+			args = append(args, "error", err.Error())
+		}
+		a.log.Info("plan: shadow", args...)
+	}()
+}
+
+// bestArrival is the itinerary that arrives first (fewer transfers on a tie); nil for none.
+func bestArrival(its []plan.Itinerary) *plan.Itinerary {
+	var best *plan.Itinerary
+	for i := range its {
+		it := &its[i]
+		if best == nil || it.ArriveAt < best.ArriveAt || it.ArriveAt == best.ArriveAt && it.Transfers < best.Transfers {
+			best = it
+		}
+	}
+	return best
 }
 
 func (a *App) planLine(m map[string]model.Line, id string) {

@@ -1,0 +1,19 @@
+# Mini PC user unit (systemctl --user): 127.0.0.1:18080 -> a1 127.0.0.1:8080 (#207).
+# Key %h/.config/motis-tunnel/id_ed25519 (0600); on a1 it may only forward to 127.0.0.1:8080
+# (authorized_keys of user motistunnel: restrict,port-forwarding,permitopen="127.0.0.1:8080").
+# The containers run with --network host and use --motis-url http://127.0.0.1:18080.
+[Unit]
+Description=SSH tunnel to MOTIS on a1
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ssh -N -T -i %h/.config/motis-tunnel/id_ed25519 \
+  -o UserKnownHostsFile=%h/.config/motis-tunnel/known_hosts -o StrictHostKeyChecking=yes \
+  -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+  -o BatchMode=yes -o IdentitiesOnly=yes -L 127.0.0.1:18080:127.0.0.1:8080 motistunnel@130.61.23.26
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

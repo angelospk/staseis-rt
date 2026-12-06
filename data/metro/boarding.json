@@ -1,0 +1,1028 @@
+{
+ "source": "https://catalog.growthfund.gr/api/3/action/package_show?id=dromologia-statheron-sygkinonion",
+ "modified": "2026-10-06T04:46:54.200110",
+ "stops": [
+  {
+   "stasy_id": "stasy:αγ.-δημητριοσ-metro",
+   "line": "M2",
+   "stop_id": "10",
+   "name": "ΑΓ. ΔΗΜΗΤΡΙΟΣ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:αγ.-δημητριοσ-metro",
+   "line": "M2",
+   "stop_id": "11",
+   "name": "ΑΓ. ΔΗΜΗΤΡΙΟΣ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:αγια-βαρβαρα-metro",
+   "line": "M3",
+   "stop_id": "248",
+   "name": "ΑΓΙΑ ΒΑΡΒΑΡΑ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αγια-βαρβαρα-metro",
+   "line": "M3",
+   "stop_id": "249",
+   "name": "ΑΓΙΑ ΒΑΡΒΑΡΑ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:αγια-μαρινα-metro",
+   "line": "M3",
+   "stop_id": "28",
+   "name": "ΑΓΙΑ ΜΑΡΙΝΑ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αγια-μαρινα-metro",
+   "line": "M3",
+   "stop_id": "29",
+   "name": "ΑΓΙΑ ΜΑΡΙΝΑ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:αγια-παρασκευη-metro",
+   "line": "M3",
+   "stop_id": "18",
+   "name": "ΑΓΙΑ ΠΑΡΑΣΚΕΥΗ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αγια-παρασκευη-metro",
+   "line": "M3",
+   "stop_id": "19",
+   "name": "ΑΓΙΑ ΠΑΡΑΣΚΕΥΗ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:αγιοσ-αντωνιοσ-metro",
+   "line": "M2",
+   "stop_id": "6",
+   "name": "ΑΓΙΟΣ ΑΝΤΩΝΙΟΣ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:αγιοσ-αντωνιοσ-metro",
+   "line": "M2",
+   "stop_id": "7",
+   "name": "ΑΓΙΟΣ ΑΝΤΩΝΙΟΣ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:αγιοσ-ελευθεριοσ-metro",
+   "line": "M1",
+   "stop_id": "12",
+   "name": "ΑΓΙΟΣ ΕΛΕΥΘΕΡΙΟΣ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:αγιοσ-ελευθεριοσ-metro",
+   "line": "M1",
+   "stop_id": "13",
+   "name": "ΑΓΙΟΣ ΕΛΕΥΘΕΡΙΟΣ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αγιοσ-ιωαννησ-metro",
+   "line": "M2",
+   "stop_id": "14",
+   "name": "ΑΓΙΟΣ ΙΩΑΝΝΗΣ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:αγιοσ-ιωαννησ-metro",
+   "line": "M2",
+   "stop_id": "15",
+   "name": "ΑΓΙΟΣ ΙΩΑΝΝΗΣ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:αγιοσ-νικολαοσ-metro",
+   "line": "M1",
+   "stop_id": "16",
+   "name": "ΑΓΙΟΣ ΝΙΚΟΛΑΟΣ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:αγιοσ-νικολαοσ-metro",
+   "line": "M1",
+   "stop_id": "17",
+   "name": "ΑΓΙΟΣ ΝΙΚΟΛΑΟΣ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αιγαλεω-metro",
+   "line": "M3",
+   "stop_id": "77",
+   "name": "ΑΙΓΑΛΕΩ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αιγαλεω-metro",
+   "line": "M3",
+   "stop_id": "78",
+   "name": "ΑΙΓΑΛΕΩ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:ακροπολη-metro",
+   "line": "M2",
+   "stop_id": "24",
+   "name": "ΑΚΡΟΠΟΛΗ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:ακροπολη-metro",
+   "line": "M2",
+   "stop_id": "25",
+   "name": "ΑΚΡΟΠΟΛΗ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:αλιμοσ-metro",
+   "line": "M2",
+   "stop_id": "26",
+   "name": "ΑΛΙΜΟΣ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:αλιμοσ-metro",
+   "line": "M2",
+   "stop_id": "27",
+   "name": "ΑΛΙΜΟΣ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:αμπελοκηποι-metro",
+   "line": "M3",
+   "stop_id": "32",
+   "name": "ΑΜΠΕΛΟΚΗΠΟΙ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αμπελοκηποι-metro",
+   "line": "M3",
+   "stop_id": "33",
+   "name": "ΑΜΠΕΛΟΚΗΠΟΙ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:ανθουπολη-metro",
+   "line": "M2",
+   "stop_id": "41",
+   "name": "ΑΝΘΟΥΠΟΛΗ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:ανθουπολη-metro",
+   "line": "M2",
+   "stop_id": "42",
+   "name": "ΑΝΘΟΥΠΟΛΗ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:ανω-πατησια-metro",
+   "line": "M1",
+   "stop_id": "39",
+   "name": "ΑΝΩ ΠΑΤΗΣΙΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:ανω-πατησια-metro",
+   "line": "M1",
+   "stop_id": "40",
+   "name": "ΑΝΩ ΠΑΤΗΣΙΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αργυρουπολη-metro",
+   "line": "M2",
+   "stop_id": "46",
+   "name": "ΑΡΓΥΡΟΥΠΟΛΗ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:αργυρουπολη-metro",
+   "line": "M2",
+   "stop_id": "47",
+   "name": "ΑΡΓΥΡΟΥΠΟΛΗ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:αττικη-metro",
+   "line": "M1",
+   "stop_id": "52",
+   "name": "ΑΤΤΙΚΗ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:αττικη-metro",
+   "line": "M1",
+   "stop_id": "53",
+   "name": "ΑΤΤΙΚΗ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:αττικη-metro",
+   "line": "M2",
+   "stop_id": "51",
+   "name": "ΑΤΤΙΚΗ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:αττικη-metro",
+   "line": "M2",
+   "stop_id": "54",
+   "name": "ΑΤΤΙΚΗ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:βικτωρια-metro",
+   "line": "M1",
+   "stop_id": "252",
+   "name": "ΒΙΚΤΩΡΙΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:βικτωρια-metro",
+   "line": "M1",
+   "stop_id": "253",
+   "name": "ΒΙΚΤΩΡΙΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:δ.-πλακεντιασ-metro",
+   "line": "M3",
+   "stop_id": "222",
+   "name": "Δ. ΠΛΑΚΕΝΤΙΑΣ",
+   "direction": "ΕΛ. ΒΕΝΙΖΕΛΟΣ"
+  },
+  {
+   "stasy_id": "stasy:δ.-πλακεντιασ-metro",
+   "line": "M3",
+   "stop_id": "223",
+   "name": "Δ. ΠΛΑΚΕΝΤΙΑΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:δ.-πλακεντιασ-metro",
+   "line": "M3",
+   "stop_id": "62",
+   "name": "ΣΥΝΔΕΣΗ ΠΡΟΑΣΤΙΑΚΟΥ",
+   "direction": "ΕΛ. ΒΕΝΙΖΕΛΟΣ"
+  },
+  {
+   "stasy_id": "stasy:δ.-πλακεντιασ-metro",
+   "line": "M3",
+   "stop_id": "63",
+   "name": "ΣΥΝΔΕΣΗ ΠΡΟΑΣΤΙΑΚΟΥ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:δαφνη-metro",
+   "line": "M2",
+   "stop_id": "64",
+   "name": "ΔΑΦΝΗ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:δαφνη-metro",
+   "line": "M2",
+   "stop_id": "65",
+   "name": "ΔΑΦΝΗ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:δημοτικο-θεατρο-metro",
+   "line": "M3",
+   "stop_id": "70",
+   "name": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:δημοτικο-θεατρο-metro",
+   "line": "M3",
+   "stop_id": "71",
+   "name": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:εθνικη-αμυνα-metro",
+   "line": "M3",
+   "stop_id": "73",
+   "name": "ΕΘΝΙΚΗ ΑΜΥΝΑ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:εθνικη-αμυνα-metro",
+   "line": "M3",
+   "stop_id": "74",
+   "name": "ΕΘΝΙΚΗ ΑΜΥΝΑ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:ειρηνη-metro",
+   "line": "M1",
+   "stop_id": "110",
+   "name": "ΕΙΡΗΝΗ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:ειρηνη-metro",
+   "line": "M1",
+   "stop_id": "111",
+   "name": "ΕΙΡΗΝΗ",
+   "direction": "ΕΙΡΗΝΗ"
+  },
+  {
+   "stasy_id": "stasy:ειρηνη-metro",
+   "line": "M1",
+   "stop_id": "112",
+   "name": "ΕΙΡΗΝΗ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:ελ.-βενιζελοσ-metro",
+   "line": "M3",
+   "stop_id": "87",
+   "name": "ΕΛ. ΒΕΝΙΖΕΛΟΣ",
+   "direction": "ΕΛ. ΒΕΝΙΖΕΛΟΣ"
+  },
+  {
+   "stasy_id": "stasy:ελ.-βενιζελοσ-metro",
+   "line": "M3",
+   "stop_id": "88",
+   "name": "ΕΛ. ΒΕΝΙΖΕΛΟΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:ελαιωνασ-metro",
+   "line": "M3",
+   "stop_id": "81",
+   "name": "ΕΛΑΙΩΝΑΣ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:ελαιωνασ-metro",
+   "line": "M3",
+   "stop_id": "82",
+   "name": "ΕΛΑΙΩΝΑΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:ελληνικο-metro",
+   "line": "M2",
+   "stop_id": "83",
+   "name": "ΕΛΛΗΝΙΚΟ",
+   "direction": "ΣΕΠΟΛΙΑ"
+  },
+  {
+   "stasy_id": "stasy:ελληνικο-metro",
+   "line": "M2",
+   "stop_id": "84",
+   "name": "ΕΛΛΗΝΙΚΟ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:ευαγγελισμοσ-metro",
+   "line": "M3",
+   "stop_id": "89",
+   "name": "ΕΥΑΓΓΕΛΙΣΜΟΣ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:ευαγγελισμοσ-metro",
+   "line": "M3",
+   "stop_id": "90",
+   "name": "ΕΥΑΓΓΕΛΙΣΜΟΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:ηλιουπολη-metro",
+   "line": "M2",
+   "stop_id": "106",
+   "name": "ΗΛΙΟΥΠΟΛΗ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:ηλιουπολη-metro",
+   "line": "M2",
+   "stop_id": "107",
+   "name": "ΗΛΙΟΥΠΟΛΗ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:ηρακλειο-metro",
+   "line": "M1",
+   "stop_id": "108",
+   "name": "ΗΡΑΚΛΕΙΟ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:ηρακλειο-metro",
+   "line": "M1",
+   "stop_id": "109",
+   "name": "ΗΡΑΚΛΕΙΟ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:θησειο-metro",
+   "line": "M1",
+   "stop_id": "242",
+   "name": "ΘΗΣΕΙΟ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:θησειο-metro",
+   "line": "M1",
+   "stop_id": "243",
+   "name": "ΘΗΣΕΙΟ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:καλλιθεα-metro",
+   "line": "M1",
+   "stop_id": "114",
+   "name": "ΚΑΛΛΙΘΕΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:καλλιθεα-metro",
+   "line": "M1",
+   "stop_id": "115",
+   "name": "ΚΑΛΛΙΘΕΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:καντζα-metro",
+   "line": "M3",
+   "stop_id": "117",
+   "name": "ΚΑΝΤΖΑ",
+   "direction": "ΕΛ. ΒΕΝΙΖΕΛΟΣ"
+  },
+  {
+   "stasy_id": "stasy:καντζα-metro",
+   "line": "M3",
+   "stop_id": "118",
+   "name": "ΚΑΝΤΖΑ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:κατ-metro",
+   "line": "M1",
+   "stop_id": "126",
+   "name": "ΚΑΤ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:κατ-metro",
+   "line": "M1",
+   "stop_id": "127",
+   "name": "ΚΑΤ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:κατεχακη-metro",
+   "line": "M3",
+   "stop_id": "124",
+   "name": "ΚΑΤΕΧΑΚΗ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:κατεχακη-metro",
+   "line": "M3",
+   "stop_id": "125",
+   "name": "ΚΑΤΕΧΑΚΗ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:κατω-πατησια-metro",
+   "line": "M1",
+   "stop_id": "119",
+   "name": "ΚΑΤΩ ΠΑΤΗΣΙΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:κατω-πατησια-metro",
+   "line": "M1",
+   "stop_id": "120",
+   "name": "ΚΑΤΩ ΠΑΤΗΣΙΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:κεραμικοσ-metro",
+   "line": "M3",
+   "stop_id": "128",
+   "name": "ΚΕΡΑΜΙΚΟΣ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:κεραμικοσ-metro",
+   "line": "M3",
+   "stop_id": "129",
+   "name": "ΚΕΡΑΜΙΚΟΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:κηφισια-metro",
+   "line": "M1",
+   "stop_id": "130",
+   "name": "ΚΗΦΙΣΙΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:κηφισια-metro",
+   "line": "M1",
+   "stop_id": "131",
+   "name": "ΚΗΦΙΣΙΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:κορυδαλλοσ-metro",
+   "line": "M3",
+   "stop_id": "136",
+   "name": "ΚΟΡΥΔΑΛΛΟΣ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:κορυδαλλοσ-metro",
+   "line": "M3",
+   "stop_id": "137",
+   "name": "ΚΟΡΥΔΑΛΛΟΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:κορωπι-metro",
+   "line": "M3",
+   "stop_id": "138",
+   "name": "ΚΟΡΩΠΙ",
+   "direction": "ΕΛ. ΒΕΝΙΖΕΛΟΣ"
+  },
+  {
+   "stasy_id": "stasy:κορωπι-metro",
+   "line": "M3",
+   "stop_id": "139",
+   "name": "ΚΟΡΩΠΙ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:μανιατικα-metro",
+   "line": "M3",
+   "stop_id": "149",
+   "name": "ΜΑΝΙΑΤΙΚΑ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:μανιατικα-metro",
+   "line": "M3",
+   "stop_id": "150",
+   "name": "ΜΑΝΙΑΤΙΚΑ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:μαρουσι-metro",
+   "line": "M1",
+   "stop_id": "30",
+   "name": "ΜΑΡΟΥΣΙ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:μαρουσι-metro",
+   "line": "M1",
+   "stop_id": "31",
+   "name": "ΜΑΡΟΥΣΙ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:μεγαρο-μουσικησ-metro",
+   "line": "M3",
+   "stop_id": "154",
+   "name": "ΜΕΓΑΡΟ ΜΟΥΣΙΚΗΣ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:μεγαρο-μουσικησ-metro",
+   "line": "M3",
+   "stop_id": "155",
+   "name": "ΜΕΓΑΡΟ ΜΟΥΣΙΚΗΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:μεταξουργειο-metro",
+   "line": "M2",
+   "stop_id": "156",
+   "name": "ΜΕΤΑΞΟΥΡΓΕΙΟ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:μεταξουργειο-metro",
+   "line": "M2",
+   "stop_id": "157",
+   "name": "ΜΕΤΑΞΟΥΡΓΕΙΟ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:μοναστηρακι-metro",
+   "line": "M1",
+   "stop_id": "162",
+   "name": "ΜΟΝΑΣΤΗΡΑΚΙ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:μοναστηρακι-metro",
+   "line": "M1",
+   "stop_id": "163",
+   "name": "ΜΟΝΑΣΤΗΡΑΚΙ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:μοναστηρακι-metro",
+   "line": "M3",
+   "stop_id": "160",
+   "name": "ΜΟΝΑΣΤΗΡΑΚΙ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:μοναστηρακι-metro",
+   "line": "M3",
+   "stop_id": "161",
+   "name": "ΜΟΝΑΣΤΗΡΑΚΙ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:μοσχατο-metro",
+   "line": "M1",
+   "stop_id": "164",
+   "name": "ΜΟΣΧΑΤΟ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:μοσχατο-metro",
+   "line": "M1",
+   "stop_id": "165",
+   "name": "ΜΟΣΧΑΤΟ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:ν.κοσμοσ-metro",
+   "line": "M2",
+   "stop_id": "178",
+   "name": "Ν.ΚΟΣΜΟΣ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:ν.κοσμοσ-metro",
+   "line": "M2",
+   "stop_id": "179",
+   "name": "Ν.ΚΟΣΜΟΣ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:νεα-ιωνια-metro",
+   "line": "M1",
+   "stop_id": "170",
+   "name": "ΝΕΑ ΙΩΝΙΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:νεα-ιωνια-metro",
+   "line": "M1",
+   "stop_id": "171",
+   "name": "ΝΕΑ ΙΩΝΙΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:νερατζιωτισσα-metro",
+   "line": "M1",
+   "stop_id": "172",
+   "name": "ΝΕΡΑΤΖΙΩΤΙΣΣΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:νερατζιωτισσα-metro",
+   "line": "M1",
+   "stop_id": "173",
+   "name": "ΝΕΡΑΤΖΙΩΤΙΣΣΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:νικαια-metro",
+   "line": "M3",
+   "stop_id": "176",
+   "name": "ΝΙΚΑΙΑ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:νικαια-metro",
+   "line": "M3",
+   "stop_id": "177",
+   "name": "ΝΙΚΑΙΑ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:νομισματοκοπειο-metro",
+   "line": "M3",
+   "stop_id": "182",
+   "name": "ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:νομισματοκοπειο-metro",
+   "line": "M3",
+   "stop_id": "183",
+   "name": "ΝΟΜΙΣΜΑΤΟΚΟΠΕΙΟ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:ομονοια-metro",
+   "line": "M1",
+   "stop_id": "186",
+   "name": "ΟΜΟΝΟΙΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:ομονοια-metro",
+   "line": "M1",
+   "stop_id": "187",
+   "name": "ΟΜΟΝΟΙΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:ομονοια-metro",
+   "line": "M2",
+   "stop_id": "184",
+   "name": "ΟΜΟΝΟΙΑ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:ομονοια-metro",
+   "line": "M2",
+   "stop_id": "185",
+   "name": "ΟΜΟΝΟΙΑ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:παλληνη-metro",
+   "line": "M3",
+   "stop_id": "188",
+   "name": "ΠΑΛΛΗΝΗ",
+   "direction": "ΕΛ. ΒΕΝΙΖΕΛΟΣ"
+  },
+  {
+   "stasy_id": "stasy:παλληνη-metro",
+   "line": "M3",
+   "stop_id": "189",
+   "name": "ΠΑΛΛΗΝΗ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:πανεπιστημιο-metro",
+   "line": "M2",
+   "stop_id": "190",
+   "name": "ΠΑΝΕΠΙΣΤΗΜΙΟ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:πανεπιστημιο-metro",
+   "line": "M2",
+   "stop_id": "191",
+   "name": "ΠΑΝΕΠΙΣΤΗΜΙΟ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:πανορμου-metro",
+   "line": "M3",
+   "stop_id": "224",
+   "name": "ΠΑΝΟΡΜΟΥ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:πανορμου-metro",
+   "line": "M3",
+   "stop_id": "225",
+   "name": "ΠΑΝΟΡΜΟΥ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:πειραιασ-metro",
+   "line": "M1",
+   "stop_id": "216",
+   "name": "ΠΕΙΡΑΙΑΣ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:πειραιασ-metro",
+   "line": "M1",
+   "stop_id": "217",
+   "name": "ΠΕΙΡΑΙΑΣ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:πειραιασ-metro",
+   "line": "M1",
+   "stop_id": "218",
+   "name": "ΠΕΙΡΑΙΑΣ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:πειραιασ-metro",
+   "line": "M3",
+   "stop_id": "199",
+   "name": "ΠΕΙΡΑΙΑΣ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:πειραιασ-metro",
+   "line": "M3",
+   "stop_id": "200",
+   "name": "ΠΕΙΡΑΙΑΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:περισσοσ-metro",
+   "line": "M1",
+   "stop_id": "203",
+   "name": "ΠΕΡΙΣΣΟΣ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:περισσοσ-metro",
+   "line": "M1",
+   "stop_id": "204",
+   "name": "ΠΕΡΙΣΣΟΣ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:περιστερι-metro",
+   "line": "M2",
+   "stop_id": "201",
+   "name": "ΠΕΡΙΣΤΕΡΙ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:περιστερι-metro",
+   "line": "M2",
+   "stop_id": "202",
+   "name": "ΠΕΡΙΣΤΕΡΙ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:πετραλωνα-metro",
+   "line": "M1",
+   "stop_id": "207",
+   "name": "ΠΕΤΡΑΛΩΝΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:πετραλωνα-metro",
+   "line": "M1",
+   "stop_id": "208",
+   "name": "ΠΕΤΡΑΛΩΝΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:πευκακια-metro",
+   "line": "M1",
+   "stop_id": "197",
+   "name": "ΠΕΥΚΑΚΙΑ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:πευκακια-metro",
+   "line": "M1",
+   "stop_id": "198",
+   "name": "ΠΕΥΚΑΚΙΑ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:σ.-λαρισησ-metro",
+   "line": "M2",
+   "stop_id": "145",
+   "name": "Σ. ΛΑΡΙΣΗΣ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:σ.-λαρισησ-metro",
+   "line": "M2",
+   "stop_id": "146",
+   "name": "Σ. ΛΑΡΙΣΗΣ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:σεπολια-metro",
+   "line": "M2",
+   "stop_id": "229",
+   "name": "ΣΕΠΟΛΙΑ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:σεπολια-metro",
+   "line": "M2",
+   "stop_id": "230",
+   "name": "ΣΕΠΟΛΙΑ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:συγγρου-φιξ-metro",
+   "line": "M2",
+   "stop_id": "237",
+   "name": "ΣΥΓΓΡΟΥ-ΦΙΞ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:συγγρου-φιξ-metro",
+   "line": "M2",
+   "stop_id": "238",
+   "name": "ΣΥΓΓΡΟΥ-ΦΙΞ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:συνταγμα-metro",
+   "line": "M2",
+   "stop_id": "233",
+   "name": "ΣΥΝΤΑΓΜΑ",
+   "direction": "ΕΛΛΗΝΙΚΟ"
+  },
+  {
+   "stasy_id": "stasy:συνταγμα-metro",
+   "line": "M2",
+   "stop_id": "234",
+   "name": "ΣΥΝΤΑΓΜΑ",
+   "direction": "ΑΝΘΟΥΠΟΛΗ"
+  },
+  {
+   "stasy_id": "stasy:συνταγμα-metro",
+   "line": "M3",
+   "stop_id": "235",
+   "name": "ΣΥΝΤΑΓΜΑ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:συνταγμα-metro",
+   "line": "M3",
+   "stop_id": "236",
+   "name": "ΣΥΝΤΑΓΜΑ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:ταυροσ-metro",
+   "line": "M1",
+   "stop_id": "240",
+   "name": "ΤΑΥΡΟΣ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:ταυροσ-metro",
+   "line": "M1",
+   "stop_id": "241",
+   "name": "ΤΑΥΡΟΣ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:φαληρο-metro",
+   "line": "M1",
+   "stop_id": "94",
+   "name": "ΦΑΛΗΡΟ",
+   "direction": "ΚΗΦΙΣΙΑ"
+  },
+  {
+   "stasy_id": "stasy:φαληρο-metro",
+   "line": "M1",
+   "stop_id": "95",
+   "name": "ΦΑΛΗΡΟ",
+   "direction": "ΠΕΙΡΑΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:χαλανδρι-metro",
+   "line": "M3",
+   "stop_id": "100",
+   "name": "ΧΑΛΑΝΔΡΙ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:χαλανδρι-metro",
+   "line": "M3",
+   "stop_id": "101",
+   "name": "ΧΑΛΑΝΔΡΙ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  },
+  {
+   "stasy_id": "stasy:χολαργοσ-metro",
+   "line": "M3",
+   "stop_id": "104",
+   "name": "ΧΟΛΑΡΓΟΣ",
+   "direction": "Δ. ΠΛΑΚΕΝΤΙΑΣ"
+  },
+  {
+   "stasy_id": "stasy:χολαργοσ-metro",
+   "line": "M3",
+   "stop_id": "105",
+   "name": "ΧΟΛΑΡΓΟΣ",
+   "direction": "ΔΗΜΟΤΙΚΟ ΘΕΑΤΡΟ"
+  }
+ ]
+}

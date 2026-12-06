@@ -232,6 +232,8 @@ type cutRun struct {
 	first, last int64
 	after       int64   // the vehicle's first row after last, matched or not (0: none yet)
 	at, hi      float64 // share of the shape at the last fix, and the most it reached
+	sp          Span    // the span of the trip of the last fix
+	m           float64 // metres along that span at the last fix
 	fixes       int
 }
 
@@ -417,15 +419,25 @@ func (c *tripCounter) cut(t int64, veh, trip string, sm float64) {
 	if r != nil && t <= r.last {
 		return // a copy of an older row (history writes each vehicle in time order)
 	}
-	if r != nil && r.key == key && t-r.last < int64(TripSlack/time.Second) && share >= r.at-RunBack {
-		r.last, r.at, r.hi, r.after = t, share, max(r.hi, share), 0
+	m := sm - sp.FromM
+	// Variants of one direction differ in length, so their shares do not compare: then the
+	// metres along the span do, against RunBack of the longer one.
+	back := false
+	if r != nil {
+		back = share < r.at-RunBack
+		if r.key == key && r.sp != sp {
+			back = m < r.m-RunBack*max(sp.ToM-sp.FromM, r.sp.ToM-r.sp.FromM)
+		}
+	}
+	if r != nil && r.key == key && t-r.last < int64(TripSlack/time.Second) && !back {
+		r.last, r.at, r.hi, r.after, r.sp, r.m = t, share, max(r.hi, share), 0, sp, m
 		r.fixes++
 		return
 	}
 	if r != nil {
-		c.endRun(r, t, line == r.line && (key != r.key || share < r.at-RunBack))
+		c.endRun(r, t, line == r.line && (key != r.key || back))
 	}
-	c.runs[veh] = &cutRun{key: key, line: line, first: t, last: t, at: share, hi: share, fixes: 1}
+	c.runs[veh] = &cutRun{key: key, line: line, first: t, last: t, at: share, hi: share, sp: sp, m: m, fixes: 1}
 }
 
 // fix notes a row of vehicle veh at time t, matched or not: it was not silent (CutLow).

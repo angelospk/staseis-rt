@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: staseis-rt
-  version: "1 (contract rev 25)"
+  version: "1 (contract rev 26)"
   summary: Live positions and GTFS-Realtime for OASA buses and trolleys in Athens.
   description: |
     Free public API, no key. Live data comes from `https://transit.haroldpoi.dev`; the static map
@@ -1758,11 +1758,18 @@ paths:
         `Cache-Control: public, max-age=60`; `max-age=5` when a Source is `warming_up` or `down`,
         or before the planner's first timetable is built (then `itineraries: []`). No `ETag`.
         Clients round `from` and `to` to 4 decimals and `after` to the minute.
+
+        Rev 26: `planner` names the planner that answered, `raptor` or `motis` (MOTIS 2, with
+        `--plan-engine motis`); a MOTIS failure, timeout or empty answer falls back to RAPTOR. For
+        `motis` the walks follow the streets and carry `steps`. The citybus.gr cities answer the
+        same at `/{city}/v2/plan` when the server runs with `--motis-url` (always `planner: motis`;
+        a MOTIS failure gives `itineraries: []` and the Source `{id: motis, state: down}`; at most
+        4 plans at once).
       parameters:
         - name: from
           in: query
           required: true
-          description: "`lat,lon`, decimal degrees, inside Attica (lat 37.6-38.4, lon 23.2-24.2)."
+          description: "`lat,lon`, decimal degrees, inside the city's area (Athens lat 37.6-38.4, lon 23.2-24.2; Thessaloniki lat 40.3-41.0, lon 22.6-23.4)."
           schema: {type: string}
           example: "37.97527,23.73552"
         - name: to
@@ -1804,6 +1811,7 @@ paths:
                 to: {lat: 37.8739, lon: 23.754}
                 after: 1793227800
                 last: true
+                planner: raptor
                 itineraries:
                   - depart_at: 1793230200
                     arrive_at: 1793231859
@@ -1824,7 +1832,7 @@ paths:
                   - {id: proastiakos, state: ok, updated_at: 1793227500}
         "400":
           description: |
-            `bad_from`, `bad_to` (not `lat,lon`), `outside_area` (a point outside Attica),
+            `bad_from`, `bad_to` (not `lat,lon`), `outside_area` (a point outside the city's area),
             `bad_after` (not Unix seconds, or outside the allowed span), `bad_n` (not 1-5).
           content:
             application/json:
@@ -2556,10 +2564,16 @@ components:
           description: By shape id (the live `variant`).
           additionalProperties:
             type: object
-            required: [headsign, direction, shape, stops]
+            required: [headsign, direction, length_m, shape, stops]
             properties:
               headsign: {type: string}
               direction: {type: integer, enum: [0, 1]}
+              length_m:
+                type: integer
+                minimum: 0
+                description: |
+                  Rev 20: the length of `shape` in the server's metres, the unit of a live
+                  vehicle's `along_m` (CONTRACT.md, "Along the static shape").
               shape:
                 type: array
                 items:
@@ -3558,11 +3572,26 @@ components:
         lat: {type: number}
         lon: {type: number}
 
+    PlanStep:
+      type: object
+      description: "One street step of a walk (rev 26, `planner: motis`)."
+      required: [turn, street, distance_m, lat, lon]
+      properties:
+        turn: {type: string, description: "Lower case, as MOTIS gives it: `continue`, `left`, `stairs`, ..."}
+        street: {type: string, description: "The street's name; may be empty."}
+        distance_m: {type: integer}
+        lat: {type: number, description: Where the step starts.}
+        lon: {type: number}
+
     PlanWalk:
       type: object
       required: [kind, from, to, depart_at, arrive_at, distance_m, shape]
       properties:
         kind: {type: string, enum: [walk]}
+        steps:
+          type: array
+          description: "The street steps of the walk, in order (rev 26; `planner: motis` only, else missing)."
+          items: {$ref: "#/components/schemas/PlanStep"}
         from: {$ref: "#/components/schemas/PlanPlace"}
         to: {$ref: "#/components/schemas/PlanPlace"}
         depart_at: {type: integer, format: int64}
@@ -3572,10 +3601,10 @@ components:
           description: "`depart_at` + the walk's time (`distance_m` / 1.2 m/s rounded up, + 120 s at a metro or suburban Stop)."
         distance_m:
           type: integer
-          description: Straight line × 1.3, whole metres; 0 at a change inside one Stop.
+          description: "Straight line × 1.3, whole metres (with `planner: motis`, the street length); 0 at a change inside one Stop."
         shape:
           type: array
-          description: The straight line from `from` to `to` (2 points; a later rev may follow the streets).
+          description: "The straight line from `from` to `to` (2 points); with `planner: motis` (rev 26) the path along the streets."
           items: {type: array, items: {type: number}, minItems: 2, maxItems: 2}
 
     PlanRide:
@@ -3632,6 +3661,10 @@ components:
       type: object
       required: [service_day, from, to, after, last, itineraries, walk_only, lines, stops, sources]
       properties:
+        planner:
+          type: string
+          enum: [raptor, motis]
+          description: "The planner that answered (rev 26). Older responses lack the key: treat it as `raptor`."
         service_day:
           type: string
           format: date

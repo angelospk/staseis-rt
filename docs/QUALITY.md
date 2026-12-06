@@ -125,11 +125,11 @@ City facts that change what is possible:
   never load a whole day per city.
 - Disk is not a limit (174 GB free). citybus history is about 11 MB/day, kept 30 days.
   Stats JSON is 2–12 KB per city-day; the #169 blocks add 0.1–5 KB.
-- **Gap** (#175): no `history-citybus-*` GitHub Release exists yet. The code works (a run on a
-  copy of the VPS history builds 2026-11-12: 11 MB, 624 378 rows), but
-  `deploy/atrt-history-release.{service,timer}` and its token were never installed on oracle-vm.
-  The history there starts 2026-11-11 09:00 UTC, so the first full day (2026-11-12) is pruned
-  about 2026-12-12. Install steps: [citybus.md](citybus.md) (History releases).
+- History releases (#175): `atrt-history-release.timer` runs on `vps-atrt` since 2026-12-03
+  (05:30 and 11:30 Athens). Its first run uploaded 2026-11-12 to 2026-12-02 as
+  `history-citybus-2026-11` and `history-citybus-2026-12`. 2026-11-30 lacks the hours
+  2026-11-29T22 to 2026-11-30T02 UTC (the move from oracle-vm). Steps: [citybus.md](citybus.md)
+  (History releases).
 - Live quality (#173), measured on the replay of 2026-10-27 08:00 (48 887 fixes, 1074 buses):
   14.5 µs per fix (the tracker, the usual lookup with its hourly cache, the level), about 0.15 ms
   CPU per second of Athens traffic; rating every segment of every shape takes 2.8 ms. Memory:
@@ -137,7 +137,8 @@ City facts that change what is possible:
   hours). Athens runs in a
   200 MB container (`compose.yaml`); oracle-vm (citybus) gets none of it.
 - Day files are written once after the day ends. A changed formula applies to new days only,
-  unless old days are rewritten with `--force` (production; ask Harold).
+  unless old days are rewritten with `--force` (production; ask Harold). For Thessaloniki pass
+  `--city thessaloniki` too, or the rewritten days have no `headways` (rt#183).
 
 ## What the user sees (web `athens-transit-map`, app `athens-transit-app`)
 
@@ -167,7 +168,7 @@ and says «Προχθές» instead of «Χθες». Neither file: no pill.
 - The direction control under the pill is always the two-segment control; the header shows the
   line chip and the line name.
 
-The app shows none of it yet. The web stats view (`src/lib/ui/StatsView.svelte`) shows trips run, buses on the road, network speed and slowest/fastest lines.
+The app (`athens-transit-app`, v0.4.0, main 2f50c93) shows the same pill on the line card (`lib/ui/quality_pill.dart`: 3-bar meter, a tap opens the day and the last 7 days), a level ring round each bus of the open line and of the starred lines, and a yellow or red halo on slow parts of the open line (`lib/ui/map_screen.dart`, live levels above). The web stats view (`src/lib/ui/StatsView.svelte`) shows trips run, buses on the road, network speed and slowest/fastest lines.
 
 Agreed design (Harold, 2026-11-13; mockup `athens-transit-map/docs/mockups/quality-v2.html`, refined
 by v3 above: neutral copy, level meter instead of words like «Αραιά»;
@@ -200,7 +201,7 @@ band for this hour and where today is now.
    inter-stop travel times for the researcher.
 6. "Today vs typical" ranges.
 
-Side work: #168 (citybus board GPS lag), #175 (install the citybus history release on oracle-vm).
+Side work: #168 (citybus board GPS lag), #175 (citybus history releases, done 2026-12-03 on vps-atrt).
 
 ## How to update
 
