@@ -20,6 +20,7 @@ on:
         default: false
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 concurrency:
@@ -39,6 +40,23 @@ jobs:
       - run: go build -o atrt ./cmd/atrt
       - id: snap
         run: ./atrt snapshot --if-changed=${{ inputs.force != true }} --work work --out dist --site site
+      - name: Alert when the published GTFS has expired
+        if: steps.snap.outputs.expires != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPIRES: ${{ steps.snap.outputs.expires }}
+        run: |
+          today=$(TZ=Europe/Athens date +%F)
+          if [[ "$EXPIRES" < "$today" ]]; then
+            title='GTFS: the published OASA feed has expired'
+            open=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")] | length")
+            if [ "$open" = 0 ]; then
+              gh issue create --title "$title" --body "The published OASA GTFS expired on $EXPIRES.
+          Package: https://data.gov.gr/api/3/action/package_show?id=fb049bb1-aea6-4443-95fa-8b941dd6a057
+          Opened by the gtfs workflow; close it when a current GTFS is published."
+            fi
+          fi
       - name: Publish release assets
         if: steps.snap.outputs.changed == 'true'
         env:
