@@ -28,16 +28,17 @@ func snapshot(args []string) error {
 	ifChanged := fs.Bool("if-changed", false, "do nothing when the published GTFS equals the one in --manifest-url")
 	manifestURL := fs.String("manifest-url", release.DefaultBaseURL+release.ManifestName, "current manifest, for --if-changed")
 	names := fs.Bool("names", true, "fetch English line names from OASA telematics (1 request)")
+	ckan := fs.String("ckan", upstreamgtfs.Package, "CKAN package_show of the OSY dataset")
 	fs.Parse(args)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
 	client := &http.Client{Timeout: 10 * time.Minute}
-	setOutput := func(changed bool) {
+	setOutput := func(changed bool, expires string) {
 		if p := os.Getenv("GITHUB_OUTPUT"); p != "" {
 			f, err := os.OpenFile(p, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
 			if err == nil {
-				fmt.Fprintf(f, "changed=%v\n", changed)
+				fmt.Fprintf(f, "changed=%v\nexpires=%s\n", changed, expires)
 				f.Close()
 			}
 		}
@@ -46,8 +47,13 @@ func snapshot(args []string) error {
 	var v upstreamgtfs.Version
 	path := *gtfsZip
 	if path == "" {
-		var err error
-		if v, err = upstreamgtfs.Head(ctx, client, upstreamgtfs.URL); err != nil {
+		// No fallback URL: when CKAN fails the run fails and the published release stays.
+		url, err := upstreamgtfs.FetchResourceURL(ctx, client, *ckan, upstreamgtfs.Resource)
+		if err != nil {
+			return err
+		}
+		fmt.Println("GTFS url:", url)
+		if v, err = upstreamgtfs.Head(ctx, client, url); err != nil {
 			return err
 		}
 		if *ifChanged {
@@ -55,7 +61,7 @@ func snapshot(args []string) error {
 				fmt.Fprintln(os.Stderr, "no usable current manifest, building:", err)
 			} else if v.Same(upstreamgtfs.Version{ETag: cur.ETag, LastModified: cur.LastModified, Size: cur.GTFSSize}) {
 				fmt.Println("GTFS unchanged:", v.ETag, v.LastModified)
-				setOutput(false)
+				setOutput(false, cur.GTFSExpires)
 				return nil
 			}
 		}
@@ -63,7 +69,7 @@ func snapshot(args []string) error {
 			return err
 		}
 		path = filepath.Join(*work, "osy_gtfs.zip")
-		if v, err = upstreamgtfs.Download(ctx, client, upstreamgtfs.URL, path); err != nil {
+		if v, err = upstreamgtfs.Download(ctx, client, url, path); err != nil {
 			return err
 		}
 	}
@@ -88,7 +94,7 @@ func snapshot(args []string) error {
 	}
 	fmt.Printf("built GTFS %s (expires %s): %d trips, %d lines, snapshot %d bytes, in %s\n",
 		m.GTFSVersion, m.GTFSExpires, len(f.Trips), len(f.Lines()), m.Size, time.Since(start).Round(time.Millisecond))
-	setOutput(true)
+	setOutput(true, m.GTFSExpires)
 	return nil
 }
 

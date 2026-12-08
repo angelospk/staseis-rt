@@ -690,7 +690,7 @@ runs leave 9–21 min before their code).
 ## GTFS-Realtime details
 
 - `trip_id`, `route_id` and `stop_id` refer to the official OASA static GTFS
-  ([osy_gtfs.zip on data.gov.gr](https://data.gov.gr/dataset/fb049bb1-aea6-4443-95fa-8b941dd6a057/resource/119db488-16ea-4c76-b560-41c472872390/download/osy_gtfs.zip)). Use the version in `/v1/status`.
+  ([osy_gtfs.rar on data.gov.gr, a zip despite the name](https://data.gov.gr/dataset/fb049bb1-aea6-4443-95fa-8b941dd6a057/resource/119db488-16ea-4c76-b560-41c472872390/download/osy_gtfs.rar)). Use the version in `/v1/status`.
 - The feeds are `FULL_DATASET`. `header.timestamp` is the build time, or the newest vehicle fix if that is later.
 - VehiclePositions has one entity per vehicle (`vehicle-{id}`). A vehicle that is not matched
   to a trip has a trip descriptor with only `route_id`.
@@ -717,7 +717,7 @@ intended: the line is known even when the trip is not.
 To repeat it (batch mode, needs the static GTFS that the feed uses):
 
 ```bash
-mkdir -p rt/vp && curl -sL -o rt/gtfs.zip https://data.gov.gr/dataset/fb049bb1-aea6-4443-95fa-8b941dd6a057/resource/119db488-16ea-4c76-b560-41c472872390/download/osy_gtfs.zip
+mkdir -p rt/vp && curl -sL -o rt/gtfs.zip https://data.gov.gr/dataset/fb049bb1-aea6-4443-95fa-8b941dd6a057/resource/119db488-16ea-4c76-b560-41c472872390/download/osy_gtfs.rar
 for i in 1 2 3 4 5; do
   curl -s -o "rt/vp/VehiclePositions-$(date -u +%Y-%m-%dT%H-%M-%SZ).pb" https://transit.haroldpoi.dev/v1/gtfs-rt/vehicle_positions.pb
   sleep 30

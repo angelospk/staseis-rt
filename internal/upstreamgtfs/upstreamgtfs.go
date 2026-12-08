@@ -13,10 +13,14 @@ import (
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 )
 
-// URL is the official OSY (bus/trolley) feed. It redirects to a signed blob URL; the version
-// headers are those of the final response.
-const URL = "https://data.gov.gr/dataset/fb049bb1-aea6-4443-95fa-8b941dd6a057/resource/" +
-	"119db488-16ea-4c76-b560-41c472872390/download/osy_gtfs.zip"
+// Package is the CKAN package_show of the official OSY (bus/trolley) dataset.
+const Package = "https://data.gov.gr/api/3/action/package_show?id=fb049bb1-aea6-4443-95fa-8b941dd6a057"
+
+// Resource is the id of the OSY feed resource. The id is stable, the file name is not: it
+// changed from osy_gtfs.zip to osy_gtfs.rar on 2026-11-18 (issue #222), so resolve the URL
+// from Package. The download redirects to a signed blob URL; the version headers are those of
+// the final response.
+const Resource = "119db488-16ea-4c76-b560-41c472872390"
 
 const userAgent = "athens-transit-rt/1.0 (+https://github.com/angelospk/athens-transit-rt)"
 

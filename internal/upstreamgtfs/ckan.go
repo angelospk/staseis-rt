@@ -88,8 +88,48 @@ func PickSlice(ss []Slice, now time.Time) (Slice, bool) {
 	return best, ok
 }
 
+// ResourceURL returns the url of resource id in a package_show answer.
+func ResourceURL(body []byte, id string) (string, error) {
+	var p ckanPackage
+	if err := json.Unmarshal(body, &p); err != nil {
+		return "", fmt.Errorf("ckan package: %w", err)
+	}
+	if !p.Success {
+		return "", errors.New("ckan package: success is false")
+	}
+	for _, r := range p.Result.Resources {
+		if r.ID != id {
+			continue
+		}
+		u := strings.TrimSpace(r.URL)
+		if u == "" {
+			return "", fmt.Errorf("ckan package: resource %s has no url", id)
+		}
+		return u, nil
+	}
+	return "", fmt.Errorf("ckan package: resource %s not found", id)
+}
+
+// FetchResourceURL reads the package_show answer at pkgURL and returns the url of resource id.
+func FetchResourceURL(ctx context.Context, client *http.Client, pkgURL, id string) (string, error) {
+	body, err := getCKAN(ctx, client, pkgURL)
+	if err != nil {
+		return "", err
+	}
+	return ResourceURL(body, id)
+}
+
 // FetchCKAN reads the package_show answer at url.
 func FetchCKAN(ctx context.Context, client *http.Client, url string) ([]Slice, error) {
+	body, err := getCKAN(ctx, client, url)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCKAN(body)
+}
+
+// getCKAN returns the body (up to maxCKANBody) of a 200 answer at url.
+func getCKAN(ctx context.Context, client *http.Client, url string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -103,9 +143,5 @@ func FetchCKAN(ctx context.Context, client *http.Client, url string) ([]Slice, e
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxCKANBody))
-	if err != nil {
-		return nil, err
-	}
-	return ParseCKAN(body)
+	return io.ReadAll(io.LimitReader(resp.Body, maxCKANBody))
 }
