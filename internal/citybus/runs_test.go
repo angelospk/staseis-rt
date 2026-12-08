@@ -477,6 +477,32 @@ func TestVehicleCarriesItsRun(t *testing.T) {
 	if v := v2["vehicles"].([]any)[0].(map[string]any); v["run"] != "t:run:7:"+today {
 		t.Fatalf("v2 device: %v", v["run"])
 	}
+	// That run is a guess from the timetable (#200): trip_guess (v1) and run_guess (v2) say so.
+	if v := v1["vehicles"].([]any)[0].(map[string]any); v["trip_guess"] != true {
+		t.Fatalf("v1 device: trip_guess %v", v["trip_guess"])
+	}
+	if v := v2["vehicles"].([]any)[0].(map[string]any); v["run_guess"] != true {
+		t.Fatalf("v2 device: run_guess %v", v["run_guess"])
+	}
+}
+
+// A bus whose own code names its run is no guess; neither is a bus with no run (#200).
+func TestCodedRunIsNoGuess(t *testing.T) {
+	c, s, today, _, _ := runCity(t, t.TempDir(), nil)
+	run, extra := codeOf(today, "10", t1720), codeOf(today, "10", 16*3600+33*60)
+	boardWith(t, c, [2]string{run, "25.115"}, [2]string{extra, "25.125"})
+	_, v1 := getBody(t, s, "/t/v1/lines/1")
+	_, v2 := getBody(t, s, "/t/v2/lines/t:1/vehicles")
+	for _, v := range v1["vehicles"].([]any) {
+		if g := v.(map[string]any)["trip_guess"]; g != false {
+			t.Fatalf("v1 %v: trip_guess %v", v.(map[string]any)["id"], g)
+		}
+	}
+	for _, v := range v2["vehicles"].([]any) {
+		if g := v.(map[string]any)["run_guess"]; g != false {
+			t.Fatalf("v2 %v: run_guess %v", v.(map[string]any)["id"], g)
+		}
+	}
 }
 
 func TestRunIsRunningOnlyWhenCountedAndFresh(t *testing.T) {

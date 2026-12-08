@@ -14,7 +14,10 @@ Source of truth: `athens-transit-rt/docs/CONTRACT.md`. The frontend keeps a copy
   frontend repo by whoever made it (backend thread opens the copy as a commit or
   issue on the frontend repo).
 
-Revision: 26 (2026-12-04): `GET /v2/plan` (and `/{city}/v2/plan` of the citybus.gr cities, new) gets
+Revision: 27 (2026-12-08): the vehicles of the citybus.gr cities get `run_guess` (`/v2`) and
+`trip_guess` (`/v1/lines/{line}`), true when the run is a timetable match, not the bus's own code;
+absent means false;
+rev 26 (2026-12-04): `GET /v2/plan` (and `/{city}/v2/plan` of the citybus.gr cities, new) gets
 `planner`; with `planner: "motis"` the walks get `steps` and follow the streets
 ([§9](#9-trip-planner-v2plan-rev-16)); everything else as before;
 rev 25 (2026-11-30): the `trips` of the daily statistics files (and each of its `by_line[]`)
@@ -104,6 +107,7 @@ The frontend combines lines in the browser. Max 5 lines per client (enforced in 
 }
 ```
 
+- `trip_guess` (rev 27, optional): true when the run is matched from the timetable by time and place (the bus sends a device id, not its run code); show it as probable. citybus cities only; absent means false. Contract rev 27.
 - `trip_id`, `trip_label`, `delay_s`, `next_stop_id` are `null` when the vehicle is
   not matched to a scheduled trip. `bearing` may be `null`.
 - `at_terminus` (rev 9): `true` when the vehicle is matched and waiting at the first stop of
@@ -613,6 +617,7 @@ and compare them; they never parse them.
   build time of the snapshot. `bearing` may be `null`.
 - `delay_s`: `null` when there is no live signal (always for metro/tram).
 - `run`: Run id, `null` when the Vehicle is not matched to a Run.
+- `run_guess` (rev 27, optional): true when the run is matched from the timetable by time and place (the bus sends a device id, not its run code); show it as probable. citybus cities only; absent means false. Contract rev 27.
 - `next_stop`: Stop id, `null` when unmatched.
 - `at_terminus` (rev 9): `true` when a bus or trolley is matched and waiting at the first Stop
   of its Run (the `/v1` meaning); always `false` for metro, tram and suburban. Present in tiles
