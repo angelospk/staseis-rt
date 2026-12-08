@@ -99,6 +99,7 @@ percent-encoded. Latin look-alikes also work (`A1` → `Α1`).
 
 - `trip_id`, `trip_label`, `delay_s` and `next_stop_id` are `null` when the vehicle is not
   matched to a scheduled trip. `bearing` and `variant` may be `null`.
+- `trip_guess` (optional, bool): true when the run is matched from the timetable by time and place (the bus sends a device id, not its run code); show it as probable. citybus cities only; absent means false. Contract rev 27.
 - `at_terminus` is `true` when the vehicle is matched and waiting at the first stop of its
   trip; its `delay_s` is then a departure delay.
 - Refetch at `next_update_at`, not earlier: until then the answer does not change.

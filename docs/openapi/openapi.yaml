@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: staseis-rt
-  version: "1 (contract rev 26)"
+  version: "1 (contract rev 27)"
   summary: Live positions and GTFS-Realtime for OASA buses and trolleys in Athens.
   description: |
     Free public API, no key. Live data comes from `https://transit.haroldpoi.dev`; the static map
@@ -2096,6 +2096,9 @@ components:
             trip_label:
               type: [string, "null"]
               description: Departure time and direction, e.g. `00:15 ΣΥΝΤΑΓΜΑ → ΠΕΙΡΑΙΑΣ`.
+            trip_guess:
+              type: boolean
+              description: "true when the run is matched from the timetable by time and place (the bus sends a device id, not its run code); show it as probable. citybus cities only; absent means false. Contract rev 27."
             next_stop_id:
               type: [string, "null"]
               description: GTFS `stop_id` of the next stop.
@@ -3090,6 +3093,9 @@ components:
         run:
           type: [string, "null"]
           description: Run id; `null` when the vehicle is not matched to a Run.
+        run_guess:
+          type: boolean
+          description: "true when the run is matched from the timetable by time and place (the bus sends a device id, not its run code); show it as probable. citybus cities only; absent means false. Contract rev 27."
         mode:
           type: string
           enum: [bus, trolley, metro, tram, suburban]

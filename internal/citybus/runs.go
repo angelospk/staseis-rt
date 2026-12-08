@@ -43,6 +43,12 @@ func runOf(r *Route, s Sighting) (date string, dep int, ok bool) {
 	return s.RunDate, s.RunDep, s.RunDate != ""
 }
 
+// guessed: the run of a sighting comes from the timetable time match, not from its code (#200).
+func guessed(s Sighting) bool {
+	_, _, coded := runCode(s.ID)
+	return !coded && s.RunDate != ""
+}
+
 // Time match of a device-id bus (#149): of the trips of yesterday's and today's service day, the
 // one whose time where the bus is lies from timeEarly before to timeLate after now. Only a bus
 // timeFromM along its route counts (one at the start can wait there for any run), and only one

@@ -91,10 +91,12 @@ func (c *City) v2Vehicle(p Placed) obj {
 	mo := motionObj(motion(&p))
 	mo["path_speeds"], mo["knots"] = nil, nil
 	var run any
+	guess := false
 	if t, date, _ := c.runOfRoute(p.Route, p.S); t != nil {
 		run = c.Conf.ID + ":run:" + t.ID + ":" + date
+		guess = guessed(p.S)
 	}
-	return obj{"id": c.lid(p.S.ID), "line": c.lid(p.Route.Line), "run": run, "mode": "bus", "headsign": p.Route.Name, "label": nil,
+	return obj{"id": c.lid(p.S.ID), "line": c.lid(p.Route.Line), "run": run, "run_guess": guess, "mode": "bus", "headsign": p.Route.Name, "label": nil,
 		"position": obj{"kind": p.Kind, "lat": p.Lat, "lon": p.Lon, "bearing": p.Bearing, "at": p.At},
 		"delay_s":  nil, "next_stop": c.lid(p.Route.Stops[p.NextIdx]), "at_terminus": false, "direction": p.Route.Dir,
 		"motion": mo, "source": c.Conf.ID}
@@ -293,12 +295,14 @@ func (c *City) v1Line(code string) obj {
 	for _, p := range c.live.placed(now, code) {
 		o := v1Vehicle(p, true)
 		var tripID, label any
+		guess := false
 		if t, _, l := c.runOfRoute(p.Route, p.S); t != nil {
-			tripID, label = t.ID, l
+			tripID, label, guess = t.ID, l, guessed(p.S)
 		} else if l != "" {
 			label = l
 		}
 		o["route_code"], o["trip_id"], o["trip_label"], o["next_stop_id"] = p.Route.Code, tripID, label, p.Route.Stops[p.NextIdx]
+		o["trip_guess"] = guess
 		vs = append(vs, o)
 	}
 	return obj{"line": code, "updated_at": now, "next_update_at": now + 10, "vehicles": vs}

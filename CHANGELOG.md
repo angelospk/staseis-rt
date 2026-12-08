@@ -8,6 +8,13 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
 
 ## Unreleased
 
+### citybus.gr: a guessed run says so (contract rev 27)
+- A citybus.gr bus that sends a device id has its run matched from the timetable by time and place.
+  The vehicles of `/{city}/v2/lines/{line}/vehicles` get `run_guess` and those of
+  `/{city}/v1/lines/{line}` get `trip_guess`: `true` when the run is such a guess, so a client can
+  show it as probable. Optional; Athens and Thessaloniki do not send them (absent means false)
+  ([#200](https://github.com/angelospk/staseis-rt/issues/200)).
+
 ### Stop-board ETAs follow today's traffic
 - `/v1/stops` and the `/v2` stop boards time the way to the stop with the live road speeds (buses
   of any line in the last 20 min, as `path_speeds` already did) blended into the 14-day typical
