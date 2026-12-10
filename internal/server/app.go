@@ -766,7 +766,8 @@ func (a *App) Run(ctx context.Context) error {
 		a.meta.Refresh()
 	}
 	if a.cfg.HistoryMaxBytes > 0 {
-		h, err := history.Open(filepath.Join(a.cfg.StateDir, "history"), a.cfg.HistoryMaxBytes, a.cfg.HistoryKeep, a.now, a.log)
+		histDir := filepath.Join(a.cfg.StateDir, "history")
+		h, err := history.Open(histDir, a.cfg.HistoryMaxBytes, a.cfg.HistoryKeep, a.now, a.log)
 		if err != nil {
 			return err
 		}
@@ -774,6 +775,11 @@ func (a *App) Run(ctx context.Context) error {
 		a.hist = h
 		a.matchMu.Unlock()
 		defer h.Close()
+		if seen, starts, err := a.restoreToday(histDir); err != nil {
+			a.log.Warn("seen/starts: restore from history", "err", err)
+		} else if seen > 0 || starts > 0 {
+			a.log.Info("seen/starts: restored from history", "seen_trips", seen, "run_starts", starts)
+		}
 		go a.dailyStats(ctx)
 		go a.typicalSpeeds(ctx)
 		go a.usualPasses(ctx)
