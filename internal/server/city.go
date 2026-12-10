@@ -15,6 +15,7 @@ type TileBox struct{ South, West, North, East float64 }
 // City is what differs between the cities one build can serve.
 type City struct {
 	ID      string
+	BusNS   string  // /v2 namespace & source id for buses ("oasa" in Athens, "oseth" in Thessaloniki)
 	Lat0    float64 // reference latitude of the geo projection
 	TileBox TileBox // the area vehicle tiles exist for
 	// PlanBox is the area /v2/plan accepts; a point outside it is 400 outside_area.
@@ -34,11 +35,11 @@ type City struct {
 func CityByID(id string) (City, error) {
 	switch id {
 	case "", "athens":
-		return City{ID: "athens", Lat0: 37.98, TileBox: TileBox{37.5, 22.9, 38.5, 24.5}, Rail: true,
+		return City{ID: "athens", BusNS: "oasa", Lat0: 37.98, TileBox: TileBox{37.5, 22.9, 38.5, 24.5}, Rail: true,
 			PlanBox:       TileBox{37.6, 23.2, 38.4, 24.2},
 			TelematicsURL: telematics.BaseURL}, nil
 	case "thessaloniki":
-		return City{ID: "thessaloniki", Lat0: 40.63, TileBox: TileBox{40.3, 22.6, 41.0, 23.4},
+		return City{ID: "thessaloniki", BusNS: "oseth", Lat0: 40.63, TileBox: TileBox{40.3, 22.6, 41.0, 23.4},
 			PlanBox:       TileBox{40.3, 22.6, 41.0, 23.4},
 			TelematicsURL: "https://telematics.oasth.gr/api/", GTFSStopIDs: true,
 			OSETHURL: "https://oseth.com.gr/el/telematics-api",

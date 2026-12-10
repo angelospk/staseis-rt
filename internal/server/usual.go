@@ -100,16 +100,17 @@ func (o *oasaAdapter) Usual(stopID string, now time.Time, arrivals []model.Arriv
 	if err != nil {
 		return nil
 	}
+	prefix := o.a.busPrefix()
 	out := o.a.usualAt(w, i, now, func() map[[2]string][]int64 {
 		near := map[[2]string][]int64{}
 		for _, ar := range arrivals {
-			k := [2]string{strings.TrimPrefix(ar.Line, oasaPrefix), ar.Headsign}
+			k := [2]string{strings.TrimPrefix(ar.Line, prefix), ar.Headsign}
 			near[k] = append(near[k], ar.At)
 		}
 		return near
 	})
 	for k := range out {
-		out[k].Line = oasaPrefix + out[k].Line
+		out[k].Line = prefix + out[k].Line
 	}
 	return out
 }
