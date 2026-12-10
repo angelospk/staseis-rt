@@ -2,6 +2,7 @@ package motis
 
 import (
 	"context"
+	"math"
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/plan"
@@ -21,6 +22,77 @@ const altGrace = 300 * time.Millisecond
 // lastArrival: how long after the end of the service day a last=true option may arrive. Short,
 // so options of the next day (they leave after the end and are dropped) do not fill the count.
 const lastArrival = 30 * time.Minute
+
+// snapRetryM is the cardinal nudge distance used when MOTIS cannot snap an endpoint to a walkable
+// street (debugOutput n_start_offsets=0 or n_dest_offsets=0, staseis-rt#221).
+const snapRetryM = 90.0
+
+var snapNudges = [4][2]float64{
+	{snapRetryM, 0},
+	{0, snapRetryM},
+	{-snapRetryM, 0},
+	{0, -snapRetryM},
+}
+
+func nudge(p plan.LatLon, northM, eastM float64) plan.LatLon {
+	const mPerDegLat = 111_320.0
+	cosLat := math.Cos(p.Lat * math.Pi / 180)
+	if cosLat < 0.1 {
+		cosLat = 0.1
+	}
+	return plan.LatLon{
+		Lat: p.Lat + northM/mPerDegLat,
+		Lon: p.Lon + eastM/(mPerDegLat*cosLat),
+	}
+}
+
+// planWithSnapRetry calls c.Plan(ctx, q); if MOTIS returns 0 itineraries because from and/or to
+// failed to snap to a walkable street (n_start_offsets=0 or n_dest_offsets=0), it retries with up
+// to four 90 m cardinal nudges on the unsnapped endpoint(s) until both snap (staseis-rt#221).
+func (c *Client) planWithSnapRetry(ctx context.Context, q Query) (*Response, error) {
+	r, err := c.Plan(ctx, q)
+	if err != nil || len(r.Itineraries) > 0 {
+		return r, err
+	}
+	needFrom, needTo := r.unsnapped(q.ArriveBy)
+	if !needFrom && !needTo {
+		return r, nil
+	}
+	curFrom, curTo := q.From, q.To
+	for _, d := range snapNudges {
+		if ctx.Err() != nil {
+			break
+		}
+		q2 := q
+		if needFrom {
+			q2.From = nudge(q.From, d[0], d[1])
+		} else {
+			q2.From = curFrom
+		}
+		if needTo {
+			q2.To = nudge(q.To, d[0], d[1])
+		} else {
+			q2.To = curTo
+		}
+		r2, err2 := c.Plan(ctx, q2)
+		if err2 != nil {
+			continue
+		}
+		mFrom, mTo := r2.unsnapped(q.ArriveBy)
+		if needFrom && !mFrom {
+			curFrom = q2.From
+			needFrom = false
+		}
+		if needTo && !mTo {
+			curTo = q2.To
+			needTo = false
+		}
+		if len(r2.Itineraries) > 0 || (!needFrom && !needTo) {
+			return r2, nil
+		}
+	}
+	return r, nil
+}
 
 // Itineraries asks MOTIS for the n options of §9 that leave at or after `after` (last=true: the n
 // that leave latest before dayEnd; MOTIS is asked for arrivals until lastArrival after dayEnd,
@@ -59,7 +131,7 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 		return Select(kept, after, last, n)
 	}
 	if o.Access == nil {
-		r, err := c.Plan(ctx, q)
+		r, err := c.planWithSnapRetry(ctx, q)
 		if err != nil {
 			return nil, err
 		}
@@ -73,9 +145,9 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 	aq.Modes = noMetro
 	go func() {
 		defer close(done)
-		alt, _ = c.Plan(actx, aq)
+		alt, _ = c.planWithSnapRetry(actx, aq)
 	}()
-	r, err := c.Plan(ctx, q)
+	r, err := c.planWithSnapRetry(ctx, q)
 	if err != nil {
 		cancel() // no answer without the first query: do not wait for the second
 		<-done
