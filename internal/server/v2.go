@@ -76,10 +76,15 @@ type Adapter interface {
 }
 
 // adapter is the Adapter of an id's namespace, nil when none.
+// On cities whose bus namespace is not "oasa" (e.g. Thessaloniki's "oseth"), an incoming "oasa:" id
+// still routes to the bus adapter so existing clients and old links keep working.
 func (a *App) adapter(id string) Adapter {
 	ns := model.Namespace(id)
+	if ns == oasaNS && a.busNS() != oasaNS && len(id) > len(oasaPrefix) {
+		ns = a.busNS()
+	}
 	for _, ad := range a.adapters {
-		if ad.Namespace() == ns && len(id) > len(ns) {
+		if ad.Namespace() == ns && len(id) > len(model.Namespace(id))+1 {
 			return ad
 		}
 	}
@@ -370,7 +375,7 @@ func (a *App) adaptersIn(ns ...string) []Adapter {
 
 // busAdapters are the Sources of /v2/vehicles and its tiles: oasa only, so that map traffic
 // never opens the suburban stream.
-func (a *App) busAdapters() []Adapter { return a.adaptersIn(oasaNS) }
+func (a *App) busAdapters() []Adapter { return a.adaptersIn(a.busNS()) }
 
 // handleV2RailVehicles: metro and tram, placed from the STASY timetable, built per request
 // (about 60 trains). It never opens the suburban stream, so a map that shows the metro does

@@ -28,11 +28,27 @@ const (
 
 type oasaAdapter struct{ a *App }
 
-func (o *oasaAdapter) Namespace() string { return oasaNS }
+// busNS is this city's /v2 bus namespace ("oasa" in Athens, "oseth" in Thessaloniki).
+func (a *App) busNS() string {
+	if a.city.BusNS != "" {
+		return a.city.BusNS
+	}
+	return oasaNS
+}
+
+func (a *App) busPrefix() string { return a.busNS() + ":" }
+
+func (o *oasaAdapter) Namespace() string { return o.a.busNS() }
 
 func (o *oasaAdapter) Resolve(kind Kind, id string) string {
+	ns, prefix := o.a.busNS(), o.a.busPrefix()
+	if ns != oasaNS {
+		if rest, ok := strings.CutPrefix(id, oasaPrefix); ok {
+			id = prefix + rest
+		}
+	}
 	if kind == KindLine {
-		return oasaPrefix + o.a.canonLine(strings.TrimPrefix(id, oasaPrefix))
+		return prefix + o.a.canonLine(strings.TrimPrefix(id, prefix))
 	}
 	return id
 }
@@ -52,7 +68,7 @@ func (o *oasaAdapter) StateOf(now time.Time, lines []string) model.SourceState {
 
 func (o *oasaAdapter) state(now time.Time, lines []string) model.SourceState {
 	a := o.a
-	s := model.SourceState{ID: oasaNS, State: model.OK}
+	s := model.SourceState{ID: a.busNS(), State: model.OK}
 	a.mu.RLock()
 	w, lastOK, lastPublish := a.w, a.lastOK, a.lastPublish
 	a.mu.RUnlock()
@@ -78,8 +94,9 @@ func (a *App) dailyToday(now time.Time, lines []string) bool {
 	if len(lines) == 0 {
 		return a.anyDailyCached(today)
 	}
+	prefix := a.busPrefix()
 	for _, id := range lines {
-		if _, ok := a.dailyCached(strings.TrimPrefix(id, oasaPrefix), today); !ok {
+		if _, ok := a.dailyCached(strings.TrimPrefix(id, prefix), today); !ok {
 			return false
 		}
 	}
@@ -110,9 +127,10 @@ func (w *world) lineModes() map[string]string {
 }
 
 func (o *oasaAdapter) lineModel(w *world, line string) model.Line {
+	ns, prefix := o.a.busNS(), o.a.busPrefix()
 	li := staticsite.LineInfo(w.feed, o.a.meta.Snapshot().Lines, line)
-	out := model.Line{ID: oasaPrefix + line, Mode: li.Kind, Label: model.Ptr(line), Name: li.Name,
-		Color: li.Color, TextColor: li.TextColor, Source: oasaNS}
+	out := model.Line{ID: prefix + line, Mode: li.Kind, Label: model.Ptr(line), Name: li.Name,
+		Color: li.Color, TextColor: li.TextColor, Source: ns}
 	if li.NameEn != "" {
 		out.NameEn = model.Ptr(li.NameEn)
 	}
@@ -137,7 +155,7 @@ func (o *oasaAdapter) line(id string) (*world, string, error) {
 	if w == nil {
 		return nil, "", errWarming
 	}
-	native, ok := strings.CutPrefix(id, oasaPrefix)
+	native, ok := strings.CutPrefix(id, o.a.busPrefix())
 	if !ok || len(w.feed.TripsForLine(native)) == 0 {
 		return nil, "", errUnknown
 	}
@@ -168,10 +186,11 @@ func (o *oasaAdapter) Line(id string) (*LineDetail, error) {
 		if got, ok := dirs[w.feed.ShapeIndex(shape)]; ok {
 			dir = got
 		}
-		p := model.Pattern{ID: oasaPrefix + shape, Headsign: v.Headsign, Direction: dir, Shape: v.Shape,
+		prefix := o.a.busPrefix()
+		p := model.Pattern{ID: prefix + shape, Headsign: v.Headsign, Direction: dir, Shape: v.Shape,
 			Stops: make([]string, len(v.Stops))}
 		for i, s := range v.Stops {
-			p.Stops[i] = oasaPrefix + s
+			p.Stops[i] = prefix + s
 			if _, ok := d.Stops[p.Stops[i]]; !ok {
 				d.Stops[p.Stops[i]] = o.stopModel(w, w.feed.StopIndex(s))
 			}
@@ -187,11 +206,12 @@ func (o *oasaAdapter) stopModel(w *world, i int32) model.Stop {
 	modes := w.lineModes()
 	lines := append([]string(nil), w.stopLines[i]...)
 	sortLines(lines, func(l string) (string, string) { return modes[l], l })
-	out := model.Stop{ID: oasaPrefix + st.ID, Name: st.Name, Code: st.Code, Lat: round5(st.Lat), Lon: round5(st.Lon),
-		Modes: []string{}, Lines: make([]string, len(lines)), Source: oasaNS}
+	ns, prefix := o.a.busNS(), o.a.busPrefix()
+	out := model.Stop{ID: prefix + st.ID, Name: st.Name, Code: st.Code, Lat: round5(st.Lat), Lon: round5(st.Lon),
+		Modes: []string{}, Lines: make([]string, len(lines)), Source: ns}
 	seen := map[string]bool{}
 	for k, l := range lines {
-		out.Lines[k] = oasaPrefix + l
+		out.Lines[k] = prefix + l
 		if m := modes[l]; !seen[m] {
 			seen[m] = true
 			out.Modes = append(out.Modes, m)
@@ -221,7 +241,7 @@ func (o *oasaAdapter) stop(id string) (*world, int32, error) {
 	if w == nil {
 		return nil, -1, errWarming
 	}
-	native, ok := strings.CutPrefix(id, oasaPrefix)
+	native, ok := strings.CutPrefix(id, o.a.busPrefix())
 	i := w.feed.StopIndex(native)
 	if !ok || i < 0 {
 		return nil, -1, errUnknown
@@ -247,18 +267,19 @@ func (o *oasaAdapter) Arrivals(_ context.Context, stopID string, now time.Time) 
 	if err != nil {
 		return nil, err
 	}
+	ns, prefix := o.a.busNS(), o.a.busPrefix()
 	var rows []model.Arrival
 	ours := map[[2]string]bool{} // line, vehicle
 	for _, row := range o.a.stopRows(w, i, w.stopLines[i], now, v2Horizon,
 		func(l string) (telematics.DailySchedule, bool) { return o.a.dailyCached(l, gtfs.Midnight(now)) }) {
-		ar := model.Arrival{Line: oasaPrefix + row.Line, Stop: stopID, Headsign: row.Headsign, At: row.At,
+		ar := model.Arrival{Line: prefix + row.Line, Stop: stopID, Headsign: row.Headsign, At: row.At,
 			ScheduledAt: row.Scheduled, Source: model.SourceTable}
 		if row.TripID != nil {
-			ar.Run = model.Ptr(model.RunID(oasaNS, *row.TripID, row.day, gtfs.Athens))
+			ar.Run = model.Ptr(model.RunID(ns, *row.TripID, row.day, gtfs.Athens))
 		}
 		live := row.Source == "live"
 		if live {
-			ar.Source, ar.Vehicle, ar.VehicleLabel = model.SourceLive, model.Ptr(oasaPrefix+row.Vehicle), model.Ptr(row.Vehicle)
+			ar.Source, ar.Vehicle, ar.VehicleLabel = model.SourceLive, model.Ptr(prefix+row.Vehicle), model.Ptr(row.Vehicle)
 			if row.TripID != nil {
 				ar.DelayS = model.Ptr(row.DelayS)
 			}
@@ -278,7 +299,7 @@ func (o *oasaAdapter) Arrivals(_ context.Context, stopID string, now time.Time) 
 			continue
 		}
 		per[k]++
-		if line := strings.TrimPrefix(ar.Line, oasaPrefix); ar.VehicleLabel != nil && ours[[2]string{line, *ar.VehicleLabel}] && !watched[line] {
+		if line := strings.TrimPrefix(ar.Line, prefix); ar.VehicleLabel != nil && ours[[2]string{line, *ar.VehicleLabel}] && !watched[line] {
 			watched[line] = true // a bus of ours on the way
 			o.a.sched.Watch(line)
 		}
@@ -302,15 +323,16 @@ func (o *oasaAdapter) predicted(w *world, i int32, stopID string, now time.Time,
 		return nil
 	}
 	lineOf := o.a.routeLines()
+	prefix := o.a.busPrefix()
 	var out []model.Arrival
 	for _, p := range e.list {
 		line := lineOf[p.RouteCode]
 		if line == "" || ours[[2]string{line, p.VehCode}] {
 			continue
 		}
-		ar := model.Arrival{Line: oasaPrefix + line, Stop: stopID, Headsign: routeHeadsign(w, line, p.RouteCode),
+		ar := model.Arrival{Line: prefix + line, Stop: stopID, Headsign: routeHeadsign(w, line, p.RouteCode),
 			At: max(e.at.Unix()+int64(p.Minutes)*60, now.Unix()), Source: model.SourceLive,
-			Vehicle: model.Ptr(oasaPrefix + p.VehCode), VehicleLabel: model.Ptr(p.VehCode)}
+			Vehicle: model.Ptr(prefix + p.VehCode), VehicleLabel: model.Ptr(p.VehCode)}
 		ar.Status = model.StatusOf(true, nil)
 		if ar.At <= now.Add(v2Horizon).Unix() {
 			out = append(out, ar)
@@ -339,12 +361,13 @@ func routeHeadsign(w *world, line, routeCode string) string {
 
 // vehicle is a /v1 vehicle of a line poll in the /v2 shape. The direction of the run is the
 // direction of its shape (dirs), the GTFS direction_id being 0 on every OASA trip (rt#45).
-func vehicleV2(f *gtfs.Feed, dirs map[int32]int, mode, line string, r *match.Result, v *Vehicle, b boardPos, q *quality.VehicleLevel) model.Vehicle {
-	out := model.Vehicle{ID: oasaPrefix + v.ID, Line: oasaPrefix + line, Mode: mode, Label: model.Ptr(v.ID),
+func vehicleV2(ns string, f *gtfs.Feed, dirs map[int32]int, mode, line string, r *match.Result, v *Vehicle, b boardPos, q *quality.VehicleLevel) model.Vehicle {
+	prefix := ns + ":"
+	out := model.Vehicle{ID: prefix + v.ID, Line: prefix + line, Mode: mode, Label: model.Ptr(v.ID),
 		Position: model.Position{Kind: model.GPS, Lat: v.Lat, Lon: v.Lon, Bearing: v.Bearing, At: v.PositionAt},
-		DelayS:   v.DelayS, AtTerminus: v.AtTerminus, Source: oasaNS}
+		DelayS:   v.DelayS, AtTerminus: v.AtTerminus, Source: ns}
 	if q != nil {
-		out.Quality = qualityV2(*q)
+		out.Quality = qualityV2(prefix, *q)
 	}
 	dir := func(t *gtfs.Trip) int {
 		if d, ok := dirs[t.Shape]; ok {
@@ -354,7 +377,7 @@ func vehicleV2(f *gtfs.Feed, dirs map[int32]int, mode, line string, r *match.Res
 	}
 	if r.Matched() {
 		t := f.Trip(r.Trip)
-		out.Run = model.Ptr(model.RunID(oasaNS, t.ID, r.Day, gtfs.Athens))
+		out.Run = model.Ptr(model.RunID(ns, t.ID, r.Day, gtfs.Athens))
 		out.Headsign = model.Ptr(f.Headsign(t))
 		out.Direction = model.Ptr(dir(t))
 	} else if b.ok {
@@ -363,7 +386,7 @@ func vehicleV2(f *gtfs.Feed, dirs map[int32]int, mode, line string, r *match.Res
 		out.Direction = model.Ptr(dir(t))
 	}
 	if v.NextStopID != nil {
-		out.NextStop = model.Ptr(oasaPrefix + *v.NextStopID)
+		out.NextStop = model.Ptr(prefix + *v.NextStopID)
 	}
 	if v.Path != nil || v.Speed != nil {
 		out.Motion = &model.Motion{Path: v.Path, PathBeyond: v.PathBeyond, PathStops: v.PathStops, Speed: v.Speed,
@@ -380,7 +403,8 @@ func (o *oasaAdapter) LineVehicles(id string, now time.Time) (*LineVehicles, err
 	if w == nil {
 		return nil, errWarming
 	}
-	line := strings.TrimPrefix(id, oasaPrefix)
+	ns, prefix := a.busNS(), a.busPrefix()
+	line := strings.TrimPrefix(id, prefix)
 	a.mu.RLock()
 	known := a.known[line]
 	a.mu.RUnlock()
@@ -396,7 +420,7 @@ func (o *oasaAdapter) LineVehicles(id string, now time.Time) (*LineVehicles, err
 	conv := func() []model.Vehicle {
 		out := make([]model.Vehicle, len(d.vehicles))
 		for i := range d.vehicles {
-			out[i] = vehicleV2(d.feed, d.dirs, mode, line, &d.results[i], &d.vehicles[i], d.board[i], d.level(i))
+			out[i] = vehicleV2(ns, d.feed, d.dirs, mode, line, &d.results[i], &d.vehicles[i], d.board[i], d.level(i))
 		}
 		return out
 	}
@@ -442,7 +466,7 @@ func (o *oasaAdapter) Vehicles(now time.Time) ([]model.Vehicle, error) {
 			if now.Unix()-v.PositionAt > int64(vehicleMaxAge/time.Second) {
 				continue
 			}
-			mv := vehicleV2(d.feed, d.dirs, modes[id], id, &d.results[i], v, d.board[i], d.level(i))
+			mv := vehicleV2(a.busNS(), d.feed, d.dirs, modes[id], id, &d.results[i], v, d.board[i], d.level(i))
 			mv.Position.Lat, mv.Position.Lon = round5(v.Lat), round5(v.Lon)
 			if j, ok := at[v.ID]; !ok {
 				at[v.ID] = len(out)
@@ -472,8 +496,9 @@ func (o *oasaAdapter) Run(id string, now time.Time) (*model.Run, error) {
 	if w == nil {
 		return nil, errWarming
 	}
+	ns, prefix := a.busNS(), a.busPrefix()
 	f := w.feed
-	native, noon, ok := model.ParseRunID(oasaNS, id, gtfs.Athens)
+	native, noon, ok := model.ParseRunID(ns, id, gtfs.Athens)
 	if !ok {
 		return nil, errUnknown
 	}
@@ -505,13 +530,13 @@ func (o *oasaAdapter) Run(id string, now time.Time) (*model.Run, error) {
 		}
 	}
 	a.mu.RUnlock()
-	run := &model.Run{ID: id, Line: oasaPrefix + line, Headsign: f.Headsign(t), Status: model.Scheduled,
+	run := &model.Run{ID: id, Line: prefix + line, Headsign: f.Headsign(t), Status: model.Scheduled,
 		Stops: make([]model.RunStop, f.NumStops(t))}
 	if t.Shape >= 0 {
-		run.Pattern = model.Ptr(oasaPrefix + f.Shapes[t.Shape].ID)
+		run.Pattern = model.Ptr(prefix + f.Shapes[t.Shape].ID)
 	}
 	if bus != nil {
-		run.Vehicle, run.VehicleLabel = model.Ptr(oasaPrefix+bus.VehicleID), model.Ptr(bus.VehicleID)
+		run.Vehicle, run.VehicleLabel = model.Ptr(prefix+bus.VehicleID), model.Ptr(bus.VehicleID)
 	}
 	// On an expired GTFS a bus waiting at its start leaves at the daily run it makes, as on the
 	// stop board: the times shift to it, and the delay against the old trip does not apply.
@@ -532,7 +557,7 @@ func (o *oasaAdapter) Run(id string, now time.Time) (*model.Run, error) {
 	for k := range run.Stops {
 		st := f.StopTime(t, k)
 		sched := day.Unix() + int64(st.Arr) + shift
-		rs := model.RunStop{Stop: oasaPrefix + f.Stops[st.Stop].ID, ScheduledAt: model.Ptr(sched), At: sched,
+		rs := model.RunStop{Stop: prefix + f.Stops[st.Stop].ID, ScheduledAt: model.Ptr(sched), At: sched,
 			Source: model.SourceTable}
 		if bus != nil {
 			rs.Source, rs.DelayS = model.SourceLive, model.Ptr(int(delay))
@@ -579,14 +604,15 @@ func (o *oasaAdapter) dailyRun(f *gtfs.Feed, id, trip, hhmm string, day, now tim
 	if !found {
 		return nil, errUnknown
 	}
-	run := &model.Run{ID: id, Line: oasaPrefix + line, Headsign: f.Headsign(t), Status: model.Scheduled,
+	prefix := o.a.busPrefix()
+	run := &model.Run{ID: id, Line: prefix + line, Headsign: f.Headsign(t), Status: model.Scheduled,
 		Stops: make([]model.RunStop, f.NumStops(t))}
 	if t.Shape >= 0 {
-		run.Pattern = model.Ptr(oasaPrefix + f.Shapes[t.Shape].ID)
+		run.Pattern = model.Ptr(prefix + f.Shapes[t.Shape].ID)
 	}
 	for k := range run.Stops {
 		at := dep + int64(f.StopTime(t, k).Arr) - int64(f.Start(t))
-		run.Stops[k] = model.RunStop{Stop: oasaPrefix + f.Stops[f.StopTime(t, k).Stop].ID, ScheduledAt: model.Ptr(at),
+		run.Stops[k] = model.RunStop{Stop: prefix + f.Stops[f.StopTime(t, k).Stop].ID, ScheduledAt: model.Ptr(at),
 			At: at, Source: model.SourceTable}
 	}
 	return run, nil

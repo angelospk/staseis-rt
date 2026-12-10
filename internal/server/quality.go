@@ -128,7 +128,7 @@ func (d *lineData) level(i int) *quality.VehicleLevel {
 }
 
 // qualityV2 is a vehicle level in the /v2 shape, stop ids namespaced.
-func qualityV2(q quality.VehicleLevel) *model.VehicleQuality {
+func qualityV2(prefix string, q quality.VehicleLevel) *model.VehicleQuality {
 	out := &model.VehicleQuality{Level: string(q.Level), Bunched: q.Bunched, Early: q.Early}
 	if q.Basis != "" {
 		out.Basis = model.Ptr(q.Basis)
@@ -136,7 +136,7 @@ func qualityV2(q quality.VehicleLevel) *model.VehicleQuality {
 	if q.Basis == quality.BasisHeadway {
 		out.UsualHeadwayS = model.Ptr(q.UsualHeadwayS)
 		if q.Stop != "" {
-			out.GapS, out.Stop = model.Ptr(q.GapS), model.Ptr(oasaPrefix+q.Stop)
+			out.GapS, out.Stop = model.Ptr(q.GapS), model.Ptr(prefix+q.Stop)
 		}
 	}
 	return out
@@ -176,9 +176,10 @@ func (a *App) lineSegments(w *world, line string, now time.Time) []model.Segment
 	}
 	slot := segspeed.Slot(now, gtfs.Athens)
 	out := []model.Segment{}
+	prefix := a.busPrefix()
 	for _, id := range ids {
 		for _, o := range a.live.Segments(id, pats[id], now.Unix()) {
-			seg := model.Segment{Pattern: oasaPrefix + id, From: oasaPrefix + o.From, To: oasaPrefix + o.To,
+			seg := model.Segment{Pattern: prefix + id, From: prefix + o.From, To: prefix + o.To,
 				Level: string(quality.Unknown), Speed: round1(o.MedianMS), N: o.N}
 			if u, ok := tab.Between(id, o.FromAlong, o.ToAlong, slot); ok && u > 0 {
 				ratio := o.MedianMS / u

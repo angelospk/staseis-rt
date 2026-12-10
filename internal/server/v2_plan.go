@@ -296,13 +296,14 @@ func (a *App) planInput(noon time.Time) (*plan.Input, planKey) {
 // planOASA: the GTFS trips of D and those of D+1 that start before 03:00 while the GTFS covers
 // D; on an expired GTFS, the runs of OASA's daily schedule of D of every line with one cached.
 func (a *App) planOASA(b *planBuild, w *world, noon time.Time) {
+	ns, prefix := a.busNS(), a.busPrefix()
 	f := w.feed
 	stopOf := make([]int32, len(f.Stops))
 	for i := range f.Stops {
 		stopOf[i] = -1
 		if len(w.stopLines[int32(i)]) > 0 {
 			st := &f.Stops[i]
-			stopOf[i] = b.stop(oasaPrefix+st.ID, round5(st.Lat), round5(st.Lon), false)
+			stopOf[i] = b.stop(prefix+st.ID, round5(st.Lat), round5(st.Lon), false)
 		}
 	}
 	modes := w.lineModes()
@@ -311,10 +312,10 @@ func (a *App) planOASA(b *planBuild, w *world, noon time.Time) {
 			return
 		}
 		line := f.Line(t)
-		pt := plan.Trip{Line: oasaPrefix + line, Mode: modes[line], Headsign: f.Headsign(t), Run: run(), Shape: -1,
+		pt := plan.Trip{Line: prefix + line, Mode: modes[line], Headsign: f.Headsign(t), Run: run(), Shape: -1,
 			Times: make([]plan.StopTime, f.NumStops(t))}
 		if t.Shape >= 0 {
-			pt.Pattern = oasaPrefix + f.Shapes[t.Shape].ID
+			pt.Pattern = prefix + f.Shapes[t.Shape].ID
 			pt.Shape = b.shape(f.Shapes[t.Shape].Points)
 		}
 		start := int64(f.Start(t))
@@ -337,7 +338,7 @@ func (a *App) planOASA(b *planBuild, w *world, noon time.Time) {
 					active[t.Service] = on
 				}
 				if on {
-					trip(t, func() string { return model.RunID(oasaNS, t.ID, ref, gtfs.Athens) }, ref.Unix()+int64(f.Start(t)))
+					trip(t, func() string { return model.RunID(ns, t.ID, ref, gtfs.Athens) }, ref.Unix()+int64(f.Start(t)))
 				}
 			}
 		}
@@ -352,7 +353,7 @@ func (a *App) planOASA(b *planBuild, w *world, noon time.Time) {
 		}
 		for _, r := range dailyRuns(f, line, date, d, ref) {
 			t := f.Trip(r.trip)
-			trip(t, func() string { return model.RunID(oasaNS, dailyNative(t, r.m), ref, gtfs.Athens) }, dailyAt(today, r.m).Unix())
+			trip(t, func() string { return model.RunID(ns, dailyNative(t, r.m), ref, gtfs.Athens) }, dailyAt(today, r.m).Unix())
 		}
 	}
 }
@@ -474,14 +475,15 @@ func (a *App) plannedRun(id string, now time.Time) (*model.Run, bool) {
 	if info.Pattern != "" {
 		run.Pattern = model.Ptr(info.Pattern)
 	}
+	busPrefix := a.busPrefix()
 	last := len(info.Stops) - 1
 	for k, st := range info.Stops {
 		at := st.Dep
-		if k == last || strings.HasPrefix(id, oasaPrefix) {
-			at = st.Arr // OASA's runs show the arrival at every stop
+		if k == last || strings.HasPrefix(id, busPrefix) {
+			at = st.Arr // bus runs show the arrival at every stop
 		}
 		run.Stops[k] = model.RunStop{Stop: st.Stop, ScheduledAt: model.Ptr(at), At: at, Source: model.SourceTable,
-			Passed: at <= now.Unix() && !strings.HasPrefix(id, oasaPrefix)}
+			Passed: at <= now.Unix() && !strings.HasPrefix(id, busPrefix)}
 	}
 	return run, true
 }
@@ -694,7 +696,7 @@ func (a *App) planLine(m map[string]model.Line, id string) {
 		return
 	}
 	if ad := a.adapter(id); ad != nil {
-		if l, err := ad.LineInfo(id); err == nil {
+		if l, err := ad.LineInfo(ad.Resolve(KindLine, id)); err == nil {
 			m[id] = *l
 		}
 	}
@@ -705,18 +707,19 @@ func (a *App) planStop(m map[string]model.Stop, id string) {
 		return
 	}
 	if ad := a.adapter(id); ad != nil {
-		if st, err := ad.Stop(id); err == nil {
+		if st, err := ad.Stop(ad.Resolve(KindStop, id)); err == nil {
 			m[id] = *st
 		}
 	}
 }
 
-// planSources are the §4 states of every Source; oasa is warming_up while its GTFS is expired
+// planSources are the §4 states of every Source; the bus source is warming_up while its GTFS is expired
 // and no daily schedule of the service day is cached.
 func (a *App) planSources(now, noon time.Time) []model.SourceState {
+	ns := a.busNS()
 	src := a.states(now, a.adapters...)
 	for i := range src {
-		if src[i].ID != oasaNS {
+		if src[i].ID != ns {
 			continue
 		}
 		if w := a.world(); w != nil && a.awaitsDaily(w.feed, noon) && !a.anyDailyCached(gtfs.Midnight(noon)) {

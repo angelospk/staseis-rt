@@ -271,10 +271,10 @@ func TestV2PlanExpiredGTFSNoDailySchedule(t *testing.T) {
 	})
 	var p v2Plan
 	_, ma := v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3+"&n=5", &p)
-	if stateOf(p.Sources, "oasa") == model.WarmingUp || len(p.Itineraries) == 0 {
+	if stateOf(p.Sources, "oseth") != model.Indicative || len(p.Itineraries) == 0 {
 		t.Fatalf("max-age %d %s", ma, asJSON(p))
 	}
-	if run := p.Itineraries[0].Legs[1].Run; run != "oasa:run:T02:2026-10-12" {
+	if run := p.Itineraries[0].Legs[1].Run; run != "oseth:run:T02:2026-10-12" {
 		t.Errorf("first ride %s, want the GTFS trip T02 of the same weekday", run)
 	}
 }
