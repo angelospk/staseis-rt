@@ -116,6 +116,13 @@ CAPTURE = {
     SYNTAGMA_METRO: ("run", lambda d: next((a["run"] for a in d.get("arrivals") or [] if a.get("run")), None)),
 }
 OPTIONAL = {"sub_train"}  # no suburban train runs at night
+OPTIONAL_AT_NIGHT = {"run", "stasy_trip"}  # metro and tram stop overnight (00:30-05:30 Athens)
+
+
+def is_athens_night(now=None):
+    """True during the Athens overnight gap (00:00-05:30 local) when buses and metro may not run."""
+    now = now or datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Athens"))
+    return (now.hour, now.minute) < (5, 30)
 
 def allof_parts(spec):
     """Names of the component schemas used as a part of an allOf (VehicleBase, Motion)."""
@@ -190,7 +197,7 @@ def check_knots(knots):
     return ""
 
 
-def v2_checks(bodies):
+def v2_checks(bodies, night=None):
     """What the schema cannot say: the /v2 data is there for every mode and well formed."""
     problems = []
     lines = bodies.get("/v2/lines", {}).get("lines", [])
@@ -202,11 +209,13 @@ def v2_checks(bodies):
         for s in data.get("sources") or []:
             if s.get("state") == "down":
                 problems.append(f"{path}: Source {s['id']} is down")
-    # Regular buses stop at night (00:00-05:00 Athens): the bus Stop has no Arrivals then.
-    night = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Athens")).hour < 5
+    # Regular buses and the metro stop overnight (00:00-05:30 Athens): a scheduled run delayed into
+    # the night has no bus/metro Arrivals or running metro trains then.
+    if night is None:
+        night = is_athens_night()
     for path in ("/v2/stops/oasa:240084", SYNTAGMA_METRO):
         if path in bodies and not bodies[path].get("arrivals"):
-            if night and path.startswith("/v2/stops/oasa:"):
+            if night:
                 print(f"{path}: no Arrivals, skipped (night)")
                 continue
             problems.append(f"{path}: no Arrivals")
@@ -221,7 +230,10 @@ def v2_checks(bodies):
                         + ", ".join(caps[:10]))
     trains = bodies.get("/v2/vehicles/rail", {}).get("vehicles", [])
     if not any(v["mode"] == "metro" for v in trains):
-        problems.append("/v2/vehicles/rail: no metro train")
+        if night:
+            print("/v2/vehicles/rail: no metro train, skipped (night)")
+        else:
+            problems.append("/v2/vehicles/rail: no metro train")
     for v in trains:
         knots = (v.get("motion") or {}).get("knots")
         if knots is None:
@@ -243,6 +255,7 @@ def main():
 
     missing = set(spec["paths"]) - {c[0] for c in CASES}
     errors = [f"no case for spec path {p}" for p in sorted(missing)]
+    night = is_athens_night()
     got, bodies = {}, {}
     for spec_path, path, want, *override in CASES:
         item = spec["paths"][spec_path]
@@ -250,8 +263,10 @@ def main():
         need = [n for n in got.keys() | {c[0] for c in CAPTURE.values()} if "{" + n + "}" in path]
         if any(got.get(n) is None for n in need):
             n = next(n for n in need if got.get(n) is None)
-            print(f"skip {path}: no {n} from an earlier answer")
-            if n not in OPTIONAL:
+            if n in OPTIONAL or (night and n in OPTIONAL_AT_NIGHT):
+                print(f"skip {path}: no {n} from an earlier answer" + (" (night)" if night and n in OPTIONAL_AT_NIGHT else ""))
+            else:
+                print(f"skip {path}: no {n} from an earlier answer")
                 errors.append(f"{path}: skipped, no {n} from an earlier answer")
             continue
         for n in need:
@@ -304,7 +319,7 @@ def main():
             problems.append(f"body {body[:40]!r}")
         print(("FAIL " if problems else "ok   ") + where)
         errors += [f"{path}: {p}" for p in problems]
-    errors += v2_checks(bodies)
+    errors += v2_checks(bodies, night=night)
     if errors:
         print("\n".join(["", f"{len(errors)} problem(s):"] + errors))
         sys.exit(1)
