@@ -259,3 +259,117 @@ func TestItinerariesSecondQueryAwaitedWhenFirstHasNothing(t *testing.T) {
 		t.Fatalf("%v %+v", err, its)
 	}
 }
+
+// staseis-rt#221: when MOTIS returns 0 itineraries because an endpoint had 0 street offsets,
+// Itineraries retries with cardinal 90 m nudges on the unsnapped endpoint only (handling the
+// arriveBy swap in debugOutput) and never retries when both endpoints already snapped.
+func TestItinerariesSnapRetry(t *testing.T) {
+	intPtr := func(v int) *int { return &v }
+	good := load(t, "plan-her.json")
+	after := unix("2026-12-04T15:00:00Z")
+	end := time.Unix(unix("2026-12-05T01:00:00Z"), 0)
+	from := plan.LatLon{Lat: 40.6323, Lon: 22.9409}
+	to := plan.LatLon{Lat: 40.5197, Lon: 22.9709} // Thessaloniki airport unsnapped point
+
+	t.Run("unsnapped dest retries and succeeds on nudge", func(t *testing.T) {
+		var seen []url.Values
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			q := r.URL.Query()
+			seen = append(seen, q)
+			if q.Get("toPlace") == ll(to) {
+				_ = json.NewEncoder(w).Encode(Response{
+					DebugOutput: DebugOutput{StartOffsets: intPtr(12), DestOffsets: intPtr(0)},
+				})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(good)
+		}))
+		defer srv.Close()
+
+		its, err := (&Client{Base: srv.URL}).Itineraries(context.Background(), from, to, after, false, 3, end, Options{})
+		if err != nil || len(its) == 0 {
+			t.Fatalf("expected itineraries after snap retry, got err=%v len=%d", err, len(its))
+		}
+		if len(seen) != 2 {
+			t.Fatalf("expected 2 MOTIS calls (original + 1st nudge), got %d", len(seen))
+		}
+		if seen[1].Get("fromPlace") != ll(from) {
+			t.Fatalf("fromPlace must stay unchanged: %q != %q", seen[1].Get("fromPlace"), ll(from))
+		}
+		if seen[1].Get("toPlace") == ll(to) {
+			t.Fatal("toPlace must be nudged on retry")
+		}
+	})
+
+	t.Run("arriveBy swaps start/dest offsets so n_start_offsets=0 nudges toPlace", func(t *testing.T) {
+		var seen []url.Values
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			q := r.URL.Query()
+			seen = append(seen, q)
+			if q.Get("toPlace") == ll(to) {
+				// Under arriveBy=true, MOTIS puts destination offsets in n_start_offsets.
+				_ = json.NewEncoder(w).Encode(Response{
+					DebugOutput: DebugOutput{StartOffsets: intPtr(0), DestOffsets: intPtr(12)},
+				})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(good)
+		}))
+		defer srv.Close()
+
+		its, err := (&Client{Base: srv.URL}).Itineraries(context.Background(), from, to, after, true, 3, end, Options{})
+		if err != nil || len(its) == 0 {
+			t.Fatalf("expected itineraries under arriveBy snap retry, got err=%v len=%d", err, len(its))
+		}
+		if len(seen) != 2 {
+			t.Fatalf("expected 2 calls, got %d", len(seen))
+		}
+		if seen[1].Get("fromPlace") != ll(from) || seen[1].Get("toPlace") == ll(to) {
+			t.Fatalf("arriveBy retry must nudge toPlace only: from=%q to=%q", seen[1].Get("fromPlace"), seen[1].Get("toPlace"))
+		}
+	})
+
+	t.Run("genuine empty with positive offsets makes no retry", func(t *testing.T) {
+		calls := 0
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls++
+			_ = json.NewEncoder(w).Encode(Response{
+				DebugOutput: DebugOutput{StartOffsets: intPtr(5), DestOffsets: intPtr(3)},
+			})
+		}))
+		defer srv.Close()
+
+		its, err := (&Client{Base: srv.URL}).Itineraries(context.Background(), from, to, after, false, 3, end, Options{})
+		if err != nil || len(its) != 0 {
+			t.Fatalf("expected empty without error, got err=%v len=%d", err, len(its))
+		}
+		if calls != 1 {
+			t.Fatalf("must not retry when both endpoints snapped, got %d calls", calls)
+		}
+	})
+
+	t.Run("stops retrying once a nudge snaps even if no trips exist", func(t *testing.T) {
+		calls := 0
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls++
+			if calls == 1 {
+				_ = json.NewEncoder(w).Encode(Response{
+					DebugOutput: DebugOutput{StartOffsets: intPtr(5), DestOffsets: intPtr(0)},
+				})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(Response{
+				DebugOutput: DebugOutput{StartOffsets: intPtr(5), DestOffsets: intPtr(2)},
+			})
+		}))
+		defer srv.Close()
+
+		its, err := (&Client{Base: srv.URL}).Itineraries(context.Background(), from, to, after, false, 3, end, Options{})
+		if err != nil || len(its) != 0 {
+			t.Fatalf("expected empty without error, got err=%v len=%d", err, len(its))
+		}
+		if calls != 2 {
+			t.Fatalf("expected 2 calls (original + snapped empty), got %d", calls)
+		}
+	})
+}

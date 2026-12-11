@@ -14,12 +14,33 @@ import (
 	"github.com/angelospk/athens-transit-rt/internal/plan"
 )
 
+// DebugOutput is the subset of MOTIS's debugOutput used to detect unsnapped endpoints (staseis-rt#221).
+type DebugOutput struct {
+	StartOffsets *int `json:"n_start_offsets"`
+	DestOffsets  *int `json:"n_dest_offsets"`
+}
+
 // Response is the subset of a v6 plan answer that Map reads.
 type Response struct {
 	From        Place       `json:"from"`
 	To          Place       `json:"to"`
 	Direct      []Itinerary `json:"direct"`
 	Itineraries []Itinerary `json:"itineraries"`
+	DebugOutput DebugOutput `json:"debugOutput"`
+}
+
+// unsnapped reports whether MOTIS matched zero walkable street offsets for the query's from and/or
+// to endpoint. Under arriveBy=true, MOTIS searches backwards and swaps start/dest in debugOutput.
+func (r *Response) unsnapped(arriveBy bool) (from, to bool) {
+	if r == nil {
+		return false, false
+	}
+	startZero := r.DebugOutput.StartOffsets != nil && *r.DebugOutput.StartOffsets == 0
+	destZero := r.DebugOutput.DestOffsets != nil && *r.DebugOutput.DestOffsets == 0
+	if arriveBy {
+		return destZero, startZero
+	}
+	return startZero, destZero
 }
 
 // Itinerary is one MOTIS option. Times are RFC3339.
