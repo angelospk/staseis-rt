@@ -1,8 +1,10 @@
 # shellcheck shell=bash
 # Shared by atrt-thess-deploy and atrt-citybus-deploy on vps-atrt (#185).
-# One deploy at a time on the host, never on a busy host, and a time limit on the pull.
+# The shared lock serializes deploys and rollbacks. New deploys skip a busy host.
 # Env: ATRT_MIN_AVAIL_MB (250), ATRT_MAX_LOAD (4), DRY_RUN=1 (log what a deploy would do; no container is touched,
 # but the pull still updates the local image).
+# After correcting a host or config failure, remove the service's :failed tag
+# (e.g. docker image rm atrt-thess:failed) to allow its timer to try the same ID.
 IMG=ghcr.io/angelospk/athens-transit-rt:latest
 LOCK=/run/lock/atrt-deploy.lock
 
@@ -91,14 +93,15 @@ restore_previous() {
 
 prepare_deploy() {
   deploy_lock
-  host_check
   command -v jq >/dev/null || { echo "jq is required for readiness checks" >&2; exit 1; }
   backup="$NAME-rollback"
+  # Recover the interrupted replacement even if it is keeping the host busy.
   if [[ -n $(container_image "$backup") ]]; then
     echo "recovering the previous $NAME after an interrupted deploy"
     if [[ ${DRY_RUN:-} != 1 ]]; then restore_previous; fi
     exit 0
   fi
+  host_check
   old=$(container_image "$NAME")
   pull
   new=$(docker image inspect --format '{{.Id}}' "$IMG")

@@ -135,6 +135,7 @@ fail() {
 setup() {
   rm -rf "$STATE"
   mkdir -p "$STATE/$NAME"
+  : >"$STATE/calls"
   printf '%s\n' "$PREVIOUS" >"$STATE/$NAME/image"
   printf 'true\n' >"$STATE/$NAME/running"
   printf 'original configuration\n' >"$STATE/$NAME/config"
@@ -202,11 +203,18 @@ for NAME in atrt-thess atrt-citybus; do
   mkdir "$STATE/$NAME"
   printf '%s\n' "$CANDIDATE" >"$STATE/$NAME/image"
   printf 'true\n' >"$STATE/$NAME/running"
-  deploy || fail 'interrupted deploy could not restore the previous image'
+  ATRT_MIN_AVAIL_MB=1000000000 deploy || fail 'interrupted deploy could not restore the previous image'
   assert_running "$PREVIOUS"
   [[ -f $STATE/$NAME/config ]] || fail 'recovery lost the original configuration'
-  printf 'PASS %s interrupted deploy recovery\n' "$NAME"
+  printf 'PASS %s interrupted deploy recovery on a busy host\n' "$NAME"
 done
+
+MODE=busy-host
+setup
+ATRT_MIN_AVAIL_MB=1000000000 deploy || fail 'busy host returned an error'
+assert_running "$PREVIOUS"
+if grep -Eq '^docker (pull|run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'deployed on a busy host'; fi
+printf 'PASS busy host skips a new deploy\n'
 
 MODE=thess-first
 setup
