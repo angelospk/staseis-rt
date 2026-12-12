@@ -15,6 +15,14 @@ for self-hosting. API reference: [docs/API.md](docs/API.md), OpenAPI 3.1:
   show it as probable. Optional; Athens and Thessaloniki do not send them (absent means false)
   ([#200](https://github.com/angelospk/staseis-rt/issues/200)).
 
+### An early bus keeps its trip
+- A bus that already holds its trip (committed, same service day, moving forward, last fix at most
+  10 min ago) keeps it down to 15 min early; before, it lost the trip at 10 min early and often
+  came back as a bus late on the previous trip. Taking a trip still needs 10 min early or later, and
+  the vehicles report their real negative delay. Replay of Thessaloniki 8 and 12 Nov 2026:
+  `too_early` vehicle-minutes 2,199 → 984 and 2,433 → 1,267, mid-trip trip switches 2,413 → 1,581
+  and 3,710 → 2,823 ([#116](https://github.com/angelospk/staseis-rt/issues/116)). No contract change.
+
 ### Stop-board ETAs follow today's traffic
 - `/v1/stops` and the `/v2` stop boards time the way to the stop with the live road speeds (buses
   of any line in the last 20 min, as `path_speeds` already did) blended into the 14-day typical
