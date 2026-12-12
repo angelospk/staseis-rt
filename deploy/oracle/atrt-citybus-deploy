@@ -36,6 +36,10 @@ service_ready() {
 prepare_deploy
 # Thessaloniki deploys first. Keep citybus serving if Thessaloniki rolled back
 # or has yet to become ready on this image.
+if [[ -n $(container_image atrt-thess-rollback) ]]; then
+  echo "skip: atrt-thess is mid-deploy; it deploys first"
+  exit 0
+fi
 thess=$(container_image atrt-thess)
 if [[ -n $thess ]]; then
   if [[ $thess != "$new" ]] || ! thess_ready "$((SECONDS + 5))"; then

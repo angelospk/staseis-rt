@@ -12,6 +12,7 @@ for script in atrt-deploy-common.sh atrt-citybus-deploy atrt-thess-deploy; do
   sed -e "s|/usr/local/lib/atrt-deploy-common.sh|$tmp/atrt-deploy-common.sh|g" \
     -e "s|/run/lock/atrt-deploy.lock|$tmp/lock|g" \
     -e "s|/etc/atrt-|$tmp/atrt-|g" \
+    -e "s|/var/lib/atrt-deploy|$tmp/state/deploy-state|g" \
     -e 's/READY_TIMEOUT=[0-9]*/READY_TIMEOUT=2/' \
     -e 's/sleep "[$]remaining"/sleep 0.1/' \
     -e 's/sleep 5/sleep 0.1/' \
@@ -41,7 +42,7 @@ case "$1" in
   image)
     case "$5" in
       *:latest) cat latest;;
-      *:failed|*:previous) cat "$5";;
+      *:previous) cat "$5";;
       sha256:*) printf 'test-revision\n';;
       *) exit 2;;
     esac
@@ -60,6 +61,8 @@ case "$1" in
     if [[ $2 == -f ]]; then
       rm -rf "$3"
     else
+      # Simulate a crash after readiness passed but before the backup is gone.
+      if [[ $MODE == crash-before-rm && $2 == "$NAME-rollback" ]]; then kill -KILL 0; fi
       [[ $(cat "$2/running") == false ]]
       rm -r "$2"
     fi
@@ -98,11 +101,14 @@ case "$url" in
 esac
 if [[ $(cat "$container/running") != true ]]; then exit 7; fi
 image=$(cat "$container/image")
+# Simulate a kill (timeout, OOM) of the deploy while it waits for the candidate.
+if [[ $MODE == killed-in-wait && $container == "$NAME" && $image == "$CANDIDATE" ]]; then kill -KILL 0; fi
 cold=false
-if [[ $container == "$NAME" && $image == "$CANDIDATE" ]]; then
+# outage: upstream is down, so neither the candidate nor the previous image becomes ready.
+if [[ $container == "$NAME" && ($image == "$CANDIDATE" || $MODE == outage) ]]; then
   case "$url" in
     */pat/*|*/v1/status)
-      if [[ $MODE == never-ready || ! -e warm-probed ]]; then
+      if [[ $MODE == never-ready || $MODE == outage || ! -e warm-probed ]]; then
         cold=true
         touch warm-probed
       fi
@@ -143,7 +149,15 @@ setup() {
   printf '%s\n' "$CANDIDATE" >"$STATE/latest"
 }
 
-deploy() { bash "$tmp/$NAME-deploy" >"$STATE/output" 2>&1; }
+# Own process group, so a simulated kill stops only the deploy.
+deploy() { (setsid -w bash "$tmp/$NAME-deploy" >"$STATE/output" 2>&1) 2>/dev/null; }
+
+failed_mark() {
+  local digest _
+  [[ -f $STATE/deploy-state/$NAME.failed ]] || return 1
+  read -r digest _ <"$STATE/deploy-state/$NAME.failed"
+  printf '%s\n' "$digest"
+}
 
 assert_running() {
   [[ -f $STATE/$NAME/image && $(cat "$STATE/$NAME/image") == "$1" &&
@@ -169,8 +183,7 @@ for NAME in atrt-thess atrt-citybus; do
     if deploy; then fail 'failed deploy returned success'; fi
     assert_running "$PREVIOUS"
     [[ -f $STATE/$NAME/config ]] || fail 'rollback lost the original configuration'
-    [[ -f $STATE/$NAME:failed && $(cat "$STATE/$NAME:failed") == "$CANDIDATE" ]] ||
-      fail 'failed candidate was not marked by digest'
+    [[ $(failed_mark) == "$CANDIDATE" ]] || fail 'failed candidate was not marked by digest'
     grep -q '^rollback ready:' "$STATE/output" || fail 'rollback readiness was not verified'
     grep -q "probe $PREVIOUS .*\(pat/.*\|status\) cold=false" "$STATE/calls" ||
       fail 'rollback did not probe the previous image'
@@ -179,6 +192,12 @@ for NAME in atrt-thess atrt-citybus; do
     deploy || fail 'timer run with the same failed candidate returned an error'
     assert_running "$PREVIOUS"
     if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'retried the failed candidate'; fi
+
+    # The skip must still bring a stopped container back.
+    printf 'false\n' >"$STATE/$NAME/running"
+    deploy || fail 'timer run with a stopped container returned an error'
+    assert_running "$PREVIOUS"
+    if grep -q '^docker run ' "$STATE/calls"; then fail 'retried the failed candidate'; fi
     printf 'PASS %s %s rollback and timer skip\n' "$NAME" "$MODE"
   done
 
@@ -197,7 +216,59 @@ for NAME in atrt-thess atrt-citybus; do
   if deploy; then fail 'failed replacement of stopped same-image container returned success'; fi
   assert_running "$PREVIOUS"
   [[ -f $STATE/$NAME/config ]] || fail 'stopped same-image container lost its configuration'
-  printf 'PASS %s stopped same-image rollback\n' "$NAME"
+  if failed_mark >/dev/null; then fail 'marked the running image as failed'; fi
+  printf 'false\n' >"$STATE/$NAME/running"
+  MODE=healthy
+  : >"$STATE/calls"
+  deploy || fail 'later run could not restart the stopped same-image container'
+  assert_running "$PREVIOUS"
+  grep -q '^docker run ' "$STATE/calls" || fail 'later run did not restart the stopped container'
+  printf 'PASS %s stopped same-image rollback, no failed mark\n' "$NAME"
+
+  MODE=outage
+  setup
+  if deploy; then fail 'deploy during an upstream outage returned success'; fi
+  assert_running "$PREVIOUS"
+  if failed_mark >/dev/null; then fail 'marked a candidate failed when the rollback was not ready either'; fi
+  MODE=healthy
+  deploy || fail 'retry after the outage failed'
+  assert_running "$CANDIDATE"
+  printf 'PASS %s upstream outage: no failed mark, retried later\n' "$NAME"
+
+  MODE=expired-mark
+  setup
+  mkdir -p "$STATE/deploy-state"
+  printf '%s %s\n' "$CANDIDATE" "$(($(date +%s) - 7 * 3600))" >"$STATE/deploy-state/$NAME.failed"
+  deploy || fail 'retry of an expired failed mark returned an error'
+  assert_running "$CANDIDATE"
+  printf 'PASS %s failed mark expires\n' "$NAME"
+
+  MODE=killed-in-wait
+  setup
+  for round in 1 2; do
+    MODE=killed-in-wait
+    if deploy; then fail "killed deploy $round returned success"; fi
+    [[ -d $STATE/$NAME-rollback ]] || fail "killed deploy $round left no rollback container"
+    MODE=healthy
+    deploy || fail "recovery $round failed"
+    assert_running "$PREVIOUS"
+  done
+  [[ $(failed_mark) == "$CANDIDATE" ]] || fail 'two interrupted attempts did not quarantine the candidate'
+  MODE=killed-in-wait
+  : >"$STATE/calls"
+  deploy || fail 'timer run after quarantine returned an error'
+  assert_running "$PREVIOUS"
+  if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'retried an interrupted candidate a third time'; fi
+  printf 'PASS %s interrupted twice: candidate quarantined\n' "$NAME"
+
+  MODE=crash-before-rm
+  setup
+  if deploy; then fail 'crashed deploy returned success'; fi
+  [[ -d $STATE/$NAME-rollback ]] || fail 'crash left no rollback container'
+  MODE=healthy
+  deploy || fail 'recovery after a crash before rm failed'
+  assert_running "$CANDIDATE"
+  printf 'PASS %s crash after readiness keeps the new container\n' "$NAME"
 
   MODE=stop-fails
   setup
@@ -235,3 +306,15 @@ deploy || fail 'citybus rejected its deferred deploy'
 assert_running "$PREVIOUS"
 if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'citybus deployed before Thessaloniki'; fi
 printf 'PASS citybus waits for Thessaloniki\n'
+
+MODE=thess-mid-deploy
+setup
+mkdir "$STATE/atrt-thess" "$STATE/atrt-thess-rollback"
+printf '%s\n' "$CANDIDATE" >"$STATE/atrt-thess/image"
+printf 'true\n' >"$STATE/atrt-thess/running"
+printf '%s\n' "$PREVIOUS" >"$STATE/atrt-thess-rollback/image"
+printf 'false\n' >"$STATE/atrt-thess-rollback/running"
+deploy || fail 'citybus rejected its deferred deploy'
+assert_running "$PREVIOUS"
+if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'citybus deployed while Thessaloniki was mid-deploy'; fi
+printf 'PASS citybus waits while Thessaloniki has a rollback container\n'
