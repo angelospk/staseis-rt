@@ -121,7 +121,7 @@ prepare_deploy() {
 deploy_image() {
   if [[ ${DRY_RUN:-} == 1 ]]; then echo "dry run: would deploy $NAME (rev $rev)"; return; fi
   echo "deploying $NAME (rev $rev)"
-  if [[ -n $old && $old != "$new" ]]; then
+  if [[ -n $old ]]; then
     docker tag "$old" "$NAME:previous"
     # Keep the actual container so rollback uses its original ports,
     # mounts, environment and arguments.
@@ -130,12 +130,10 @@ deploy_image() {
       restore_previous || return 1
       return 1
     fi
-  else
-    remove_candidate
   fi
 
   if start_container "$new" && wait_ready; then
-    if [[ -n $old && $old != "$new" ]]; then docker rm "$backup" >/dev/null; fi
+    if [[ -n $old ]]; then docker rm "$backup" >/dev/null; fi
     echo "ok: $NAME ready on rev $rev"
     return 0
   fi

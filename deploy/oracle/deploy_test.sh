@@ -118,6 +118,7 @@ case "$url" in
     printf '{"cities":[{"id":"her","ready":true},{"id":"pat","ready":true}]}\n'
     ;;
   */v1/vehicles/tiles/9/0/0)
+    [[ " $* " == *' --head '* ]]
     if [[ $cold == true ]]; then printf '503'; exit 22; fi
     printf '200'
     ;;
@@ -188,6 +189,15 @@ for NAME in atrt-thess atrt-citybus; do
   assert_running "$PREVIOUS"
   if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'same image restarted'; fi
   printf 'PASS %s same image\n' "$NAME"
+
+  MODE=launch-fails
+  setup
+  printf '%s\n' "$PREVIOUS" >"$STATE/latest"
+  printf 'false\n' >"$STATE/$NAME/running"
+  if deploy; then fail 'failed replacement of stopped same-image container returned success'; fi
+  assert_running "$PREVIOUS"
+  [[ -f $STATE/$NAME/config ]] || fail 'stopped same-image container lost its configuration'
+  printf 'PASS %s stopped same-image rollback\n' "$NAME"
 
   MODE=stop-fails
   setup
