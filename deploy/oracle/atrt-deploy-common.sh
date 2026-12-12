@@ -227,12 +227,14 @@ deploy_image() {
   fi
 
   echo "start or readiness check failed for $NAME (rev $rev); rolling back" >&2
-  clear_attempt
+  # The attempt stays recorded through the rollback: an interruption here still counts against $new.
   if ! restore_previous; then
+    clear_attempt
     # Neither image became ready: upstream or host trouble, not the candidate.
     echo "not marking $new failed: the previous image is not ready either" >&2
     return 1
   fi
+  clear_attempt
   # Only a different image that failed where the previous one works is marked.
   if [[ $old != "$new" ]]; then mark_failed "$new"; fi
   # The deploy failed even when the previous image is serving again.
