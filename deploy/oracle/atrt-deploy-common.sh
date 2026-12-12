@@ -1,4 +1,5 @@
-# Shared by atrt-thess-deploy and atrt-citybus-deploy on vps-atrt (oracle-vm until 2026-11-29; #185). Sourced, not run.
+# shellcheck shell=bash
+# Shared by atrt-thess-deploy and atrt-citybus-deploy on vps-atrt (#185).
 # One deploy at a time on the host, never on a busy host, and a time limit on the pull.
 # Env: ATRT_MIN_AVAIL_MB (250), ATRT_MAX_LOAD (4), DRY_RUN=1 (log what a deploy would do; no container is touched,
 # but the pull still updates the local image).
@@ -32,4 +33,115 @@ pull() {
     echo "docker pull failed or took over 300 s" >&2
     exit 1
   fi
+}
+
+# The curl budget is shared by every probe in a readiness check.
+probe() {
+  local remaining=$(($1 - SECONDS))
+  shift
+  if (( remaining <= 0 )); then return 1; fi
+  if (( remaining > 5 )); then remaining=5; fi
+  curl -fs --max-time "$remaining" "$@"
+}
+
+thess_ready() {
+  # With scheduled service, ok requires a successful poll. It also allows a
+  # loaded timetable when there are no lines to poll.
+  probe "$1" http://127.0.0.1:8098/v1/status | jq -e '.ok == true' >/dev/null
+}
+
+wait_ready() {
+  local deadline=$((SECONDS + READY_TIMEOUT)) remaining
+  while (( SECONDS < deadline )); do
+    if service_ready "$deadline"; then return 0; fi
+    remaining=$((deadline - SECONDS))
+    if (( remaining <= 0 )); then break; fi
+    if (( remaining > 5 )); then remaining=5; fi
+    sleep "$remaining"
+  done
+  return 1
+}
+
+container_image() {
+  docker container inspect --format '{{.Image}}' "$1" 2>/dev/null || true
+}
+
+remove_candidate() {
+  if [[ -n $(container_image "$NAME") ]]; then
+    docker stop "$NAME" >/dev/null && docker rm "$NAME" >/dev/null
+  fi
+}
+
+restore_previous() {
+  local previous
+  previous=$(container_image "$backup")
+  remove_candidate || return 1
+  if [[ -z $previous ]]; then
+    echo "no previous container to restore for $NAME" >&2
+    return 1
+  fi
+  # Start before renaming so a failed start leaves the backup available to the timer.
+  if docker start "$backup" >/dev/null && docker rename "$backup" "$NAME" && wait_ready; then
+    echo "rollback ready: $NAME on $previous"
+    return 0
+  fi
+  echo "rollback failed for $NAME on $previous" >&2
+  return 1
+}
+
+prepare_deploy() {
+  deploy_lock
+  host_check
+  command -v jq >/dev/null || { echo "jq is required for readiness checks" >&2; exit 1; }
+  backup="$NAME-rollback"
+  if [[ -n $(container_image "$backup") ]]; then
+    echo "recovering the previous $NAME after an interrupted deploy"
+    if [[ ${DRY_RUN:-} != 1 ]]; then restore_previous; fi
+    exit 0
+  fi
+  old=$(container_image "$NAME")
+  pull
+  new=$(docker image inspect --format '{{.Id}}' "$IMG")
+  rev=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$new")
+  local failed
+  failed=$(docker image inspect --format '{{.Id}}' "$NAME:failed" 2>/dev/null || true)
+  if [[ $new == "$failed" ]]; then
+    echo "skip: $NAME already failed on $new (rev $rev)"
+    exit 0
+  fi
+  if [[ $old == "$new" && $(docker container inspect --format '{{.State.Running}}' "$NAME") == true ]]; then
+    echo "up to date: $NAME on rev $rev"
+    exit 0
+  fi
+}
+
+deploy_image() {
+  if [[ ${DRY_RUN:-} == 1 ]]; then echo "dry run: would deploy $NAME (rev $rev)"; return; fi
+  echo "deploying $NAME (rev $rev)"
+  if [[ -n $old && $old != "$new" ]]; then
+    docker tag "$old" "$NAME:previous"
+    # Keep the actual container so rollback uses its original ports,
+    # mounts, environment and arguments.
+    docker rename "$NAME" "$backup"
+    if ! docker stop "$backup" >/dev/null; then
+      restore_previous || return 1
+      return 1
+    fi
+  else
+    remove_candidate
+  fi
+
+  if start_container "$new" && wait_ready; then
+    if [[ -n $old && $old != "$new" ]]; then docker rm "$backup" >/dev/null; fi
+    echo "ok: $NAME ready on rev $rev"
+    return 0
+  fi
+
+  echo "start or readiness check failed for $NAME (rev $rev); rolling back" >&2
+  if ! docker tag "$new" "$NAME:failed"; then
+    echo "could not mark the failed image $new for $NAME" >&2
+  fi
+  restore_previous || return 1
+  # The deploy failed even when the previous image is serving again.
+  return 1
 }

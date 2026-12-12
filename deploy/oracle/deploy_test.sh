@@ -1,0 +1,219 @@
+#!/bin/bash
+set -euo pipefail
+
+scripts=${1:-$(cd "$(dirname "$0")" && pwd)}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/bin"
+
+# Run the installed scripts with an isolated lock and config and a short probe
+# deadline. Docker and curl below only read or write the fixture directory.
+for script in atrt-deploy-common.sh atrt-citybus-deploy atrt-thess-deploy; do
+  sed -e "s|/usr/local/lib/atrt-deploy-common.sh|$tmp/atrt-deploy-common.sh|g" \
+    -e "s|/run/lock/atrt-deploy.lock|$tmp/lock|g" \
+    -e "s|/etc/atrt-|$tmp/atrt-|g" \
+    -e 's/READY_TIMEOUT=[0-9]*/READY_TIMEOUT=2/' \
+    -e 's/sleep "[$]remaining"/sleep 0.1/' \
+    -e 's/sleep 5/sleep 0.1/' \
+    "$scripts/$script" >"$tmp/$script"
+done
+printf 'her,pat\n' >"$tmp/atrt-citybus.cities"
+
+export PATH="$tmp/bin:$PATH" ATRT_MIN_AVAIL_MB=0 ATRT_MAX_LOAD=100000 DRY_RUN=0
+export STATE="$tmp/state" PREVIOUS=sha256:111 CANDIDATE=sha256:222
+export NAME MODE
+
+cat >"$tmp/bin/docker" <<'FAKE'
+#!/bin/bash
+set -euo pipefail
+cd "$STATE"
+printf 'docker %s\n' "$*" >>calls
+case "$1" in
+  pull) ;;
+  inspect|container)
+    if [[ $1 == container ]]; then shift; fi
+    case "$3" in
+      '{{.Image}}') cat "$4/image";;
+      '{{.State.Running}}') cat "$4/running";;
+      *) exit 2;;
+    esac
+    ;;
+  image)
+    case "$5" in
+      *:latest) cat latest;;
+      *:failed|*:previous) cat "$5";;
+      sha256:*) printf 'test-revision\n';;
+      *) exit 2;;
+    esac
+    ;;
+  tag) printf '%s\n' "$2" >"$3";;
+  rename) mv -T "$2" "$3";;
+  stop)
+    printf 'false\n' >"$2/running"
+    if [[ $MODE == stop-fails ]]; then exit 1; fi
+    ;;
+  start)
+    [[ ! -d $NAME || $2 == "$NAME" ]]
+    printf 'true\n' >"$2/running"
+    ;;
+  rm)
+    if [[ $2 == -f ]]; then
+      rm -rf "$3"
+    else
+      [[ $(cat "$2/running") == false ]]
+      rm -r "$2"
+    fi
+    ;;
+  run)
+    # Fail if the previous instance or a candidate with this name still runs.
+    [[ ! -d $NAME ]]
+    if [[ -d $NAME-rollback ]]; then [[ $(cat "$NAME-rollback/running") == false ]]; fi
+    mkdir "$NAME"
+    printf 'true\n' >"$NAME/running"
+    for arg; do
+      case "$arg" in
+        sha256:*) printf '%s\n' "$arg" >"$NAME/image";;
+        *:latest) cp latest "$NAME/image";;
+      esac
+    done
+    if [[ $MODE == launch-fails ]]; then
+      printf 'false\n' >"$NAME/running"
+      exit 1
+    fi
+    ;;
+  ps) if [[ $(cat "$NAME/running") == true ]]; then printf 'container-id\n'; fi;;
+  *) exit 2;;
+esac
+FAKE
+
+cat >"$tmp/bin/curl" <<'FAKE'
+#!/bin/bash
+set -euo pipefail
+cd "$STATE"
+url=${!#}
+case "$url" in
+  *:8098/*) container=atrt-thess;;
+  *:8103/*) container=atrt-citybus;;
+  *) exit 2;;
+esac
+if [[ $(cat "$container/running") != true ]]; then exit 7; fi
+image=$(cat "$container/image")
+cold=false
+if [[ $container == "$NAME" && $image == "$CANDIDATE" ]]; then
+  case "$url" in
+    */pat/*|*/v1/status)
+      if [[ $MODE == never-ready || ! -e warm-probed ]]; then
+        cold=true
+        touch warm-probed
+      fi
+      ;;
+  esac
+fi
+printf 'probe %s %s cold=%s\n' "$image" "$url" "$cold" >>calls
+case "$url" in
+  */v1/status)
+    if [[ $cold == true ]]; then printf '{"ok":false}\n'; else printf '{"ok":true}\n'; fi
+    ;;
+  */v1/cities)
+    printf '{"cities":[{"id":"her","ready":true},{"id":"pat","ready":true}]}\n'
+    ;;
+  */v1/vehicles/tiles/9/0/0)
+    if [[ $cold == true ]]; then printf '503'; exit 22; fi
+    printf '200'
+    ;;
+  *) exit 2;;
+esac
+FAKE
+chmod +x "$tmp/bin/docker" "$tmp/bin/curl"
+
+fail() {
+  printf 'FAIL %s %s: %s\n' "$NAME" "$MODE" "$1" >&2
+  cat "$STATE/output" "$STATE/calls" >&2
+  exit 1
+}
+
+setup() {
+  rm -rf "$STATE"
+  mkdir -p "$STATE/$NAME"
+  printf '%s\n' "$PREVIOUS" >"$STATE/$NAME/image"
+  printf 'true\n' >"$STATE/$NAME/running"
+  printf 'original configuration\n' >"$STATE/$NAME/config"
+  printf '%s\n' "$CANDIDATE" >"$STATE/latest"
+}
+
+deploy() { bash "$tmp/$NAME-deploy" >"$STATE/output" 2>&1; }
+
+assert_running() {
+  [[ -f $STATE/$NAME/image && $(cat "$STATE/$NAME/image") == "$1" &&
+    $(cat "$STATE/$NAME/running") == true && ! -e $STATE/$NAME-rollback ]] ||
+    fail "expected $NAME to run $1 with no rollback container"
+}
+
+for NAME in atrt-thess atrt-citybus; do
+  MODE=healthy
+  setup
+  deploy || fail 'healthy deploy returned an error'
+  assert_running "$CANDIDATE"
+  [[ ! -e $STATE/$NAME/config ]] || fail 'old container still exists'
+  [[ $(cat "$STATE/$NAME:previous") == "$PREVIOUS" ]] || fail 'previous image digest was not retained'
+  grep -q '^ok:' "$STATE/output" || fail 'deploy never reported readiness'
+  grep -q "probe $CANDIDATE .* cold=true" "$STATE/calls" || fail 'missed the cold response'
+  grep -q "probe $CANDIDATE .*\(pat/.*\|status\) cold=false" "$STATE/calls" ||
+    fail 'accepted the candidate before its live poll'
+  printf 'PASS %s healthy candidate\n' "$NAME"
+
+  for MODE in never-ready launch-fails; do
+    setup
+    if deploy; then fail 'failed deploy returned success'; fi
+    assert_running "$PREVIOUS"
+    [[ -f $STATE/$NAME/config ]] || fail 'rollback lost the original configuration'
+    [[ -f $STATE/$NAME:failed && $(cat "$STATE/$NAME:failed") == "$CANDIDATE" ]] ||
+      fail 'failed candidate was not marked by digest'
+    grep -q '^rollback ready:' "$STATE/output" || fail 'rollback readiness was not verified'
+    grep -q "probe $PREVIOUS .*\(pat/.*\|status\) cold=false" "$STATE/calls" ||
+      fail 'rollback did not probe the previous image'
+
+    : >"$STATE/calls"
+    deploy || fail 'timer run with the same failed candidate returned an error'
+    assert_running "$PREVIOUS"
+    if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'retried the failed candidate'; fi
+    printf 'PASS %s %s rollback and timer skip\n' "$NAME" "$MODE"
+  done
+
+  MODE=same-image
+  setup
+  printf '%s\n' "$PREVIOUS" >"$STATE/latest"
+  deploy || fail 'same image returned an error'
+  assert_running "$PREVIOUS"
+  if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'same image restarted'; fi
+  printf 'PASS %s same image\n' "$NAME"
+
+  MODE=stop-fails
+  setup
+  if deploy; then fail 'stop failure returned success'; fi
+  assert_running "$PREVIOUS"
+  if grep -q '^docker run ' "$STATE/calls"; then fail 'started a candidate after a stop failure'; fi
+  printf 'PASS %s stop failure recovery\n' "$NAME"
+
+  MODE=interrupted
+  setup
+  mv "$STATE/$NAME" "$STATE/$NAME-rollback"
+  printf 'false\n' >"$STATE/$NAME-rollback/running"
+  mkdir "$STATE/$NAME"
+  printf '%s\n' "$CANDIDATE" >"$STATE/$NAME/image"
+  printf 'true\n' >"$STATE/$NAME/running"
+  deploy || fail 'interrupted deploy could not restore the previous image'
+  assert_running "$PREVIOUS"
+  [[ -f $STATE/$NAME/config ]] || fail 'recovery lost the original configuration'
+  printf 'PASS %s interrupted deploy recovery\n' "$NAME"
+done
+
+MODE=thess-first
+setup
+mkdir "$STATE/atrt-thess"
+printf '%s\n' "$PREVIOUS" >"$STATE/atrt-thess/image"
+printf 'true\n' >"$STATE/atrt-thess/running"
+deploy || fail 'citybus rejected its deferred deploy'
+assert_running "$PREVIOUS"
+if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'citybus deployed before Thessaloniki'; fi
+printf 'PASS citybus waits for Thessaloniki\n'

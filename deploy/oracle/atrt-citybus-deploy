@@ -5,42 +5,42 @@
 # Same polling rate as the mini PC staging service: no rate flag (citybus defaults).
 # Installed as /usr/local/bin/atrt-citybus-deploy; the common part is /usr/local/lib/atrt-deploy-common.sh (#185).
 set -euo pipefail
+# shellcheck source=atrt-deploy-common.sh
 . /usr/local/lib/atrt-deploy-common.sh
 NAME=atrt-citybus
+READY_TIMEOUT=600
 CITIES=$(tr -d ' \n' < /etc/atrt-citybus.cities)
-deploy_lock
-host_check
-old=$(docker inspect --format '{{.Image}}' "$NAME" 2>/dev/null || true)
-pull
-new=$(docker image inspect --format '{{.Id}}' "$IMG")
-rev=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMG")
-if [ "$old" = "$new" ] && docker ps -q -f name="^${NAME}$" | grep -q .; then
-  echo "up to date: $NAME on rev $rev"
-  exit 0
-fi
-# Thessaloniki first: it starts in seconds; citybus follows on a later run.
-thess=$(docker inspect --format '{{.Image}}' atrt-thess 2>/dev/null || true)
-if [ -n "$thess" ] && [ "$thess" != "$new" ]; then
-  echo "skip: atrt-thess is not on rev $rev yet; it deploys first"
-  exit 0
-fi
-if [ "${DRY_RUN:-}" = 1 ]; then echo "dry run: would deploy $NAME (rev $rev)"; exit 0; fi
-echo "deploying $NAME (rev $rev)"
-[ -n "$old" ] && docker tag "$old" atrt-citybus:previous || true
-docker rm -f "$NAME" >/dev/null 2>&1 || true
-docker run -d --name "$NAME" --restart unless-stopped --network host \
-  -e GOMEMLIMIT=330MiB --memory 400m --memory-swap 700m --read-only \
-  --security-opt no-new-privileges:true --cap-drop ALL --log-driver journald \
-  -v atrt-citybus-state:/var/lib/atrt -v /etc/atrt/export.token:/run/atrt/export.token:ro "$IMG" \
-  serve --city citybus --cities "$CITIES" --listen 127.0.0.1:8103 --state /var/lib/atrt --history \
-  --export-token-file /run/atrt/export.token --motis-url http://127.0.0.1:18080 >/dev/null
-# Healthy when every city has its model, not when the server first answers (up to 10 min).
-for i in $(seq 1 120); do
-  sleep 5
-  if out=$(curl -fsS --max-time 5 127.0.0.1:8103/v1/cities) && grep -q '"ready":true' <<<"$out" && ! grep -q '"ready":false' <<<"$out"; then
-    echo "ok: rev $rev, every city ready after $((i * 5)) s"
+
+start_container() {
+  docker run -d --pull never --name "$NAME" --restart unless-stopped --network host \
+    -e GOMEMLIMIT=330MiB --memory 400m --memory-swap 700m --read-only \
+    --security-opt no-new-privileges:true --cap-drop ALL --log-driver journald \
+    -v atrt-citybus-state:/var/lib/atrt -v /etc/atrt/export.token:/run/atrt/export.token:ro "$1" \
+    serve --city citybus --cities "$CITIES" --listen 127.0.0.1:8103 --state /var/lib/atrt --history \
+    --export-token-file /run/atrt/export.token --motis-url http://127.0.0.1:18080 >/dev/null
+}
+
+service_ready() {
+  local cities city status
+  cities=$(probe "$1" http://127.0.0.1:8103/v1/cities |
+    jq -er '.cities | select(length > 0 and all(.[]; .ready == true)) | .[].id') || return 1
+  # /v1/cities reports the models only. A tile returns 503 warming_up until
+  # the first stop board has arrived, even when that board has no vehicles.
+  while IFS= read -r city; do
+    status=$(probe "$1" --head -o /dev/null -w '%{http_code}' \
+      "http://127.0.0.1:8103/$city/v1/vehicles/tiles/9/0/0") || return 1
+    [[ $status == 200 ]] || return 1
+  done <<<"$cities"
+}
+
+prepare_deploy
+# Thessaloniki deploys first. Keep citybus serving if Thessaloniki rolled back
+# or has yet to become ready on this image.
+thess=$(container_image atrt-thess)
+if [[ -n $thess ]]; then
+  if [[ $thess != "$new" ]] || ! thess_ready "$((SECONDS + 5))"; then
+    echo "skip: atrt-thess is not ready on rev $rev yet; it deploys first"
     exit 0
   fi
-done
-echo "health check failed for $NAME (rev $rev): not every city ready after 600 s" >&2
-exit 1
+fi
+deploy_image
