@@ -93,7 +93,7 @@ const (
 	WhyNoShape   = "no_shape"  // no GTFS shape for the line and route code
 	WhyNoTrip    = "no_trip"   // no trip of those shapes runs around this time
 	WhyOffRoute  = "off_route" // farther than MaxOffRouteM from every candidate trip
-	WhyTooEarly  = "too_early" // on the line, but earlier than MinDelay for every trip
+	WhyTooEarly  = "too_early" // on the line, but earlier than its floor (minDelay) for every trip
 	WhyTooLate   = "too_late"  // on the line, but later than MaxDelay for every trip
 	WhyBackwards = "backwards" // only fits its last trip by driving backwards along it
 	WhyTaken     = "taken"     // fits a trip, but the assignment gave it to another vehicle
@@ -429,7 +429,7 @@ func (m *Matcher) baseCandidates(line string, r *Result) []candidate {
 		if sticky {
 			prevProgress = &prev.progress
 		}
-		s, ok := m.score(t, ct.Day, g, cands, r.Time, pos, prevProgress, nil)
+		s, ok := m.score(t, ct.Day, g, cands, r.Time, pos, prevProgress, m.minDelay(r, ct), nil)
 		if !ok {
 			continue
 		}
@@ -485,14 +485,14 @@ type scored struct {
 // missed collects why score found no fit: the delays nearest to the allowed range and the
 // positions skipped as backwards.
 type missed struct {
-	early, late float64 // seconds outside [MinDelay, MaxDelay], smallest seen (0 = none)
+	early, late float64 // seconds outside [floor, MaxDelay], smallest seen (0 = none)
 	backwards   int
 }
 
-// score is the cheapest way the vehicle at pos at ts can be running trip t. A non-nil miss
-// records the positions it rejected.
+// score is the cheapest way the vehicle at pos at ts can be running trip t, no earlier than
+// floor seconds (MinDelay, or minDelay's). A non-nil miss records the positions it rejected.
 func (m *Matcher) score(t *gtfs.Trip, midnight time.Time, g *geo.Geometry, positions []geo.Cand,
-	ts time.Time, pos [2]float64, prevProgress *float64, miss *missed) (scored, bool) {
+	ts time.Time, pos [2]float64, prevProgress *float64, floor float64, miss *missed) (scored, bool) {
 	f := m.Feed
 	secs := ts.Sub(midnight).Seconds()
 	n := f.NumStops(t)
@@ -519,9 +519,9 @@ func (m *Matcher) score(t *gtfs.Trip, midnight time.Time, g *geo.Geometry, posit
 			delay, cost = 0, (start-secs)*0.5
 		} else {
 			delay = secs - (float64(stop.Dep) + frac*float64(next.Arr-stop.Dep))
-			if delay < MinDelay || delay > MaxDelay {
+			if delay < floor || delay > MaxDelay {
 				if miss != nil {
-					miss.note(delay)
+					miss.note(delay, floor)
 				}
 				continue
 			}
@@ -543,9 +543,26 @@ func (m *Matcher) score(t *gtfs.Trip, midnight time.Time, g *geo.Geometry, posit
 	return best, found
 }
 
-func (ms *missed) note(delay float64) {
-	if delay < MinDelay {
-		if d := MinDelay - delay; ms.early == 0 || d < ms.early {
+// minDelay is the earliest delay at which the vehicle of r may run candidate ct (rt#116).
+// Acquiring a trip takes MinDelay. A vehicle keeps the trip it already holds down to
+// -CandidateBefore: committed to that trip on that service day, its last fix on it at most
+// RunGapS ago on the same route code, and its last match on that trip, so score still
+// rejects a backwards move. baseCandidates and why both ask here, so the reason an unmatched
+// bus gets follows the same rule as the assignment.
+func (m *Matcher) minDelay(r *Result, ct gtfs.Candidate) float64 {
+	cm, tr := m.commits[r.VehicleID], m.tracks[r.VehicleID]
+	prev, ok := m.previous[r.VehicleID]
+	if cm == nil || !cm.committed || cm.td != (tripDay{ct.Trip, ct.Day.Unix()}) || !ok ||
+		prev.trip != m.Feed.Trip(ct.Trip).ID || tr == nil || tr.routeCode != r.RouteCode ||
+		r.Time.Sub(cm.lastFix) > RunGapS*time.Second {
+		return MinDelay
+	}
+	return -CandidateBefore
+}
+
+func (ms *missed) note(delay, floor float64) {
+	if delay < floor {
+		if d := floor - delay; ms.early == 0 || d < ms.early {
 			ms.early = d
 		}
 	} else if d := delay - MaxDelay; ms.late == 0 || d < ms.late {
@@ -583,7 +600,7 @@ func (m *Matcher) why(line string, r *Result) string {
 		if hasPrev && t.ID == prev.trip {
 			prevProgress = &prev.progress
 		}
-		if _, ok := m.score(t, ct.Day, g, cands, r.Time, pos, prevProgress, &miss); ok {
+		if _, ok := m.score(t, ct.Day, g, cands, r.Time, pos, prevProgress, m.minDelay(r, ct), &miss); ok {
 			return WhyTaken
 		}
 	}
@@ -621,7 +638,7 @@ func (m *Matcher) candidates(line string, r *Result) []candidate {
 				cands = g.Line.Candidates(fx.pos[0], fx.pos[1], MaxOffRouteM, fx.heading, fx.hasHead)
 				tr.positions[k] = cands
 			}
-			if s, ok := m.score(t, c.day, g, cands, fx.ts, fx.pos, nil, nil); ok {
+			if s, ok := m.score(t, c.day, g, cands, fx.ts, fx.pos, nil, MinDelay, nil); ok {
 				costs = append(costs, s.cost)
 			} else {
 				costs = append(costs, InconsistentFixCost)
