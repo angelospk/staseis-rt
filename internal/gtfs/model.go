@@ -75,10 +75,11 @@ type Trip struct {
 
 // Meta describes where a feed came from.
 type Meta struct {
-	ETag         string
-	LastModified string
-	Size         int64
-	BuiltAt      int64
+	ETag            string
+	LastModified    string
+	Size            int64
+	BuiltAt         int64
+	StopSuspensions map[string]bool // watched stop_id -> suspended (false once service returns)
 }
 
 type Feed struct {

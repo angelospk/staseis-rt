@@ -51,3 +51,15 @@ func TestVersionAndExpiry(t *testing.T) {
 		t.Fatalf("fallback version %q", v)
 	}
 }
+
+func TestVersionDistinguishesSuspensions(t *testing.T) {
+	f := load(t)
+	f.Meta.StopSuspensions = map[string]bool{"A-B": true}
+	one := f.Version()
+	f.Meta.StopSuspensions = map[string]bool{"A": true, "B": true}
+	two := f.Version()
+	f.Meta.StopSuspensions = map[string]bool{"A,B": true}
+	if one == two || f.Version() == two {
+		t.Fatal("distinct suspension sets share a static cache key")
+	}
+}

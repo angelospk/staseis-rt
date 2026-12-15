@@ -232,6 +232,43 @@ func TestV2PlanNotBuilt(t *testing.T) {
 	}
 }
 
+// The expired-feed planner borrows the GTFS stop sequence for OASA's daily runs.
+// A suspended stop must disappear from both the board and the ride, then return.
+func TestV2PlanStopSuspension(t *testing.T) {
+	now := expiredMonday
+	a := oasaOnly(newApp(t, now))
+	zip := gtfstest.Zip(t, gtfstest.StraightLine{Stops: 5, Trips: 2, First: 36000, Headway: 10, Leg: 5}.Files())
+	withDaily(t, "10:45")(a)
+	for _, tc := range []struct {
+		closed       bool
+		status, hops int
+	}{
+		{true, 404, 2},
+		{false, 200, 3},
+	} {
+		f, err := gtfs.LoadZip(zip, gtfs.LoadOptions{Meta: gtfs.Meta{StopSuspensions: map[string]bool{"S2": tc.closed}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.SetFeed(f, nil)
+		if err := a.buildPlan(now); err != nil {
+			t.Fatal(err)
+		}
+		if r, _ := get(t, a, "/v2/stops/"+esc("oasa:S2")); r.StatusCode != tc.status {
+			t.Fatalf("stop status %d, want %d", r.StatusCode, tc.status)
+		}
+		var p v2Plan
+		v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3, &p)
+		if len(p.Itineraries) != 1 || len(p.Itineraries[0].Legs) != 3 {
+			t.Fatalf("daily ride missing: %s", asJSON(p))
+		}
+		ride := p.Itineraries[0].Legs[1]
+		if ride.Hops != tc.hops || ride.ArriveAt-ride.DepartAt != 15*60 {
+			t.Fatalf("closed %v: ride %s", tc.closed, asJSON(ride))
+		}
+	}
+}
+
 // An expired GTFS: oasa is warming_up until a daily schedule of the service day is cached; then
 // the rides are OASA's daily runs.
 func TestV2PlanExpiredGTFS(t *testing.T) {

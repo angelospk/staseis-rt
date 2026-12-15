@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"sort"
+	"strings"
 	"time"
 )
 
@@ -56,13 +59,26 @@ func ReadSnapshot(r io.Reader) (*Feed, error) {
 }
 
 // Version is the publication date of the GTFS (its Last-Modified), as YYYY-MM-DD, falling
-// back to the first calendar start date.
+// back to the first calendar start date. Clients cache line files by this key, so
+// a suspension must change it even when the source zip has not changed.
 func (f *Feed) Version() string {
-	if t, err := http.ParseTime(f.Meta.LastModified); err == nil {
-		return t.In(Athens).Format(time.DateOnly)
+	t, err := http.ParseTime(f.Meta.LastModified)
+	if err != nil {
+		t = f.FeedStart()
+		if t.IsZero() {
+			return ""
+		}
 	}
-	if s := f.FeedStart(); !s.IsZero() {
-		return s.Format(time.DateOnly)
+	version := t.In(Athens).Format(time.DateOnly)
+	var closed []string
+	for id, suspended := range f.Meta.StopSuspensions {
+		if suspended {
+			closed = append(closed, url.QueryEscape(id))
+		}
 	}
-	return ""
+	if len(closed) > 0 {
+		sort.Strings(closed)
+		version += "-closed-" + strings.Join(closed, ",")
+	}
+	return version
 }
