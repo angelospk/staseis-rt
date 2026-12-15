@@ -771,9 +771,18 @@ All: UTF-8 JSON, `Access-Control-Allow-Origin: *`, gzip, times in Unix seconds, 
 | `GET /v2/vehicles/rail` | as `/v2/vehicles`, metro + tram (~60 vehicles, one body) | until `next_update_at`, 5-30 | none |
 | `GET /v2/vehicles/suburban` | as `/v2/vehicles`, suburban trains (~10, one body) | until `next_update_at`, 5-30 | `proastiakos`: opens the stream |
 | `GET /v2/runs/{id}` | `{run: Run, sources}` | 15 | none |
-| `GET /v2/alerts` (rev 13) | `{alerts: [Alert], updated_at}` | 300 | none (polled in the background) |
+| `GET /v2/alerts` (rev 13) | `{alerts: [Alert], updated_at, line_disruptions}` | 300 | none (polled in the background) |
 | `GET /v2/plan?from=&to=&after=&last=&n=` (rev 16) | `{service_day, …, itineraries: [Itinerary], walk_only, lines, stops, sources}` ([§9](#9-trip-planner-v2plan-rev-16)) | 60 | none (reads only what is already loaded) |
 | `GET /v2/municipal` (rev 18) | `{routes: [MunicipalRoute], stops: {id: MunicipalStop}, updated_at, attribution}` | 86400 | none (OpenStreetMap, polled weekly) |
+
+`line_disruptions` is an additive object with `fetched_at` (Unix seconds of
+the last successful OASA RSS poll, or 0) and `notices` (an array of Alerts).
+It includes only notices still in that RSS feed with explicit known bus or
+trolley lines, a disruption in the title, a publication within 48 hours and
+article dates covering today or tomorrow in Athens. The array is empty when
+the poll is 20 minutes old. Consumers also check freshness against their own
+clock because a response can be cached. The field uses the existing poll.
+
 
 Shapes not shown above:
 
