@@ -158,6 +158,10 @@ func (b *builder) stops(t *table) error {
 		if !ok || err != nil {
 			return err
 		}
+		if b.feed.Meta.StopSuspensions[t.get("stop_id")] {
+			b.stopIdx[t.get("stop_id")] = -1 // known but suspended
+			continue
+		}
 		lat, err1 := strconv.ParseFloat(t.get("stop_lat"), 64)
 		lon, err2 := strconv.ParseFloat(t.get("stop_lon"), 64)
 		if err := errors.Join(err1, err2); err != nil {
@@ -304,6 +308,9 @@ func (b *builder) stopTimes(t *table) error {
 		stop, ok := b.stopIdx[r[iStop]]
 		if !ok {
 			return fmt.Errorf("trip %s: unknown stop %s", r[iTrip], r[iStop])
+		}
+		if stop < 0 {
+			continue // omit the call before sharing patterns and time profiles
 		}
 		seq, err1 := strconv.Atoi(r[iSeq])
 		arr, err2 := ParseHMS(r[iArr])

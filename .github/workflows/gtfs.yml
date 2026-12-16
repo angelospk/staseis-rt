@@ -1,4 +1,4 @@
-# Checks data.gov.gr for a new OASA GTFS every 6 h. On change it builds the snapshot
+# Checks the OASA GTFS and stop suspensions every 6 h. On change it builds the snapshot
 # (release asset, downloaded by the server) and the static map data (GitHub Pages).
 # GitHub Pages also serves the API docs (docs/openapi/). A Pages deployment replaces the
 # whole site, so every deployment comes from here: a push that changes the docs rebuilds the
@@ -75,10 +75,11 @@ jobs:
         run: |
           gh release download gtfs-snapshot -p manifest.json -D release
           ./atrt snapshot --work work --out dist --site site
-          # The GTFS was unchanged a moment ago; fail if OASA published a new one in between
+          # Fail if the GTFS or stop suspensions changed between the two builds
           # (the next scheduled run publishes it), so the static data matches the release.
           jq -e --slurpfile r release/manifest.json \
-            '.etag == $r[0].etag and .last_modified == $r[0].last_modified and .gtfs_size == $r[0].gtfs_size' dist/manifest.json
+            '.etag == $r[0].etag and .last_modified == $r[0].last_modified and .gtfs_size == $r[0].gtfs_size and
+             .stop_suspensions == $r[0].stop_suspensions' dist/manifest.json
           # Publish the release's manifest, not the rebuilt one (other built_at and checksum).
           cp release/manifest.json dist/manifest.json
       - name: Prepare Pages

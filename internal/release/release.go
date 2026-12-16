@@ -27,15 +27,16 @@ const (
 // Manifest describes the published snapshot. GTFS fields identify the data.gov.gr file it
 // was built from, so the pipeline can tell whether a new download is needed.
 type Manifest struct {
-	GTFSVersion  string `json:"gtfs_version"`
-	GTFSExpires  string `json:"gtfs_expires"`
-	ETag         string `json:"etag"`
-	LastModified string `json:"last_modified"`
-	GTFSSize     int64  `json:"gtfs_size"`
-	Snapshot     string `json:"snapshot"`
-	SHA256       string `json:"sha256"`
-	Size         int64  `json:"size"`
-	BuiltAt      int64  `json:"built_at"`
+	GTFSVersion     string          `json:"gtfs_version"`
+	GTFSExpires     string          `json:"gtfs_expires"`
+	ETag            string          `json:"etag"`
+	LastModified    string          `json:"last_modified"`
+	GTFSSize        int64           `json:"gtfs_size"`
+	StopSuspensions map[string]bool `json:"stop_suspensions,omitempty"`
+	Snapshot        string          `json:"snapshot"`
+	SHA256          string          `json:"sha256"`
+	Size            int64           `json:"size"`
+	BuiltAt         int64           `json:"built_at"`
 }
 
 // Fetcher keeps the newest snapshot in Dir.
@@ -244,7 +245,8 @@ func Build(f *gtfs.Feed, dir string) (*Manifest, error) {
 	sum := sha256.Sum256(buf.Bytes())
 	m := &Manifest{
 		GTFSVersion: f.Version(), ETag: f.Meta.ETag, LastModified: f.Meta.LastModified, GTFSSize: f.Meta.Size,
-		Snapshot: SnapshotName, SHA256: hex.EncodeToString(sum[:]), Size: int64(buf.Len()), BuiltAt: f.Meta.BuiltAt,
+		StopSuspensions: f.Meta.StopSuspensions, Snapshot: SnapshotName,
+		SHA256: hex.EncodeToString(sum[:]), Size: int64(buf.Len()), BuiltAt: f.Meta.BuiltAt,
 	}
 	if end := f.FeedEnd(); !end.IsZero() {
 		m.GTFSExpires = end.Format("2006-01-02")

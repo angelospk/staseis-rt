@@ -328,6 +328,18 @@ func (c *Client) Routes(ctx context.Context, lineCode string) ([]Route, error) {
 	return out, nil
 }
 
+// StopServed distinguishes an explicit empty route list from an unavailable answer.
+func (c *Client) StopServed(ctx context.Context, stopID string) (bool, error) {
+	var routes []struct{ RouteCode str }
+	if err := c.Call(ctx, &routes, "webRoutesForStop", stopID); err != nil {
+		return false, err
+	}
+	if routes == nil || (len(routes) > 0 && routes[0].RouteCode == "") {
+		return false, fmt.Errorf("webRoutesForStop: missing route data for %s", stopID)
+	}
+	return len(routes) > 0, nil
+}
+
 // Stops returns a route's stops. OASTH's GTFS stop_id is its StopID, so with GTFSStopIDs the
 // StopCode of a result is the API's StopID and the API's StopCode (what getStopArrivals
 // wants) is in ArrivalCode.
