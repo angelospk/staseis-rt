@@ -16,6 +16,7 @@ func TestLineDisruptions(t *testing.T) {
 		want int
 	}{
 		{name: "active", want: 1},
+		{name: "relocation", edit: func(a *Item) { a.Title = "Μεταφορά της στάσης της γραμμής 154" }, want: 1},
 		{name: "tomorrow", edit: func(a *Item) { a.From = &tomorrow }, want: 1},
 		{name: "stale poll", age: DisruptionFreshness},
 		{name: "no lines", edit: func(a *Item) { a.Lines = nil }},
