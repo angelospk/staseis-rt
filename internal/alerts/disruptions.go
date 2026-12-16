@@ -10,6 +10,22 @@ const DisruptionFreshness = 20 * time.Minute
 
 var disruptionTitle = regexp.MustCompile(`τροποποι|εκτροπ|διακοπ|καταργησ|αναστολ|μεταφορα στασ|κλεισιμο`)
 
+// Metro lines 1–3 share their numbers with trolleys. The catalogue alone
+// cannot disambiguate them. Keep uncertain titles in the general feed only.
+func disruptionForLines(item Item) bool {
+	title := accents.Replace(strings.ToLower(item.Title))
+	if len(item.Lines) == 0 || !disruptionTitle.MatchString(title) {
+		return false
+	}
+	for _, id := range item.Lines {
+		switch id {
+		case "oasa:1", "oasa:2", "oasa:3":
+			return strings.Contains(title, "τρολει") && !strings.Contains(title, "μετρο") && !strings.Contains(title, "ησαπ")
+		}
+	}
+	return true
+}
+
 // Disruptions is the subset of the latest OASA feed that can trigger a push.
 // FetchedAt is zero before the first successful OASA poll.
 type Disruptions struct {
@@ -37,7 +53,7 @@ func (p *Poller) LineDisruptions(now time.Time) Disruptions {
 		age := now.Sub(time.Unix(item.Published, 0))
 		if age < 0 || age > 48*time.Hour || item.From == nil || item.Until == nil ||
 			*item.From > *item.Until || *item.From > tomorrow || *item.Until < today ||
-			len(item.Lines) == 0 || !disruptionTitle.MatchString(accents.Replace(strings.ToLower(item.Title))) {
+			!disruptionForLines(item) {
 			continue
 		}
 		out.Notices = append(out.Notices, item)

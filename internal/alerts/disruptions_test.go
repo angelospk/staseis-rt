@@ -42,3 +42,26 @@ func TestLineDisruptions(t *testing.T) {
 		t.Fatalf("retained notice eligible: %+v", got)
 	}
 }
+
+func TestAmbiguousTrolleyNotices(t *testing.T) {
+	now := time.Date(2026, 12, 16, 10, 0, 0, 0, athens)
+	for _, tc := range []struct {
+		title string
+		want  int
+	}{
+		{"Τροποποίηση της γραμμής 2 του Μετρό", 0},
+		{"Διακοπή της γραμμής 1", 0},
+		{"ΤΡΟΠΟΠΟΙΗΣΗ ΤΗΣ ΓΡΑΜΜΗΣ 3 ΤΟΥ ΜΕΤΡΟ", 0},
+		{"Τροποποίηση της γραμμής 2 τρόλεϊ", 1},
+	} {
+		item, ok := OASAItem(FeedItem{Title: tc.title, Published: now}, []byte("<article>στις 16.12.2026</article>"),
+			func(code string) (string, string, bool) { return "oasa:" + code, "trolley", true }, nil)
+		if !ok || len(item.Lines) != 1 || item.From == nil {
+			t.Fatalf("bad fixture: %+v", item)
+		}
+		p := &Poller{oasaUpdated: now, oasaCurrent: []Item{item}}
+		if got := len(p.LineDisruptions(now).Notices); got != tc.want {
+			t.Errorf("%s: got %d, want %d", tc.title, got, tc.want)
+		}
+	}
+}

@@ -1897,6 +1897,7 @@ paths:
                     stops: ["oasa:40054"]
                     urgent: false
                 updated_at: 1793336580
+                line_disruptions: {fetched_at: 1793336580, notices: []}
         "429":
           $ref: "#/components/responses/RateLimited"
 
@@ -3825,8 +3826,23 @@ components:
     AlertsResponse:
       type: object
       description: The body of `/v2/alerts`.
-      required: [alerts, updated_at]
+      required: [alerts, updated_at, line_disruptions]
       properties:
+        line_disruptions:
+          type: object
+          required: [fetched_at, notices]
+          properties:
+            fetched_at:
+              type: integer
+              description: Unix seconds of the last successful OASA feed poll, or 0 before the first.
+            notices:
+              type: array
+              description: |
+                Current OASA bus or trolley disruptions published within 48 hours and dated
+                for today or tomorrow in Athens. Empty after 20 minutes. Check fetched_at
+                on receipt too, as the response can be cached.
+              items:
+                $ref: "#/components/schemas/Alert"
         alerts:
           type: array
           description: Newest `published` first.

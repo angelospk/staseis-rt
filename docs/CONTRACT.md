@@ -779,10 +779,10 @@ All: UTF-8 JSON, `Access-Control-Allow-Origin: *`, gzip, times in Unix seconds, 
 the last successful OASA RSS poll, or 0) and `notices` (an array of Alerts).
 It includes only notices still in that RSS feed with explicit known bus or
 trolley lines, a disruption in the title, a publication within 48 hours and
-article dates covering today or tomorrow in Athens. The array is empty when
+article dates covering today or tomorrow in Athens. Lines 1–3 require an explicit
+trolley title without a metro or ISAP reference. The array is empty when
 the poll is 20 minutes old. Consumers also check freshness against their own
 clock because a response can be cached. The field uses the existing poll.
-
 
 Shapes not shown above:
 
