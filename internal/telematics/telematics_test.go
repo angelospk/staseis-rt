@@ -71,6 +71,17 @@ func file(t *testing.T, name string) string {
 	return string(b)
 }
 
+func TestStopServedRejectsMissingData(t *testing.T) {
+	for _, body := range []string{"", "null", `""`, `[{}]`} {
+		srv := fakeAPI(t, map[string]string{"webRoutesForStop:123": body})
+		_, err := New(srv.URL, nil).StopServed(t.Context(), "123")
+		srv.Close()
+		if err == nil {
+			t.Errorf("accepted %q as service information", body)
+		}
+	}
+}
+
 func TestClientDecodes(t *testing.T) {
 	srv := fakeAPI(t, map[string]string{
 		"webGetLines:":         file(t, "lines.json"),

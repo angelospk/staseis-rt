@@ -162,6 +162,14 @@ day start). `manifest.json` holds the GTFS version, source ETag/Last-Modified/si
 snapshot sha256. The server rejects a download whose sha256 or format does not match and keeps
 the old snapshot.
 
+For verified whole-stop suspensions, `snapshot` in `cmd/atrt/snapshot.go` records the
+OASA stop ID, start time and notice. The scheduled build checks `webRoutesForStop` once per
+watched stop. An explicit empty list suspends the stop. When routes return, the next build
+restores the original GTFS calls. Retire the entry after confirming reopening. If OASA is unreachable,
+use the last published state for that notice, or the verified suspension on its first check.
+If both sources are unavailable, leave the release in place. Local `--gtfs` imports use the
+supplied file unchanged.
+
 ## Commands
 
 ```bash
@@ -265,7 +273,7 @@ Use it only on a host that can reach OASA. Both listeners are on 127.0.0.1 only.
 | Workflow | When | What |
 |---|---|---|
 | `ci` | push, PR | gofmt, `go vet`, `go test -race`, build; lint the OpenAPI spec |
-| `gtfs` | every 6 h at :17, manual, push to `docs/openapi/` | HEAD data.gov.gr; if ETag/Last-Modified/size changed (or forced), build the snapshot, upload release assets, deploy Pages; on a docs push, deploy Pages with the same static data |
+| `gtfs` | every 6 h at :17, manual, push to `docs/openapi/` | Check data.gov.gr and OASA stop suspensions. On change (or forced), build the snapshot, upload release assets, deploy Pages; on a docs push, deploy Pages with the same static data |
 | `upstream-watch` | daily | compare `UPSTREAM.md` with upstream `main`; open one issue per new upstream head |
 | `live-check` | daily 08:23 UTC, manual | `scripts/check-openapi-live.py` against the public instance (every endpoint, strict schemas, /v2 data rules); a failure opens or comments on the `live-check` issue, a pass closes it |
 

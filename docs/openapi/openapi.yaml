@@ -2194,7 +2194,7 @@ components:
           description: "`false` when no line poll succeeded in the last 5 minutes."
         gtfs_version:
           type: string
-          description: Version (start date) of the static GTFS in use.
+          description: Static feed cache key. May include a temporary stop suspension suffix.
         gtfs_expires:
           type: string
           description: Last service date of that GTFS.
@@ -2544,6 +2544,7 @@ components:
       properties:
         gtfs_version:
           type: string
+          description: Static feed cache key. May include a temporary stop suspension suffix.
         lines:
           type: array
           items:

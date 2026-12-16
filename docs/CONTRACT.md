@@ -59,7 +59,7 @@ rev 11: `/v2/stops/{id}` bus Arrivals include OASA's own predictions; rev 10: li
 | Host | Served by | Content |
 |---|---|---|
 | `https://transit.haroldpoi.dev` | Home machine → Cloudflare Tunnel → Cloudflare cache | Live data (small, changes every ~30 s) |
-| `https://angelospk.github.io/staseis-rt/static/v1/` | GitHub Pages of the backend repo | Static map data (changes only when OASA publishes a new GTFS) |
+| `https://angelospk.github.io/staseis-rt/static/v1/` | GitHub Pages of the backend repo | Static map data (GTFS and verified stop suspensions) |
 | `https://raw.githubusercontent.com/angelospk/staseis-rt/stats/v1/` | `stats` branch of the backend repo, copied daily from `/v1/stats` | Daily network statistics ([API.md](API.md#daily-statistics)) |
 | `https://bus.haroldpoi.dev` | GitHub Pages of the frontend repo | The map app |
 
@@ -380,7 +380,10 @@ local build without VCS info) and the contract revision it implements. The cityb
 
 ## Static data (`.../athens-transit-rt/static/v1/`)
 
-Published by GitHub Actions in the backend repo when OASA publishes a new GTFS.
+GitHub Actions publishes the static files when the OASA GTFS or a verified whole-stop
+suspension changes. A suspended stop is absent from the stop index, line files and planner.
+Treat `gtfs_version` as an opaque cache key. It can include a suspension suffix such as
+`2026-11-18-closed-400507`.
 
 ### `lines.json`
 
@@ -425,8 +428,8 @@ How a client moves a vehicle with `along_m` (rev 20). It replaces the rev 4/6 ru
 then `path_beyond`) when the client has the vehicle's variant shape; else keep that rule.
 
 1. Load `lines/{line}.json` for the lines of the vehicles in view only, once per
-   `gtfs_version` of `lines.json` (one line is 2-3 KB gzipped; the files change only with the
-   GTFS). A vehicle whose `variant` is not in the file: use the rev 4/6 rule.
+   `gtfs_version` of `lines.json` (one line is 2-3 KB gzipped).
+   A vehicle whose `variant` is not in the file: use the rev 4/6 rule.
 2. Scale: the server measures metres on its own projection, a client on its own (haversine, an
    ellipsoid), so lengths differ by up to ~0.1 % (≈ 70 m on a 50 km shape). Use
    `s = along_m × L / length_m`, where `L` is the shape's length as the client measures it
