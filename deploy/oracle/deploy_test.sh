@@ -2,6 +2,7 @@
 set -euo pipefail
 
 scripts=${1:-$(cd "$(dirname "$0")" && pwd)}
+gate=$(cd "$(dirname "$0")/../../scripts/release-gate" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/bin"
@@ -16,6 +17,7 @@ for script in atrt-deploy-common.sh atrt-citybus-deploy atrt-thess-deploy; do
     -e 's/READY_TIMEOUT=[0-9]*/READY_TIMEOUT=2/' \
     -e 's/sleep "[$]remaining"/sleep 0.1/' \
     -e 's/sleep 5/sleep 0.1/' \
+    -e 's|^IMG=.*|IMG=${PROTOTYPE_IMAGE_REF:-ghcr.io/angelospk/athens-transit-rt:latest}|' \
     "$scripts/$script" >"$tmp/$script"
 done
 printf 'her,pat\n' >"$tmp/atrt-citybus.cities"
@@ -42,6 +44,10 @@ case "$1" in
   image)
     case "$5" in
       *:latest) cat latest;;
+      ghcr.io/angelospk/athens-transit-rt@sha256:*)
+        [[ $5 == "$PROTOTYPE_IMAGE_REF" ]]
+        jq -er --arg digest "${5##*@}" '.[$digest]' registry.json
+        ;;
       *:previous) cat "$5";;
       sha256:*) printf 'test-revision\n';;
       *) exit 2;;
@@ -147,6 +153,7 @@ setup() {
   printf 'true\n' >"$STATE/$NAME/running"
   printf 'original configuration\n' >"$STATE/$NAME/config"
   printf '%s\n' "$CANDIDATE" >"$STATE/latest"
+  jq --arg id "$CANDIDATE" '{(.image.digest): $id}' "$gate/fixtures/ready.json" >"$STATE/registry.json"
 }
 
 # Own process group, so a simulated kill stops only the deploy.
@@ -318,3 +325,68 @@ deploy || fail 'citybus rejected its deferred deploy'
 assert_running "$PREVIOUS"
 if grep -Eq '^docker (run|start|stop|rename|rm) ' "$STATE/calls"; then fail 'citybus deployed while Thessaloniki was mid-deploy'; fi
 printf 'PASS citybus waits while Thessaloniki has a rollback container\n'
+
+# Offline gate prototype only. The sed above adds digest injection to the COPY
+# of the common script, never the installed or repository production entry point.
+# No raw GitHub response is trusted by this prototype: all evidence is synthetic.
+gate_deploy() {
+  local approved
+  if ! approved=$(python3 "$gate/check.py" "$1" --now 1800000000 2>"$STATE/gate-error"); then
+    [[ -z $approved ]] || fail 'rejected gate emitted an image reference'
+    return 1
+  fi
+  PROTOTYPE_IMAGE_REF="$approved" deploy
+}
+
+python3 "$gate/cases.py" "$tmp/rejections"
+for NAME in atrt-thess atrt-citybus; do
+  # Reproduce today's fail-open boundary: deploy does not read CI evidence.
+  MODE=healthy
+  setup
+  if python3 "$gate/check.py" "$tmp/rejections/ci-failing.json" --now 1800000000 >"$STATE/approval" 2>"$STATE/gate-error"; then
+    fail 'negative control fixture was not rejected'
+  fi
+  deploy || fail 'baseline deploy failed'
+  assert_running "$CANDIDATE"
+  printf 'PASS %s baseline fail-open: failed CI does not gate latest\n' "$NAME"
+
+  for evidence in "$tmp/rejections/"*.json "$tmp/absent.json"; do
+    MODE=healthy
+    setup
+    if gate_deploy "$evidence"; then fail "gate accepted $evidence"; fi
+    assert_running "$PREVIOUS"
+    [[ -f $STATE/$NAME/config ]] || fail 'gate rejection lost original configuration'
+    [[ ! -s $STATE/calls ]] || fail 'gate rejection reached Docker or readiness probes'
+    printf 'PASS %s gate fail-closed: %s\n' "$NAME" "$(basename "$evidence" .json)"
+  done
+
+  for MODE in healthy never-ready launch-fails outage; do
+    setup
+    # Mutable latest is now the WRONG image; the approved digest must win.
+    printf '%s\n' "$PREVIOUS" >"$STATE/latest"
+    if gate_deploy "$gate/fixtures/ready.json"; then
+      [[ $MODE == healthy ]] || fail 'unhealthy gated replacement returned success'
+      assert_running "$CANDIDATE"
+      grep -q '^ok:' "$STATE/output" || fail 'gated replacement never became ready'
+    else
+      [[ $MODE != healthy ]] || fail 'ready gate could not replace the image'
+      assert_running "$PREVIOUS"
+      [[ -f $STATE/$NAME/config ]] || fail 'gated rollback lost original configuration'
+      if [[ $MODE == outage ]]; then
+        grep -q '^rollback failed' "$STATE/output" || fail 'upstream outage was reported healthy'
+        if failed_mark >/dev/null; then fail 'outage quarantined candidate without a healthy rollback'; fi
+      else
+        grep -q '^rollback ready:' "$STATE/output" || fail 'gated rollback readiness not checked'
+        [[ $(failed_mark) == "$CANDIDATE" ]] || fail 'gated failure not quarantined'
+      fi
+    fi
+    grep -q '^docker pull -q ghcr.io/angelospk/athens-transit-rt@sha256:' "$STATE/calls" ||
+      fail 'gate did not pin the pulled registry digest'
+    grep -q "^docker run .* $CANDIDATE serve " "$STATE/calls" || fail 'launch did not pin the local image ID'
+    if grep -q '^docker stop .*rollback' "$STATE/calls"; then
+      printf 'PASS %s gated %s: stop/replace has a gap; rollback is separate\n' "$NAME" "$MODE"
+    else
+      fail 'expected the actual stop/replace entry point'
+    fi
+  done
+done

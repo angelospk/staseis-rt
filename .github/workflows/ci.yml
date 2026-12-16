@@ -22,3 +22,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npx -y @redocly/cli@2.71.0 lint docs/openapi/openapi.yaml
+  release-gate-shadow:
+    needs: [test, openapi]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/release-gate/shadow_test.py
+      - name: Record shadow decision (no publication)
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+          TEST_RESULT: ${{ needs.test.result }}
+          OPENAPI_RESULT: ${{ needs.openapi.result }}
+        run: >-
+          python3 scripts/release-gate/shadow.py
+          --sha "$CANDIDATE_SHA"
+          --test-result "$TEST_RESULT"
+          --openapi-result "$OPENAPI_RESULT"
+          --output release-gate-decision.json
+      - name: Upload decision only
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-gate-decision-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-gate-decision.json
+          if-no-files-found: error
+          retention-days: 7

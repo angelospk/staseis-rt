@@ -1,0 +1,35 @@
+{
+  "repository": "angelospk/staseis-rt",
+  "captured_at": 1800000000,
+  "main_sha": "2222222222222222222222222222222222222222",
+  "candidate_sha": "2222222222222222222222222222222222222222",
+  "latest_ci": {"id": 102, "attempt": 1, "number": 12},
+  "latest_image": {"id": 202, "attempt": 1, "number": 22},
+  "previous": {"ci_number": 11},
+  "ci": {
+    "repository": "angelospk/staseis-rt",
+    "workflow": ".github/workflows/ci.yml",
+    "event": "push",
+    "branch": "main",
+    "sha": "2222222222222222222222222222222222222222",
+    "id": 102, "attempt": 1, "number": 12,
+    "status": "completed", "conclusion": "success",
+    "jobs": {"test": "success", "openapi": "success"}
+  },
+  "image": {
+    "repository": "angelospk/staseis-rt",
+    "workflow": ".github/workflows/image.yml",
+    "event": "push",
+    "branch": "main",
+    "sha": "2222222222222222222222222222222222222222",
+    "id": 202, "attempt": 1, "number": 22,
+    "status": "completed", "conclusion": "success",
+    "ci": {"id": 102, "attempt": 1, "number": 12},
+    "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  "smoke": {
+    "sha": "2222222222222222222222222222222222222222",
+    "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "result": "ready"
+  }
+}
