@@ -25,7 +25,7 @@ const (
 // updated_at and max-age=5.
 func (a *App) handleV2Alerts(w http.ResponseWriter, r *http.Request) {
 	items, updated := a.alerts.Snapshot()
-	body := map[string]any{"alerts": []alerts.Item{}, "updated_at": nil}
+	body := map[string]any{"alerts": []alerts.Item{}, "updated_at": nil, "line_disruptions": a.alerts.LineDisruptions(a.now())}
 	maxAge := v2IncompleteAge
 	if updated != 0 {
 		body["alerts"], body["updated_at"], maxAge = items, updated, alertsMaxAge

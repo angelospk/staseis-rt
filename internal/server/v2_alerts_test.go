@@ -35,8 +35,9 @@ const alertPosts = `[{"id": 7, "date_gmt": "2026-10-29T17:20:07",
  "categories": [231, 271]}]`
 
 type v2Alerts struct {
-	Alerts    []alerts.Item `json:"alerts"`
-	UpdatedAt *int64        `json:"updated_at"`
+	Disruptions alerts.Disruptions `json:"line_disruptions"`
+	Alerts      []alerts.Item      `json:"alerts"`
+	UpdatedAt   *int64             `json:"updated_at"`
 }
 
 func TestV2Alerts(t *testing.T) {
@@ -48,6 +49,9 @@ func TestV2Alerts(t *testing.T) {
 	var before v2Alerts
 	if err := json.Unmarshal(body, &before); err != nil {
 		t.Fatalf("%v %s", err, body)
+	}
+	if before.Disruptions.FetchedAt != 0 || before.Disruptions.Notices == nil {
+		t.Fatalf("missing empty disruptions: %s", body)
 	}
 	if res.StatusCode != 200 || maxAge(t, res) != 5 || len(before.Alerts) != 0 || before.UpdatedAt != nil {
 		t.Fatalf("before the first poll: %d %d %s", res.StatusCode, maxAge(t, res), body)
@@ -83,6 +87,9 @@ func TestV2Alerts(t *testing.T) {
 	var got v2Alerts
 	if err := json.Unmarshal(body, &got); err != nil {
 		t.Fatalf("%v %s", err, body)
+	}
+	if got.Disruptions.FetchedAt != now.Unix() || got.Disruptions.Notices == nil {
+		t.Fatalf("missing OASA snapshot: %s", body)
 	}
 	if ma := maxAge(t, res); ma != 300 {
 		t.Fatalf("max-age %d after a poll", ma)

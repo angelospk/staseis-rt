@@ -441,11 +441,13 @@ type Poller struct {
 	Now       func() time.Time
 	Log       *slog.Logger // nil: slog.Default()
 
-	mu       sync.Mutex
-	oasa     []Item
-	wp       []Item
-	articles map[string]article // notice text by GUID: each one is read once
-	updated  int64
+	mu          sync.Mutex
+	oasa        []Item
+	wp          []Item
+	articles    map[string]article // notice text by GUID: each one is read once
+	updated     int64
+	oasaCurrent []Item // only the latest successfully fetched RSS, without retained notices
+	oasaUpdated time.Time
 }
 
 // Updated is the Unix time of the last poll with no failure, 0 before it.
@@ -552,6 +554,8 @@ func (p *Poller) Poll(ctx context.Context) error {
 
 	p.mu.Lock()
 	if oasaOK {
+		p.oasaCurrent = slices.Clone(oasa)
+		p.oasaUpdated = now
 		// The feed shows only the last 10 notices: one that left it stays until it expires.
 		inFeed := map[string]bool{}
 		for _, it := range oasa {
