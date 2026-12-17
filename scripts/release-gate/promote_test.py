@@ -548,11 +548,13 @@ class SmokeTest(PromoteTestBase):
                 self.assertNotIn("pull ", calls)
                 self.assertNotIn(" run ", calls)
 
-    def test_pull_failure_rejects(self):
+    def test_pull_failure_rejects_and_attempts_reference_cleanup(self):
         docker = FakeDocker(mode="pull-fails")
         proc = self.run_smoke(docker=docker)
         self.assertNotEqual(proc.returncode, 0)
-        self.assertNotIn(" run ", "\n".join(docker.calls))
+        calls = "\n".join(docker.calls)
+        self.assertIn(f"image rm {IMAGE}@{DIGEST}", calls)
+        self.assertNotIn(" run ", calls)
 
     def test_smoke_or_label_failure_rejects_and_removes_image(self):
         for mode in ("smoke-fails", "label-mismatch"):
@@ -722,9 +724,9 @@ class WorkflowContractTest(unittest.TestCase):
 
     def test_ci_checkouts_drop_persisted_credentials(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
-        checkouts = re.findall(r"uses: actions/checkout@v4\n((?:\s+.*\n)*)", ci)
-        self.assertTrue(checkouts)
-        for block in checkouts:
+        checkouts = re.findall(r"^( *)- uses: actions/checkout@v4\n((?:\1  .*\n)*)", ci, re.M)
+        self.assertGreaterEqual(len(checkouts), 3)
+        for _, block in checkouts:
             self.assertIn("persist-credentials: false", block)
 
 

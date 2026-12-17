@@ -367,12 +367,12 @@ def smoke_digest(sha, digest):
     required = {"linux/amd64", "linux/arm64"}
     missing = sorted(required - platforms)
     require(not missing, f"image is missing platforms: {', '.join(missing)}")
-    pulled = False
+    cleanup_needed = False
     image_id = ""
     primary_error = None
     try:
+        cleanup_needed = True
         docker_run(["pull", reference], timeout=600)
-        pulled = True
         image_id = docker_run(["image", "inspect", "--format", "{{.Id}}", reference]).strip()
         require(bool(LOCAL_IMAGE_ID_RE.fullmatch(image_id)), "invalid pulled local image ID")
         label = docker_run([
@@ -389,7 +389,7 @@ def smoke_digest(sha, digest):
     except Exception as error:
         primary_error = error
     finally:
-        if pulled:
+        if cleanup_needed:
             target = image_id if LOCAL_IMAGE_ID_RE.fullmatch(image_id) else reference
             try:
                 docker_run(["image", "rm", target], timeout=120)
