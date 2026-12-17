@@ -504,7 +504,7 @@ hour repeated when clocks go back, both hours are summed into one entry.
 
 A day plans every trip whose scheduled start falls in it (a trip at 24:10 of Monday's service
 counts for Tuesday). A history row counts for a trip when the matcher assigned the vehicle to
-that `trip_id` (same GTFS version) between 30 min before its scheduled start and 30 min after
+that `trip_id` (compatible GTFS version) between 30 min before its scheduled start and 30 min after
 its scheduled end. Coverage is the distance along the shape between the first and the last of
 those rows, divided by the shape length between the trip's first and last stop. Share of trips
 run = `run / (planned - unmeasured)`.
@@ -532,8 +532,9 @@ working telematics looks like a missed trip (`missed` is an upper bound of cance
 outage of the server (an hour with few `fixes` in `hours[]`) makes its trips missed; with an
 expired feed and no daily schedule of the line, a line or trip the old timetable has but OASA no
 longer runs counts as missed; with the daily schedule, a late bus can take the run after a
-cancelled one the same way. Rows of
-another GTFS version are ignored; when they are most of the day's rows, `trips` is left out.
+cancelled one the same way. Rows of an incompatible GTFS version are ignored; when they
+are most of the day's rows, `trips` is left out. In Athens, verified suspension-only variants
+can count together (see [Quality](QUALITY.md)); the published cache key still changes.
 
 Cut runs (`short_turn`, `vanished`) are measured on bus runs, not on planned trips. A bus run is
 a vehicle's consecutive matched rows on one direction of a line: a direction of OASA's daily

@@ -4,7 +4,7 @@ The single place to learn what we measure about bus service quality, what each c
 what the user sees, and what comes next. **Keep it current.** Any change to stats, quality
 measures or their display updates this file in the same PR or commit (see "How to update").
 
-Last update: 2026-11-14 (headways skip collection outages, #164).
+Last update: 2026-12-17 (Athens history across stop suspensions, #241).
 
 ## Sources
 
@@ -29,6 +29,24 @@ Last update: 2026-11-14 (headways skip collection outages, #164).
 | Trips run | Athens, Thessaloniki, citybus | planned trips and how many ran (coverage ≥ 0.5) | `trips` |
 | Live segment level | Athens, Thessaloniki | median speed of the buses of any line that crossed the stop-to-stop segment in the last 15 min, over the usual speed of the segment (`segspeed`, current slot only, bins weighted by travel time, ≥ 80 % of the metres known) | `/v2/lines/{id}/vehicles` `segments` |
 | Live vehicle level | Athens, Thessaloniki | frequent direction: gap to the bus ahead at the last stop passed vs the usual headway there (`usual`); sparse: `delay_s` | `/v2` Vehicle `quality` |
+
+### Athens fix history (#241)
+
+The CSV and public cache key still distinguish each suspension list. The Athens server
+records each observed snapshot under `history/.athens-v1/` (one small journal per source
+day). Speed, usual passes, trips (including the feed majority), restart and replay can
+reuse old rows in either direction only with matching source metadata, shapes, effective
+matcher geometry, trip/route identities and spans. Do not infer a pass at a suspended stop.
+Unseen versions stay separate; a stamp observed with conflicting identities is excluded.
+Keep the journal with the archives. Other cities and histories without this evidence
+use exact stamps. A corrupt journal disables aliases without clearing any known stamp
+collisions. Offline stats and replay warn and continue with this restricted selection;
+degraded replay doesn't use or update its normal usual-day cache.
+The single server writer repairs only an incomplete EOF record with no line break
+and a valid record prefix. It preserves complete observations, including a complete
+object missing just its final newline, and replaces the journal atomically. Invalid
+interior records, complete malformed records, and journals over 4 MiB are not
+rewritten. Existing stats and usual day files are not rebuilt automatically.
 
 ### Live levels (contract rev 23, `internal/quality`)
 

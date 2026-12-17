@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
+	"github.com/angelospk/athens-transit-rt/internal/history"
 	"github.com/angelospk/athens-transit-rt/internal/stats"
 )
 
@@ -31,8 +32,7 @@ type startFix struct {
 
 // restoreToday replays today's fix history files (gzipped and plain) into a.seen (GTFS
 // schedule seen flags) and a.starts (daily schedule run starts) so a restart or deploy does
-// not wipe the trips already measured today. Only rows written under the active GTFS feed
-// version count.
+// not wipe the trips already measured today. Only rows compatible with the active feed count.
 func (a *App) restoreToday(histDir string) (seenCount, startCount int, err error) {
 	w := a.world()
 	if w == nil || w.feed == nil {
@@ -49,7 +49,7 @@ func (a *App) restoreToday(histDir string) (seenCount, startCount int, err error
 	todayMidnight := gtfs.Midnight(now)
 	todayDate := todayMidnight.Format(time.DateOnly)
 	todayService := gtfs.ServiceDay(now)
-	ver := worldVersion(w)
+	ver := w.versions
 
 	fromHour := todayMidnight.Add(-stats.TripSlack).UTC().Truncate(time.Hour)
 	toHour := now.UTC().Truncate(time.Hour)
@@ -147,7 +147,7 @@ func (a *App) restoreToday(histDir string) (seenCount, startCount int, err error
 }
 
 func readTodayHistoryFile(
-	path, ver string,
+	path string, ver history.Versions,
 	nowUnix, dayStartUnix int64,
 	tripWin map[string][2]int64,
 	shapeByID map[string]int32,
@@ -204,7 +204,7 @@ func readTodayHistoryFile(
 		if err != nil {
 			return err
 		}
-		if iGTFS >= len(rec) || rec[iGTFS] != ver {
+		if iGTFS >= len(rec) || !ver.Matches(rec[iGTFS]) {
 			continue
 		}
 		if iFixT >= len(rec) {

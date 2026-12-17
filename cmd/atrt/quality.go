@@ -44,7 +44,10 @@ func qualityReplay(args []string) error {
 		*usualDir = d
 	}
 	start := time.Now()
-	res, err := qreplay.Run(qreplay.Config{History: *hist, Feed: f, Version: *version, Hour: h, Usual: filepath.Clean(*usualDir)})
+	res, err := qreplay.Run(qreplay.Config{History: *hist, Feed: f, Version: *version, Hour: h, Usual: filepath.Clean(*usualDir),
+		Warn: func(err error) {
+			fmt.Fprintln(os.Stderr, "quality-replay: GTFS history compatibility unavailable:", err)
+		}})
 	if err != nil {
 		return err
 	}

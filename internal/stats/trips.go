@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
+	"github.com/angelospk/athens-transit-rt/internal/history"
 	"github.com/angelospk/athens-transit-rt/internal/match"
 )
 
@@ -79,6 +80,8 @@ type Plan struct {
 	// RunDeparture reads a vehicle code as a run: its scheduled departure (unix s). When set, the
 	// day gets the on-time performance at the origin (a citybus.gr city, #167).
 	RunDeparture func(veh string) (int64, bool) `json:"-"`
+	// Versions: local history evidence, never a public cache key.
+	Versions history.Versions `json:"-"`
 }
 
 // Span is the metres along a trip's shape of its first and last stop; equal when the trip has
@@ -327,10 +330,17 @@ func (c *tripCounter) noteFix(t int64) {
 	c.fixMin[t/60]++
 }
 
+func (p *Plan) accepts(stamp string) bool {
+	if p.Versions.Public != p.GTFS { // other cities and archived plans
+		return stamp != "" && stamp == p.GTFS
+	}
+	return p.Versions.Matches(stamp)
+}
+
 // add counts one matched row: fix time t, vehicle, trip id, feed version and metres along the
 // shape (< 0 when unknown).
 func (c *tripCounter) add(t int64, veh, trip, gtfsVer string, sm float64) {
-	if gtfsVer != c.plan.GTFS {
+	if !c.plan.accepts(gtfsVer) {
 		return
 	}
 	c.cut(t, veh, trip, sm)
@@ -483,7 +493,7 @@ func crossing(at0 float64, t0 int64, at1 float64, t1 int64) (int64, bool) {
 // stamp counts one row of the day (matched or not) by the feed version it was written with.
 func (c *tripCounter) stamp(gtfsVer string) {
 	c.stamped++
-	if gtfsVer == c.plan.GTFS {
+	if c.plan.accepts(gtfsVer) {
 		c.ours++
 	}
 }

@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/angelospk/athens-transit-rt/internal/history"
 )
 
 // Pass detection (the study's scripts/headway-study/passes.py).
@@ -93,18 +95,24 @@ func (d *Day) Add(stop, line, headsign string, t int64) {
 
 // run is one vehicle's progress along one shape.
 type run struct {
-	shape string
-	info  *ShapeInfo
-	s0    float64 // where the run started
-	maxS  float64 // furthest position so far
-	lastT int64
-	lastS float64
+	shape  string
+	info   *ShapeInfo
+	s0     float64 // where the run started
+	maxS   float64 // furthest position so far
+	lastT  int64
+	lastS  float64
+	closed map[string]bool // suspensions at the previous fix
 }
 
 // BuildDay detects the stop passes of one service date from the gzipped history archives in
-// dir. Only rows of the GTFS version feed are used (trip and shape ids belong to it); every row
+// dir. Only rows compatible with the feed are used (trip and shape ids belong to it); every row
 // counts for the outages. A nil Day means no row of that feed: nothing to learn from.
 func BuildDay(dir string, date time.Time, feed string, r Routes) (*Day, error) {
+	return BuildDayForVersions(dir, date, history.Versions{Public: feed}, r)
+}
+
+// BuildDayForVersions also accepts proven compatible snapshots of the same source.
+func BuildDayForVersions(dir string, date time.Time, feed history.Versions, r Routes) (*Day, error) {
 	start, end := dayBounds(date)
 	// A crossing just before end needs the fix after it: read up to maxInterpS past end.
 	files, err := archives(dir, start-runGapS, end+maxInterpS)
@@ -121,12 +129,12 @@ func BuildDay(dir string, date time.Time, feed string, r Routes) (*Day, error) {
 			if t >= start && t < end {
 				seen[(t-start)/60] = true
 			}
-			if rowFeed != feed || shape == "" || s < 0 {
+			if !feed.Matches(rowFeed) || shape == "" || s < 0 {
 				return
 			}
 			rows++
 			last.prune(t)
-			step(d, runs, last, r, t, veh, trip, shape, s, start, end)
+			step(d, runs, last, r, t, veh, trip, shape, s, start, end, feed.Closed(rowFeed))
 		})
 		if err != nil {
 			continue // a damaged archive: its minutes stay unseen
@@ -141,19 +149,21 @@ func BuildDay(dir string, date time.Time, feed string, r Routes) (*Day, error) {
 
 // step feeds one matched fix of a vehicle to its run and records the stops it crossed.
 func step(d *Day, runs map[string]*run, last *lastPass, r Routes, t int64, veh, trip, shape string,
-	s float64, start, end int64) {
+	s float64, start, end int64, closed map[string]bool) {
 	ru := runs[veh]
 	if ru != nil && t <= ru.lastT {
 		return // older or repeated fix
 	}
 	if ru == nil || ru.shape != shape || t-ru.lastT > runGapS || s < ru.lastS-runBackM {
 		if ru != nil && ru.shape == shape {
-			ru.s0, ru.maxS, ru.lastT, ru.lastS = s, s, t, s
+			ru.s0, ru.maxS, ru.lastT, ru.lastS, ru.closed = s, s, t, s, closed
 			return
 		}
-		runs[veh] = &run{shape: shape, info: r.Shape(shape), s0: s, maxS: s, lastT: t, lastS: s}
+		runs[veh] = &run{shape: shape, info: r.Shape(shape), s0: s, maxS: s, lastT: t, lastS: s, closed: closed}
 		return
 	}
+	prevClosed := ru.closed
+	ru.closed = closed
 	prevT, prevS, maxS := ru.lastT, ru.lastS, ru.maxS
 	ru.lastT, ru.lastS = t, s
 	if s <= maxS {
@@ -170,6 +180,9 @@ func step(d *Day, runs map[string]*run, last *lastPass, r Routes, t int64, veh, 
 	stops := ru.info.Stops
 	i := sort.Search(len(stops), func(i int) bool { return stops[i].Along > maxS })
 	for ; i < len(stops) && stops[i].Along <= s; i++ {
+		if prevClosed[stops[i].Stop] || closed[stops[i].Stop] {
+			continue
+		}
 		a := stops[i].Along
 		if !(ru.s0 <= a-upstreamM || ru.s0 <= startM) {
 			continue

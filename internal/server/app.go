@@ -76,6 +76,7 @@ type Config struct {
 }
 
 type world struct {
+	versions  history.Versions
 	feed      *gtfs.Feed
 	manifest  *release.Manifest
 	matcher   *match.Matcher
@@ -313,6 +314,14 @@ func (a *App) SetFeed(f *gtfs.Feed, m *release.Manifest) {
 	mapper := match.NewRouteMapper(f, a.meta.Stops)
 	mapper.ShapeIDsAreRouteCodes = a.rail() // Athens: OASA route codes are often the GTFS shape ids
 	w := &world{feed: f, manifest: m, mapper: mapper, matcher: match.New(f, mapper, a.cfg.Matcher), stopLines: stopLines(f)}
+	w.versions.Public = worldVersion(w)
+	if a.city.ID == "athens" && a.cfg.HistoryMaxBytes > 0 {
+		var err error
+		w.versions, err = history.AthensVersions(filepath.Join(a.cfg.StateDir, "history"), f, w.versions.Public, true)
+		if err != nil {
+			a.log.Warn("history: GTFS compatibility unavailable", "err", err)
+		}
+	}
 	a.matchMu.Lock()
 	a.mu.Lock()
 	a.w = w
@@ -463,7 +472,7 @@ func (a *App) onLine(p sched.LinePoll) {
 	board := make([]boardPos, len(results))
 	ver := ""
 	if a.hist != nil {
-		ver = a.gtfsVersion()
+		ver = w.versions.Public // keep the exact public stamp in the archive
 	}
 	for i := range results {
 		vehicles[i], board[i] = a.vehicleView(w, &results[i])
@@ -583,7 +592,7 @@ func (a *App) motionOf(w *world, r *match.Result, shape int32) (speed *float64, 
 			speed = a.motion.observeAs(r.VehicleID, g.Line, r.Along, r.Time, !r.Waiting)
 			a.starts.observe(w.feed, r.VehicleID, r.Line, shape, r.Along, g.Line.Length(), r.Time)
 			path, beyond, at = pathAhead(g.Line, r.Along, speed, stops)
-			if tab := a.segs.Load(); shape >= 0 && !r.Waiting && tab.Feed() == worldVersion(w) {
+			if tab := a.segs.Load(); shape >= 0 && !r.Waiting && w.versions.Matches(tab.Feed()) {
 				steps = tab.Steps(w.feed.Shapes[shape].ID, r.Along, g.Line.Length(), segspeed.Slot(r.Time, gtfs.Athens), stepFallback(speed))
 			}
 			if !r.Waiting {
