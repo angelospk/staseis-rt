@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 scripts/release-gate/promote_test.py
       - run: python3 scripts/release-gate/shadow_test.py
       - name: Record shadow decision (no publication)
         env:

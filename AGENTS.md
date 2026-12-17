@@ -16,8 +16,12 @@ https://github.com/users/angelospk/projects/3. Issues live in the repo they chan
 ### When work needs an issue or a PR
 
 Backend (`athens-transit-rt`): every change goes through an issue, a PR and a review. It is
-the data source for the app and the web, and a merge to `main` deploys it (about 10 minutes,
-with a restart). Ask Harold before a merge. Raise the load on OASA in small steps only.
+the data source for the app and the web. A merge to `main` runs CI and does not publish a
+production image or restart the backend. The scheduled `promote.yml` workflow builds, smoke-tests
+and promotes the current `main` digest around 03:00 Europe/Athens (outage/security hotfixes go
+through manual `workflow_dispatch` with an explicit current-main SHA and a reason). Ask Harold
+before a merge until the reviewed queue/auto-merge is enabled. Raise the load on OASA in small
+steps only.
 
 App and web (`athens-transit-app`, `athens-transit-map`): the UI still changes often, so
 commit straight to `main` after the tests, the typecheck and the build pass. In the web, a
@@ -51,3 +55,14 @@ why.
    assignee: `angelospk` (Harold — app, web, backend and hosting),
    `imertz` (Yiannis, contributor).
 7. Scheduled jobs and new threads put the issue number in their brief.
+
+## Deploy windows
+
+Production image promotion runs in the 03:00-04:00 Europe/Athens window. The scheduled workflow
+checks current `main`, green `ci.yml` on that exact SHA, builds once through the reusable
+multi-architecture workflow, smoke-tests the digest, rechecks `main`/CI/window, then moves
+`latest` to that exact digest. Missed windows (including spring DST) skip and report; at most
+one scheduled promotion succeeds per Athens date. Manual `workflow_dispatch` bypasses only the
+time window and requires the explicit current-main SHA and a reason. Production hosts still pull
+`latest` on their timers; host-side window enforcement and branch protection/auto-merge are
+separate slices. Fix an outage or a security problem immediately, whatever the time.
