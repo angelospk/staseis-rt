@@ -23,7 +23,7 @@ REPO = "angelospk/staseis-rt"
 IMAGE = "ghcr.io/angelospk/athens-transit-rt"
 CI_WORKFLOW = ".github/workflows/ci.yml"
 PROMOTE_WORKFLOW = ".github/workflows/promote.yml"
-PROMOTE_STEP = "Promote tested digest to production latest"
+PROMOTE_STEP = "Record production promotion"
 
 SHA = "a" * 40
 OLD_SHA = "b" * 40
@@ -55,6 +55,10 @@ if args[:3] == ["buildx", "imagetools", "inspect"]:
             digest = "sha256:" + "8" * 64
     else:
         sys.exit(2)
+    if ("verify-fails-once" in mode and ref.endswith(":latest") and
+            (state / "created_once").exists() and not (state / "verify_failed").exists()):
+        (state / "verify_failed").write_text("1")
+        sys.exit(1)
     manifests = [
         {"platform": {"os": "linux", "architecture": "amd64"}},
         {"platform": {"os": "linux", "architecture": "arm64"}},
@@ -69,8 +73,14 @@ elif args[:3] == ["buildx", "imagetools", "create"]:
     source = [arg for arg in args if arg.startswith(os.environ["FAKE_DOCKER_IMAGE"] + "@")][0]
     digest = source.split("@", 1)[1]
     if target.endswith(":latest"):
-        if "create-mismatch" in mode:
+        first_create = not (state / "mismatch_done").exists()
+        if ({"create-mismatch", "restore-fails"} & mode) and first_create:
             digest = "sha256:" + "8" * 64
+            (state / "mismatch_done").write_text("1")
+        elif "restore-fails" in mode and not first_create:
+            sys.exit(1)
+        if "verify-fails-once" in mode and not (state / "created_once").exists():
+            (state / "created_once").write_text("1")
         (state / "latest_digest").write_text(digest + "\n")
 elif args[0] == "pull":
     if "pull-fails" in mode:
@@ -80,6 +90,8 @@ elif args[:2] == ["image", "inspect"]:
     if "Labels" in fmt:
         print("wrong" if "label-mismatch" in mode else os.environ["FAKE_DOCKER_SHA"])
     elif "Id" in fmt:
+        if "id-inspect-fails" in mode:
+            sys.exit(1)
         print("sha256:" + "4" * 64)
     else:
         sys.exit(2)
@@ -272,8 +284,10 @@ class PromoteTestBase(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = pathlib.Path(self.temp.name)
         self.output = self.root / "output"
+        self.action_output = self.root / "action_output"
         self.summary = self.root / "summary"
         self.output.write_text("")
+        self.action_output.write_text("")
         self.summary.write_text("")
 
     def base_env(self, *, event="schedule", ref="refs/heads/main",
@@ -319,12 +333,14 @@ class PromoteTestBase(unittest.TestCase):
                     ref="refs/heads/main", input_reason="", docker=None):
         docker = docker or FakeDocker(sha=sha)
         self.addCleanup(docker.close)
+        self.action_output.write_text("")
+        env = self.base_env(event=event, ref=ref, input_reason=input_reason, docker=docker)
+        env["GITHUB_OUTPUT"] = str(self.action_output)
         return subprocess.run(
             [sys.executable, str(SCRIPT), "promote", "--now", now,
              "--sha", sha, "--digest", digest, "--ci-run-id", str(ci_run_id),
              "--ci-attempt", str(ci_attempt), "--ci-number", str(ci_number)],
-            env=self.base_env(event=event, ref=ref, input_reason=input_reason, docker=docker),
-            text=True, capture_output=True)
+            env=env, text=True, capture_output=True)
 
 
 def parse_output(path):
@@ -546,6 +562,14 @@ class SmokeTest(PromoteTestBase):
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertIn("image rm sha256:" + "4" * 64, "\n".join(docker.calls))
 
+    def test_pull_then_id_inspect_failure_removes_image_by_reference(self):
+        docker = FakeDocker(mode="id-inspect-fails")
+        proc = self.run_smoke(docker=docker)
+        self.assertNotEqual(proc.returncode, 0)
+        calls = "\n".join(docker.calls)
+        self.assertIn(f"image rm {IMAGE}@{DIGEST}", calls)
+        self.assertNotIn(" run ", calls)
+
 
 class PromoteFinalTest(PromoteTestBase):
     def setUp(self):
@@ -565,6 +589,7 @@ class PromoteFinalTest(PromoteTestBase):
         proc = self.run_promote("2026-12-18T01:10:00Z", docker=docker)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertFalse(any("imagetools create" in call for call in docker.calls))
+        self.assertEqual(parse_output(self.action_output).get("action"), "skip")
 
     def test_create_with_wrong_digest_restores_previous_and_fails(self):
         docker = FakeDocker(mode="create-mismatch")
@@ -573,6 +598,30 @@ class PromoteFinalTest(PromoteTestBase):
         calls = "\n".join(docker.calls)
         self.assertIn(f"buildx imagetools create --tag {IMAGE}:latest {IMAGE}@{DIGEST}", calls)
         self.assertIn(f"buildx imagetools create --tag {IMAGE}:latest {IMAGE}@{PREVIOUS_DIGEST}", calls)
+        self.assertEqual(docker.latest_digest, PREVIOUS_DIGEST)
+        self.assertEqual(parse_output(self.action_output).get("action"), None)
+
+    def test_post_create_inspect_failure_restores_previous_and_fails(self):
+        docker = FakeDocker(mode="verify-fails-once")
+        proc = self.run_promote("2026-12-18T01:10:00Z", docker=docker)
+        self.assertNotEqual(proc.returncode, 0)
+        calls = "\n".join(docker.calls)
+        self.assertIn(f"buildx imagetools create --tag {IMAGE}:latest {IMAGE}@{PREVIOUS_DIGEST}", calls)
+        self.assertEqual(docker.latest_digest, PREVIOUS_DIGEST)
+        self.assertEqual(parse_output(self.action_output).get("action"), None)
+
+    def test_failed_restore_reports_failure_and_no_promote_action(self):
+        docker = FakeDocker(mode="restore-fails")
+        proc = self.run_promote("2026-12-18T01:10:00Z", docker=docker)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("restore failed", (proc.stdout + proc.stderr).lower())
+        self.assertEqual(parse_output(self.action_output).get("action"), None)
+
+    def test_promote_action_output_only_after_registry_write(self):
+        docker = FakeDocker()
+        proc = self.run_promote("2026-12-18T01:10:00Z", docker=docker)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(parse_output(self.action_output).get("action"), "promote")
 
     def test_main_change_during_build_prevents_publication(self):
         docker = FakeDocker()
@@ -663,11 +712,20 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("workflow_dispatch", promote)
         self.assertIn("cancel-in-progress: false", promote)
         self.assertIn("./.github/workflows/build-image.yml", promote)
+        self.assertIn("id: promote", promote)
         self.assertIn(PROMOTE_STEP, promote)
+        self.assertIn("steps.promote.outputs.action == 'promote'", promote)
         self.assertIn("promote.py promote", promote)
         self.assertIn("actions: read", promote)
         self.assertIn("packages: write", promote)
         self.assertNotIn("pull_request_target", promote)
+
+    def test_ci_checkouts_drop_persisted_credentials(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        checkouts = re.findall(r"uses: actions/checkout@v4\n((?:\s+.*\n)*)", ci)
+        self.assertTrue(checkouts)
+        for block in checkouts:
+            self.assertIn("persist-credentials: false", block)
 
 
 if __name__ == "__main__":

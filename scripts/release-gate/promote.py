@@ -27,7 +27,7 @@ REPOSITORY = "angelospk/staseis-rt"
 IMAGE = "ghcr.io/angelospk/athens-transit-rt"
 CI_WORKFLOW = ".github/workflows/ci.yml"
 PROMOTE_WORKFLOW = ".github/workflows/promote.yml"
-PROMOTE_STEP_NAME = "Promote tested digest to production latest"
+PROMOTE_STEP_NAME = "Record production promotion"
 REQUIRED_JOBS = ("test", "openapi")
 ATHENS = zoneinfo.ZoneInfo("Europe/Athens")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -367,11 +367,14 @@ def smoke_digest(sha, digest):
     required = {"linux/amd64", "linux/arm64"}
     missing = sorted(required - platforms)
     require(not missing, f"image is missing platforms: {', '.join(missing)}")
-    docker_run(["pull", reference], timeout=600)
-    image_id = docker_run(["image", "inspect", "--format", "{{.Id}}", reference]).strip()
-    require(bool(LOCAL_IMAGE_ID_RE.fullmatch(image_id)), "invalid pulled local image ID")
+    pulled = False
+    image_id = ""
     primary_error = None
     try:
+        docker_run(["pull", reference], timeout=600)
+        pulled = True
+        image_id = docker_run(["image", "inspect", "--format", "{{.Id}}", reference]).strip()
+        require(bool(LOCAL_IMAGE_ID_RE.fullmatch(image_id)), "invalid pulled local image ID")
         label = docker_run([
             "image", "inspect", "--format",
             '{{index .Config.Labels "org.opencontainers.image.revision"}}', reference,
@@ -386,11 +389,13 @@ def smoke_digest(sha, digest):
     except Exception as error:
         primary_error = error
     finally:
-        try:
-            docker_run(["image", "rm", image_id], timeout=120)
-        except DockerError as cleanup_error:
-            if primary_error is None:
-                primary_error = PolicyError(f"failed to remove smoke image: {cleanup_error}")
+        if pulled:
+            target = image_id if LOCAL_IMAGE_ID_RE.fullmatch(image_id) else reference
+            try:
+                docker_run(["image", "rm", target], timeout=120)
+            except DockerError as cleanup_error:
+                if primary_error is None:
+                    primary_error = PolicyError(f"failed to remove smoke image: {cleanup_error}")
     if primary_error is not None:
         raise primary_error
 
@@ -513,18 +518,30 @@ def promote(gh, now, event, ref, input_reason, sha, digest,
         return {"action": "skip"}
     docker_run(["buildx", "imagetools", "create", "--tag", f"{IMAGE}:latest",
                 f"{IMAGE}@{digest}"])
-    new_digest, _ = inspect_manifest(f"{IMAGE}:latest")
-    if new_digest != digest:
+    verify_error = None
+    try:
+        new_digest, _ = inspect_manifest(f"{IMAGE}:latest")
+        if new_digest != digest:
+            verify_error = PolicyError(
+                f"promoted latest digest {new_digest} does not match tested digest {digest}"
+            )
+    except (PolicyError, DockerError) as error:
+        verify_error = PolicyError(f"failed to verify promoted latest digest: {error}")
+    if verify_error is not None:
         restore_error = None
         try:
             docker_run(["buildx", "imagetools", "create", "--tag", f"{IMAGE}:latest",
                         f"{IMAGE}@{previous_digest}"])
-        except DockerError as error:
+            restored_digest, _ = inspect_manifest(f"{IMAGE}:latest")
+            if restored_digest != previous_digest:
+                restore_error = PolicyError(
+                    f"restored latest digest {restored_digest} does not match previous digest "
+                    f"{previous_digest}"
+                )
+        except (PolicyError, DockerError) as error:
             restore_error = error
         suffix = f"; restore failed: {restore_error}" if restore_error else ""
-        raise PolicyError(
-            f"promoted latest digest {new_digest} does not match tested digest {digest}{suffix}"
-        )
+        raise PolicyError(f"{verify_error}{suffix}")
     write_summary(f"promoted {IMAGE}:latest -> {digest} (sha {sha}, previous {previous_digest})")
     return {"action": "promote", "sha": sha, "digest": digest}
 
@@ -553,13 +570,14 @@ def cli_smoke(args):
 def cli_promote(args):
     now = now_utc(args.now)
     gh = github_from_env()
-    promote(
+    result = promote(
         gh, now,
         os.environ.get("GITHUB_EVENT_NAME", ""),
         os.environ.get("GITHUB_REF", ""),
         os.environ.get("PROMOTE_INPUT_REASON", ""),
         args.sha, args.digest, args.ci_run_id, args.ci_attempt, args.ci_number,
     )
+    write_outputs(os.environ.get("GITHUB_OUTPUT", ""), {"action": result["action"]})
     return 0
 
 

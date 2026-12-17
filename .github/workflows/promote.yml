@@ -103,6 +103,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Promote tested digest to production latest
+        id: promote
         env:
           GH_TOKEN: ${{ github.token }}
           PROMOTE_INPUT_REASON: ${{ github.event.inputs.reason }}
@@ -118,3 +119,9 @@ jobs:
           --ci-run-id "$PROMOTE_CI_RUN_ID"
           --ci-attempt "$PROMOTE_CI_ATTEMPT"
           --ci-number "$PROMOTE_CI_NUMBER"
+      - name: Record production promotion
+        if: ${{ steps.promote.outputs.action == 'promote' }}
+        env:
+          PROMOTE_SHA: ${{ needs.plan.outputs.sha }}
+          PROMOTE_DIGEST: ${{ needs.build.outputs.digest }}
+        run: echo "Promoted $PROMOTE_DIGEST for $PROMOTE_SHA"
