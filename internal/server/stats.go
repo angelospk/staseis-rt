@@ -58,7 +58,11 @@ func (a *App) statsPlan(date string) (*stats.Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	return CityDailyPlan(a.city, w.feed, worldVersion(w), date, loc, a.dailyArchiveDir())
+	p, err := CityDailyPlan(a.city, w.feed, worldVersion(w), date, loc, a.dailyArchiveDir())
+	if err == nil {
+		p.Versions = w.versions
+	}
+	return p, err
 }
 
 // CityDailyPlan is DailyPlan plus the city's own stats switches. serve and `atrt stats` both

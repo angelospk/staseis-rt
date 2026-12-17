@@ -18,6 +18,8 @@ import (
 	"strings"
 	"time"
 	_ "time/tzdata" // Europe/Athens without the system zoneinfo (distroless image)
+
+	"github.com/angelospk/athens-transit-rt/internal/history"
 )
 
 const (
@@ -104,6 +106,11 @@ func pair(s *shapeSums, p, r prevFix, dt float64, slot int) {
 // being written and are ignored. Damaged archives are skipped and counted, not returned as an
 // error (only a directory that cannot be read is).
 func Build(dir string, loc *time.Location, from, to time.Time, feed string) (*Table, error) {
+	return BuildForVersions(dir, loc, from, to, history.Versions{Public: feed})
+}
+
+// BuildForVersions also accepts proven compatible snapshots of the same source.
+func BuildForVersions(dir string, loc *time.Location, from, to time.Time, feed history.Versions) (*Table, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
@@ -135,7 +142,7 @@ func Build(dir string, loc *time.Location, from, to time.Time, feed string) (*Ta
 			bad++
 		}
 	}
-	tab := &Table{shapes: make(map[string][]float32, len(sums)), feed: feed, badFiles: bad}
+	tab := &Table{shapes: make(map[string][]float32, len(sums)), feed: feed.Public, badFiles: bad}
 	for shape, s := range sums {
 		cells := make([]float32, len(s.cells))
 		for i, c := range s.cells {
@@ -176,7 +183,7 @@ func archiveName(name string) (time.Time, int, bool) {
 
 // readFile streams one archive for the gtfs feed, keeping the previous accepted fix per
 // vehicle. A bad row is skipped; any other read error drops the rest of the archive.
-func readFile(path string, loc *time.Location, from, to time.Time, feed string, prev map[string]prevFix, sums map[string]*shapeSums) error {
+func readFile(path string, loc *time.Location, from, to time.Time, feed history.Versions, prev map[string]prevFix, sums map[string]*shapeSums) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -219,7 +226,7 @@ func readFile(path string, loc *time.Location, from, to time.Time, feed string, 
 		if len(row) != len(head) {
 			continue // a row cut by a crash
 		}
-		if row[col["gtfs"]] != feed {
+		if !feed.Matches(row[col["gtfs"]]) {
 			continue // another feed may reuse the shape id
 		}
 		t, err := strconv.ParseInt(row[col["fix_t"]], 10, 64)

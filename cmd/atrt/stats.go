@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
+	"github.com/angelospk/athens-transit-rt/internal/history"
 	"github.com/angelospk/athens-transit-rt/internal/release"
 	"github.com/angelospk/athens-transit-rt/internal/server"
 	"github.com/angelospk/athens-transit-rt/internal/stats"
@@ -40,8 +41,20 @@ func statsCmd(args []string) error {
 		fmt.Fprintln(os.Stderr, "stats: no GTFS feed found (-gtfs or -state): days get no trips section")
 	} else {
 		daily := filepath.Join(*state, "daily") // the archived OASA daily schedules (serve writes them)
+		versions := history.Versions{Public: version}
+		if city.ID == "athens" {
+			var warning error
+			versions, warning = history.AthensVersions(*hist, feed, version, false)
+			if warning != nil {
+				fmt.Fprintln(os.Stderr, "stats: GTFS history compatibility unavailable:", warning)
+			}
+		}
 		plan = func(date string) (*stats.Plan, error) {
-			return server.CityDailyPlan(city, feed, version, date, loc, daily)
+			p, err := server.CityDailyPlan(city, feed, version, date, loc, daily)
+			if err == nil {
+				p.Versions = versions
+			}
+			return p, err
 		}
 	}
 	days, err := stats.Run(*hist, *out, loc, time.Now(), *force, plan)

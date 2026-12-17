@@ -68,7 +68,7 @@ func (a *App) buildUsual(st *usual.Store, tried map[time.Time]string) {
 		}
 		start := time.Now()
 		a.histBuild.Lock()
-		day, err := usual.BuildDay(filepath.Join(a.cfg.StateDir, "history"), d, feed, routes)
+		day, err := usual.BuildDayForVersions(filepath.Join(a.cfg.StateDir, "history"), d, w.versions, routes)
 		if err == nil && day != nil {
 			err = usual.WriteDay(filepath.Join(a.cfg.StateDir, "usual"), day)
 		}

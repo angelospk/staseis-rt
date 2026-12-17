@@ -171,7 +171,7 @@ func (a *App) lineSegments(w *world, line string, now time.Time) []model.Segment
 	}
 	sort.Strings(ids)
 	tab := a.segs.Load()
-	if tab.Feed() != worldVersion(w) {
+	if !w.versions.Matches(tab.Feed()) {
 		tab = nil
 	}
 	slot := segspeed.Slot(now, gtfs.Athens)

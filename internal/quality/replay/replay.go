@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
+	"github.com/angelospk/athens-transit-rt/internal/history"
 	"github.com/angelospk/athens-transit-rt/internal/match"
 	"github.com/angelospk/athens-transit-rt/internal/quality"
 	"github.com/angelospk/athens-transit-rt/internal/segspeed"
@@ -36,7 +37,8 @@ type Config struct {
 	Feed    *gtfs.Feed
 	Version string // GTFS version of the history rows to use
 	Hour    time.Time
-	Usual   string // directory for the usual day files it builds (reused when present)
+	Usual   string      // directory for the usual day files it builds (reused when present)
+	Warn    func(error) // optional diagnostic for degraded history compatibility
 }
 
 // Result counts the levels: vehicles once per fix within the hour, segments once per
@@ -63,6 +65,7 @@ type row struct {
 	veh   string
 	trip  string
 	shape string
+	stamp string
 	s     float64
 	delay *int
 }
@@ -71,21 +74,40 @@ type row struct {
 func Run(cfg Config) (*Result, error) {
 	from := cfg.Hour.Add(-warmup)
 	to := cfg.Hour.Add(time.Hour)
-	tab, err := segspeed.Build(cfg.History, gtfs.Athens, cfg.Hour.Add(-typicalDays*24*time.Hour), cfg.Hour, cfg.Version)
+	versions, warning := history.AthensVersions(cfg.History, cfg.Feed, cfg.Version, false)
+	if warning != nil {
+		if cfg.Warn != nil {
+			cfg.Warn(warning)
+		}
+		// Usual day caches have no provenance. Keep any earlier healthy
+		// days out of this degraded replay, and never cache degraded days
+		// for a later healthy run.
+		dir, err := os.MkdirTemp("", "atrt-usual-exact-")
+		if err != nil {
+			return nil, err
+		}
+		defer os.RemoveAll(dir)
+		cfg.Usual = dir
+	}
+	tab, err := segspeed.BuildForVersions(cfg.History, gtfs.Athens, cfg.Hour.Add(-typicalDays*24*time.Hour), cfg.Hour, versions)
 	if err != nil {
 		return nil, err
 	}
-	st, err := usualStore(cfg)
+	st, err := usualStore(cfg, versions)
 	if err != nil {
 		return nil, err
 	}
 	defer st.Close()
-	rows, err := readRows(cfg.History, from, to, cfg.Version)
+	rows, err := readRows(cfg.History, from, to, versions)
 	if err != nil {
 		return nil, err
 	}
 	m := match.New(cfg.Feed, nil, match.Greedy)
-	stops := map[[2]int32][]quality.Stop{}
+	type stopKey struct {
+		shape, pattern int32
+		stamp          string
+	}
+	stops := map[stopKey][]quality.Stop{}
 	res := &Result{Vehicles: map[string]int{}, Segments: map[string]int{}, UsualDays: st.TrainingDays(cfg.Hour)}
 	runtime.GC()
 	res.HeapBefore = heap()
@@ -149,12 +171,12 @@ func Run(cfg Config) (*Result, error) {
 			continue
 		}
 		line, head := cfg.Feed.Line(t), cfg.Feed.Headsign(t)
-		key := [2]int32{t.Shape, t.Pattern}
+		key := stopKey{t.Shape, t.Pattern, r.stamp}
 		ss, ok := stops[key]
 		if !ok {
 			pat := cfg.Feed.Patterns[t.Pattern].Stops
 			for i, s := range pat {
-				if i < len(g.StopAlong) {
+				if i < len(g.StopAlong) && !versions.Closed(r.stamp)[cfg.Feed.Stops[s].ID] {
 					ss = append(ss, quality.Stop{ID: cfg.Feed.Stops[s].ID, Along: g.StopAlong[i]})
 				}
 			}
@@ -167,10 +189,12 @@ func Run(cfg Config) (*Result, error) {
 			shapes[r.shape] = lineFiles[line].Variants[r.shape].Stops
 		}
 		start := time.Now()
-		k.Observe(quality.Fix{Vehicle: r.veh, Trip: t.ID, Line: line, Headsign: head, Shape: r.shape, Stops: ss, S: r.s, T: r.t})
+		// The tracker keeps a vehicle's initial stop list. Start a new track at a suspension boundary.
+		vehicle := r.stamp + "\x00" + r.veh
+		k.Observe(quality.Fix{Vehicle: vehicle, Trip: t.ID, Line: line, Headsign: head, Shape: r.shape, Stops: ss, S: r.s, T: r.t})
 		res.Observed++
 		var lv quality.VehicleLevel
-		state, ok := k.State(r.veh, t.ID)
+		state, ok := k.State(vehicle, t.ID)
 		if ok && state.RefStop != "" {
 			lv = quality.Vehicle(lookup(state.RefStop, line, head, time.Unix(r.t, 0)), state.Gap, r.delay)
 		} else {
@@ -217,7 +241,7 @@ func heap() uint64 {
 }
 
 // usualStore builds (or reuses) the usual day files of the training days of cfg.Hour.
-func usualStore(cfg Config) (*usual.Store, error) {
+func usualStore(cfg Config, versions history.Versions) (*usual.Store, error) {
 	if err := os.MkdirAll(cfg.Usual, 0o755); err != nil {
 		return nil, err
 	}
@@ -231,7 +255,7 @@ func usualStore(cfg Config) (*usual.Store, error) {
 		if usual.DayType(d) != usual.DayType(sd) || st.Has(d) {
 			continue
 		}
-		day, err := usual.BuildDay(cfg.History, d, cfg.Version, routes)
+		day, err := usual.BuildDayForVersions(cfg.History, d, versions, routes)
 		if err != nil {
 			return nil, err
 		}
@@ -250,7 +274,7 @@ func usualStore(cfg Config) (*usual.Store, error) {
 
 // readRows reads the matched rows of version with fix time in [from, to), in fix-time order, from
 // the archives hour.csv.gz and hour.N.csv.gz (after a restart within the hour).
-func readRows(dir string, from, to time.Time, version string) ([]row, error) {
+func readRows(dir string, from, to time.Time, version history.Versions) ([]row, error) {
 	var out []row
 	for h := from.Truncate(time.Hour).Add(-time.Hour); h.Before(to); h = h.Add(time.Hour) {
 		name := h.UTC().Format("2006-01-02T15")
@@ -268,7 +292,7 @@ func readRows(dir string, from, to time.Time, version string) ([]row, error) {
 	return out, nil
 }
 
-func readArchive(path string, from, to int64, version string, out *[]row) error {
+func readArchive(path string, from, to int64, version history.Versions, out *[]row) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -305,7 +329,7 @@ func readArchive(path string, from, to int64, version string, out *[]row) error 
 		if err != nil {
 			return err
 		}
-		if rec[col["gtfs"]] != version || rec[col["trip_id"]] == "" || rec[col["shape_id"]] == "" {
+		if !version.Matches(rec[col["gtfs"]]) || rec[col["trip_id"]] == "" || rec[col["shape_id"]] == "" {
 			continue
 		}
 		t, err := strconv.ParseInt(rec[col["fix_t"]], 10, 64)
@@ -316,7 +340,7 @@ func readArchive(path string, from, to int64, version string, out *[]row) error 
 		if err != nil || s < 0 {
 			continue
 		}
-		r := row{t: t, veh: rec[col["veh"]], trip: rec[col["trip_id"]], shape: rec[col["shape_id"]], s: s}
+		r := row{stamp: rec[col["gtfs"]], t: t, veh: rec[col["veh"]], trip: rec[col["trip_id"]], shape: rec[col["shape_id"]], s: s}
 		if d, err := strconv.Atoi(rec[col["delay_s"]]); err == nil {
 			r.delay = &d
 		}

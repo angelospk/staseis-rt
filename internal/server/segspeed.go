@@ -26,10 +26,11 @@ func (a *App) typicalSpeeds(ctx context.Context) {
 	var built time.Time
 	for {
 		now := a.now()
-		if feed := a.gtfsVersion(); feed != "" && (a.segs.Load().Feed() != feed || now.Sub(built) >= typicalEvery) {
+		w := a.world()
+		if feed := worldVersion(w); feed != "" && (a.segs.Load().Feed() != feed || now.Sub(built) >= typicalEvery) {
 			start := time.Now()
 			a.histBuild.Lock()
-			tab, err := segspeed.Build(filepath.Join(a.cfg.StateDir, "history"), gtfs.Athens, now.Add(-typicalDays*24*time.Hour), now, feed)
+			tab, err := segspeed.BuildForVersions(filepath.Join(a.cfg.StateDir, "history"), gtfs.Athens, now.Add(-typicalDays*24*time.Hour), now, w.versions)
 			a.histBuild.Unlock()
 			if err != nil {
 				a.log.Warn("typical speeds", "err", err)

@@ -293,7 +293,7 @@ func (a *App) stopRows(w *world, stop int32, lines []string, now time.Time, hori
 	a.mu.RUnlock()
 
 	tab := a.segs.Load()
-	if tab.Feed() != worldVersion(w) {
+	if !w.versions.Matches(tab.Feed()) {
 		tab = nil
 	}
 	// An expired timetable still matches vehicles (PlanningTime), but its times are not OASA's:
