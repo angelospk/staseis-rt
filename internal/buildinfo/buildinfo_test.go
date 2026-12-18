@@ -37,8 +37,11 @@ func TestImageSetsRevision(t *testing.T) {
 			t.Errorf("Dockerfile has no %q", want)
 		}
 	}
-	if wf := read(t, "../../.github/workflows/image.yml"); !strings.Contains(wf, "REVISION=${{ github.sha }}") {
-		t.Error("image.yml does not pass build-args REVISION=${{ github.sha }}")
+	if wf := read(t, "../../.github/workflows/build-image.yml"); !strings.Contains(wf, "REVISION=${{ inputs.sha }}") {
+		t.Error("build-image.yml does not pass build-args REVISION=${{ inputs.sha }}")
+	}
+	if wf := read(t, "../../.github/workflows/image.yml"); !strings.Contains(wf, "./.github/workflows/build-image.yml") {
+		t.Error("image.yml does not delegate to build-image.yml")
 	}
 }
 
