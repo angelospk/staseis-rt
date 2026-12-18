@@ -1,8 +1,55 @@
 # Offline release gate — Refs #185, #188
 
-## Απόφαση rollout: NO-GO για παραγωγή
+## Slice A (2026-12-17): διαχωρισμός publication από promotion
 
-Το αρχικό offline slice αποδεικνύει την πολιτική με συνθετικά στοιχεία.
+Το Slice A υλοποιεί το συμφωνημένο συμβόλαιο μετά την Astra 6.3 Medium review. Το branch
+`t3/promote-slice-a` μένει προς review και δεν αλλάζει production μέχρι να γίνει merge και
+να τρέξει εγκεκριμένο promotion.
+
+- `.github/workflows/image.yml` τρέχει μόνο σε push tag `v*` και manual dispatch με ρητό
+  πλήρες SHA. Χτίζει immutable version ή `sha-<short>` tag. Δεν τρέχει σε push `main` και
+  δεν μπορεί να κινήσει `latest` (δεν υπάρχει metadata-action implicit semver latest).
+- `.github/workflows/build-image.yml` είναι reusable `workflow_call` με υποχρεωτικό
+  `sha` και tags. Κάνει checkout το ακριβές SHA, ελέγχει `git rev-parse HEAD`, χτίζει μία
+  φορά `linux/amd64,linux/arm64` με `REVISION=<sha>`, γράφει label revision και επιστρέφει
+  το manifest `digest`. Απορρίπτει `latest` tag.
+- `.github/workflows/promote.yml` είναι ο μόνος παραγωγός του `latest`. Τρέχει με cron
+  `7 0,1 * * *` UTC και manual `workflow_dispatch`. Ο `promote.py plan` ελέγχει παράθυρο
+  `[03:00, 04:00)` `Europe/Athens`, τρέχον `main`, green `ci.yml` push/main για το ίδιο
+  SHA και τα jobs `test` + `openapi` του ίδιου run/attempt, release ordering και ένα
+  επιτυχημένο scheduled promotion ανά ημερομηνία Αθήνας. Το `build` job καλεί το reusable
+  workflow μία φορά. Το `smoke` job ελέγχει manifest digest, πλατφόρμες amd64/arm64,
+  revision label και τρέχει το ίδιο digest με `serve -h` χωρίς δίκτυο. Το `promote` job
+  κάνει ξανά main/CI/window/ordering recheck, συγκρίνει το τρέχον `latest` digest, κινεί
+  `latest` με `docker buildx imagetools create --tag ...:latest ...@<digest>` μόνο αν
+  διαφέρει, και επαληθεύει ότι το νέο `latest` digest είναι ίσο με το δοκιμασμένο. Σε
+  mismatch επιχειρεί επαναφορά του προηγούμενου `latest` και αποτυγχάνει.
+- `concurrency: promote-production`, `cancel-in-progress: false`: scheduled και manual
+  promotions σειριοποιούνται. Ένα stale run δεν μπορεί να περάσει το ordering recheck.
+- Manual dispatch: υποχρεωτικό πλήρες 40-char SHA ίσο με το τρέχον `main` και μη κενό
+  `reason`. Παρακάμπτει **μόνο** το χρονικό παράθυρο· CI, smoke, digest, ordering και
+  rechecks παραμένουν υποχρεωτικά. Δεν επιτρέπεται hotfix/rollback σε παλιό ή unreviewed SHA.
+- DST: το cron δίνει 03:07 το χειμώνα και το καλοκαίρι. Την άνοιξη (spring forward) δεν
+  υπάρχει 03:xx τοπική ώρα στα δύο runs, οπότε και τα δύο κάνουν skip/report. Το φθινόπωρο
+  (fall back) υπάρχει 03:07 δύο φορές με την ίδια ημερομηνία Αθήνας· το πρώτο επιτυχές
+  scheduled promotion καταγράφεται και το δεύτερο κάνει skip. Ένα skip run έχει
+  `conclusion=success` αλλά το promotion step είναι skipped, άρα δεν μετράει ως promotion.
+- Permissions: `plan`/`promote` έχουν `contents: read`, `actions: read` (και `packages: write`
+  στο `promote` job), `build` έχει `packages: write`, `smoke` έχει `packages: read`. Κανένα
+  PR code δεν τρέχει με package write. Τα checkouts έχουν `persist-credentials: false`.
+- Smoke όριο: το `serve -h` και ο manifest/revision έλεγχος δεν αποδεικνύουν service
+  readiness ούτε πραγματικές upstream απαντήσεις. Production hosts συνεχίζουν να τραβούν
+  `latest` κάθε 10 λεπτά. Host-side window enforcement (Slice C) και branch protection /
+  native auto-merge (Slice B) δεν είναι ενεργά· χρειάζονται ξεχωριστή έγκριση. Το παρόν
+  έγγραφο δεν υπόσχεται ακόμη μηδενικό κενό ή πλήρες nightly σύστημα του #189.
+- Το `AGENTS.md` περιγράφει πλέον αυτό το συμβόλαιο. Το #243 («merge around 03:00»)
+  συγχωνεύτηκε πριν από το Slice A, βασιζόταν στο παλιό μοντέλο «merge → rebuild/restart» και
+  αντικαθίσταται από αυτό το κείμενο.
+
+## Ιστορικό προ-Slice-A: Απόφαση rollout: NO-GO για παραγωγή
+
+Τα παρακάτω αφορούν το αρχικό offline/shadow slice πριν το Slice A και διατηρούνται ως
+ιστορικό. Το αρχικό offline slice αποδεικνύει την πολιτική με συνθετικά στοιχεία.
 Η νεότερη ενότητα «Shadow CI slice» περιγράφει την εγκεκριμένη επέκταση. Δεν συνδέει GitHub, registry ή
 hosts. Δεν αλλάζει workflows, δημοσίευση, timers, credentials ή branch protections.
 Δεν εγκρίνει το γενικό σχέδιο του draft #189. Δεν εξαρτάται από το Data thread.
