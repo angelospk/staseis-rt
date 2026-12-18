@@ -51,3 +51,9 @@ why.
    assignee: `angelospk` (Harold — app, web, backend and hosting),
    `imertz` (Yiannis, contributor).
 7. Scheduled jobs and new threads put the issue number in their brief.
+
+## Deploy windows
+
+A merge to `main` rebuilds the image and restarts the backend. Merge around 03:00 Athens time
+(Europe/Athens), when traffic is lowest. Fix an outage or a security problem immediately, whatever
+the time.
