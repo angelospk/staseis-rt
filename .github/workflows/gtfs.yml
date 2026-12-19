@@ -57,6 +57,23 @@ jobs:
           Opened by the gtfs workflow; close it when a current GTFS is published."
             fi
           fi
+      - name: Close resolved GTFS expiry alerts
+        if: steps.snap.outputs.expires != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPIRES: ${{ steps.snap.outputs.expires }}
+        run: |
+          today=$(TZ=Europe/Athens date +%F)
+          if [[ "$EXPIRES" < "$today" ]]; then
+            exit 0
+          fi
+          title='GTFS: the published OASA feed has expired'
+          numbers=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number")
+          while IFS= read -r number; do
+            [ -z "$number" ] && continue
+            gh issue close "$number" --reason completed --comment "Resolved automatically: the published OASA GTFS now expires on $EXPIRES (checked $today)."
+          done <<< "$numbers"
       - name: Publish release assets
         if: steps.snap.outputs.changed == 'true'
         env:
