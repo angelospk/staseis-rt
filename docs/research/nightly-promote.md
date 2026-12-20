@@ -24,7 +24,7 @@ nightly branch in `preview.yml`.
 | rt, GitHub | `image.yml` builds and pushes `:latest` + `:sha-<short>`; it does not wait for `ci.yml` | `.github/workflows/image.yml:2-5,28` |
 | MVPS (`ssh atrt-vps`, Athens, Alexandros's host) | `atrt-deploy.timer` every 10 min runs `/usr/local/bin/atrt-deploy --auto`: pull `:latest`, recreate on a new image id, wait up to 180 s for `"ok":true`, else roll back to `atrt:previous`; skips 03:00-06:00 Athens | read on the host, read-only (user `angelos`, no docker access) |
 | oracle-vm | `atrt-thess-deploy.timer`, `atrt-citybus-deploy.timer` every 10 min: pull `:latest`, recreate | PR #187 `deploy/oracle/*` |
-| web, GitHub | `deploy.yml` builds and deploys GitHub Pages on every push; also at 12:30 and 16:30 UTC; `thess-stops.yml:45` and `citybus-stops.yml:52` push data to `main` and dispatch `deploy.yml` | `athens-transit-map/.github/workflows/` |
+| web, GitHub | `deploy.yml` builds and deploys GitHub Pages on every push; also at 12:30 and 16:30 UTC; `thess-stops.yml:45` and `citybus-stops.yml:52` push data to `main` and dispatch `deploy.yml` | `staseis-map/.github/workflows/` |
 
 So every merge goes live within minutes, and nothing checks the running result except
 `transit-health` (hourly, oracle-vm user timer, ntfy) and `live-check.yml` (daily 08:23 UTC,
@@ -269,7 +269,7 @@ transit-health does today), not by the GTFS calendar. Holidays with no service c
 GitHub cannot reach T3 on the mini PC. A small relay does:
 
 - `promote-relay` (mini PC, systemd **user** timer, 07:55 and 13:25 Athens): `gh run list -R
-  angelospk/athens-transit-map --workflow promote-check.yml -L 1 --json
+  angelospk/staseis-map --workflow promote-check.yml -L 1 --json
   databaseId,conclusion,createdAt`; if `failure` and the run id is not in its state file, download
   `report.json` and run `t3 thread send <ORIGIN_THREAD_ID> -` with a fixed template: what failed,
   the run link, the issue link, «investigate; do not deploy without Άγγελος». The thread id lives
