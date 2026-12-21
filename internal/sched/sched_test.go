@@ -54,13 +54,17 @@ func routes(codes ...string) []Route {
 
 func TestAllocateWatchedCappedAtHalf(t *testing.T) {
 	// 4 rps * 0.9 headroom = 3.6 rps. Watched demand 120 routes / 30 s = 4 rps > 1.8 cap.
-	st := allocate(3.6, [numTiers]float64{Watched: 4, Dense: 1, Other: 0.5})
+	st := allocate(3.6, [numTiers]float64{Watched: 4, Dense: 1, Other: 0.8})
 	if math.Abs(st[Watched]-4/1.8) > 1e-9 {
 		t.Fatalf("watched stretch %v", st[Watched])
 	}
 	// Remaining 1.8 rps covers dense (1) and other (0.5): no stretch.
-	if st[Dense] != 1 || st[Other] != 1 {
+	if math.Abs(st[Dense]-1) > 1e-9 || math.Abs(st[Other]-1) > 1e-9 {
 		t.Fatalf("dense %v other %v", st[Dense], st[Other])
+	}
+	st = allocate(3.6, [numTiers]float64{Watched: 4})
+	if math.Abs(st[Watched]-4/3.6) > 1e-9 {
+		t.Fatalf("watched-only stretch %v", st[Watched])
 	}
 	// Small watched demand leaves the rest to others; others over budget get stretched.
 	st = allocate(3.6, [numTiers]float64{Watched: 0.2, Dense: 2.4, Other: 2})
@@ -93,9 +97,11 @@ func TestWatchedShareEnforced(t *testing.T) {
 	c := &clock{t0}
 	s := newSched(4, &fakeFetch{}, c)
 	var specs []LineSpec
+	for i := 0; i < 55; i++ {
+		specs = append(specs, LineSpec{ID: fmt.Sprintf("O%02d", i), Active: true, Routes: routes("o1", "o2")})
+	}
 	for i := 0; i < 40; i++ {
 		specs = append(specs, LineSpec{ID: fmt.Sprintf("W%02d", i), Active: true, Routes: routes("w1", "w2", "w3")})
-		specs = append(specs, LineSpec{ID: fmt.Sprintf("O%02d", i), Active: true, Routes: routes("o1", "o2")})
 	}
 	s.SetLines(specs)
 	for i := 0; i < 40; i++ {
@@ -105,9 +111,28 @@ func TestWatchedShareEnforced(t *testing.T) {
 		s.pick()
 	}
 	st := s.Stats()
-	// 200 slots: watched gets at most half (+ the initial burst); all 80 "other" requests ran.
-	if st.Sent[Watched] > 100+watchedBurst || st.Sent[Other] != 80 {
+	// 200 slots: watched gets at most half (+ the initial burst), while other work keeps running.
+	if st.Sent[Watched] > 100+watchedBurst || st.Sent[Other] < 90 {
 		t.Fatalf("sent %v", st.Sent)
+	}
+}
+
+func TestWatchedOnlyUsesEverySlot(t *testing.T) {
+	c := &clock{t0}
+	s := newSched(4, &fakeFetch{}, c)
+	var many []string
+	for i := 0; i < 200; i++ {
+		many = append(many, fmt.Sprintf("w%d", i))
+	}
+	s.SetLines([]LineSpec{{ID: "W", Active: true, Routes: routes(many...)}})
+	s.Watch("W")
+	for i := 0; i < 200; i++ {
+		if s.pick() == nil {
+			t.Fatalf("slot %d was discarded", i)
+		}
+	}
+	if got := s.Stats().Sent[Watched]; got != 200 {
+		t.Fatalf("watched requests %d, want 200", got)
 	}
 }
 
