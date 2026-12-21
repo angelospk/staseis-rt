@@ -229,6 +229,9 @@ func allocateCfg(budget float64, demand [numTiers]float64, cfg Config) [numTiers
 	take(Watched, min(demand[Watched], watchedCap)-got[Watched])
 	take(Dense, demand[Dense]-got[Dense])
 	take(Other, demand[Other]-got[Other])
+	// If lower tiers do not need the whole budget, use the idle capacity for watched
+	// lines. The watched share is a floor for lower tiers, not an idle-slot limit.
+	take(Watched, demand[Watched]-got[Watched])
 	var st [numTiers]float64
 	for t := range st {
 		st[t] = 1
@@ -380,13 +383,25 @@ func (s *Scheduler) pick() *request {
 	if len(s.background) > 0 && s.sinceBG >= bgEvery-1 {
 		return s.popBackground()
 	}
-	if r := s.pickLine(); r != nil {
+	if r := s.pickLine(false); r != nil {
 		s.sinceBG++
 		s.sent[r.tier]++
 		if r.tier == Watched {
 			s.watchedCredit--
 		}
 		return r
+	}
+	// A watched-only workload must still use the available slots. Lower tiers had
+	// first claim above, so this fallback only spends otherwise idle capacity.
+	if len(s.background) == 0 {
+		if r := s.pickLine(true); r != nil {
+			s.sinceBG++
+			s.sent[r.tier]++
+			if r.tier == Watched {
+				s.watchedCredit = max(s.watchedCredit-1, 0)
+			}
+			return r
+		}
 	}
 	if len(s.background) > 0 {
 		return s.popBackground()
@@ -405,11 +420,11 @@ func (s *Scheduler) popBackground() *request {
 	return &request{bg: fn}
 }
 
-func (s *Scheduler) pickLine() *request {
+func (s *Scheduler) pickLine(allowWatched bool) *request {
 	// Queued routes of lines already being polled go first; watched ones only within the
 	// watched share (the rest of their line waits while other lines use the slot).
 	for i, r := range s.pending {
-		if r.tier != Watched || s.watchedCredit >= 1 {
+		if allowWatched || r.tier != Watched || s.watchedCredit >= 1 {
 			s.pending = slices.Delete(s.pending, i, i+1)
 			return r
 		}
@@ -435,7 +450,7 @@ func (s *Scheduler) pickLine() *request {
 		return a.spec.ID < b.spec.ID
 	})
 	for _, l := range due {
-		if l.tier == Watched && s.watchedCredit < 1 {
+		if !allowWatched && l.tier == Watched && s.watchedCredit < 1 {
 			continue // over the watched share; lower tiers go first
 		}
 		var reqs []*request
