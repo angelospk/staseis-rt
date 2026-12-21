@@ -75,9 +75,14 @@ Problems found in the current scripts (each one has a slice below):
                                  |                                       |
  02:00-03:00  rt promote.yml confirm job: public /v1/status rev == sha   |
               on all 3 backends (bounded 60 min; timeout = ntfy only)    |
+              pass -> write confirmed.json {sha, confirmed_at} to        |
+              release promote; timeout -> write nothing + ntfy           |
                                  |
  02:17 Athens  web promote.yml (gate)
-   needs: production contract_rev >= web's MIN_CONTRACT_REV on all hosts
+   needs: confirmed.json sha == backend promoted SHA; if still pending
+          at 02:17, poll every 5 min to 02:57 Athens; timeout -> no
+          deploy + ntfy (fail closed)
+   production contract_rev >= web's MIN_CONTRACT_REV on all hosts
    build production artifact once; seo city report not worse than last;
    browser smoke on the built dist against production API;
    pass -> deploy that artifact to Pages; verify Pages serves version.json sha
@@ -140,17 +145,22 @@ They run `ghcr.io/angelospk/athens-transit-rt@<digest>`, never a mutable tag.
 
 1. Candidate SHA (lane rules above). `bun run test`, `bun run check` green on it (same steps as
    today's `deploy.yml`).
-2. **Contract**: `src/lib/config.ts` exports `MIN_CONTRACT_REV`. Every production backend
+2. **Backend confirmation**: read `confirmed.json` from the rt release `promote` (same public URL
+   family as `promoted.json`): its `sha` must be the backend promoted SHA that the rt confirm job
+   verified on all three hosts (rev == sha). If it is missing, stale, or for another SHA, poll
+   every 5 min until 02:57 Athens; if still pending, skip tonight (fail closed: no deploy, ntfy).
+   A timeout never deploys. The clock position is not the gate; the confirmation artifact is.
+3. **Contract**: `src/lib/config.ts` exports `MIN_CONTRACT_REV`. Every production backend
    (`transit.haroldpoi.dev`, `transit-thess.haroldpoi.dev`, `staseis-rt.haroldpoi.dev/<code>`)
    reports `contract_rev ≥ MIN_CONTRACT_REV`. Else skip tonight (fail closed, ntfy). This also
    makes "web after backend" automatic.
-3. **Production build once**, production env (the `deploy.yml` env: `VITE_FEEDBACK_URL`,
+4. **Production build once**, production env (the `deploy.yml` env: `VITE_FEEDBACK_URL`,
    `VITE_TURNSTILE_SITE_KEY`; no preview overrides). It writes `dist/version.json`
    `{sha, built_at, min_contract_rev}`. This exact `dist` is what gets deployed (W4).
-4. **City report** (W2): `seo.ts` already returns `{cities: [{id, stops, lines, skipped?}]}`; the
+5. **City report** (W2): `seo.ts` already returns `{cities: [{id, stops, lines, skipped?}]}`; the
    build writes it to `dist/seo-report.json`. Fail when a city has `skipped`, or when a city's
    `lines` is < 90 % of the last promoted report (downloaded from the `promote-web` release).
-5. **Browser smoke** on `dist` served locally (`vite preview`) against the production API, with
+6. **Browser smoke** on `dist` served locally (`vite preview`) against the production API, with
    Playwright (new dev dependency, pinned). Per page, bounded retry (3 tries, 10 s apart):
    - no `pageerror`, no failed request to an own asset;
    - map canvas visible and non-empty size;
@@ -158,12 +168,12 @@ They run `ghcr.io/angelospk/athens-transit-rt@<digest>`, never a mutable tag.
    - a request to the city API returned HTTP 200 (W3: watch network responses, not the console).
    No live buses required (01:30 is outside service). Full set: Athens, Thessaloniki, 3 citybus
    cities (patras, heraklion, volos). Short set (hotfix): Athens + Thessaloniki.
-6. Pass: upload the artifact with `actions/upload-pages-artifact`, deploy with
+7. Pass: upload the artifact with `actions/upload-pages-artifact`, deploy with
    `actions/deploy-pages`, then verify (bounded 10 min): production `/version.json` has the new
    SHA and every `<script>`/`<link>` asset in production `index.html` answers 200. Timeout = ntfy,
    **no automatic rollback**. Record `promoted-web.json` `{sha, run_id, artifact_id, at}` and the
    seo report in the release `promote-web`.
-7. Keep the artifact: an extra `actions/upload-artifact` copy of `dist`, `retention-days: 90`
+8. Keep the artifact: an extra `actions/upload-artifact` copy of `dist`, `retention-days: 90`
    (the maximum for a public repo), so rollback has it (W1).
 
 ### Data jobs (web)
@@ -326,7 +336,7 @@ slice text, the files and the verify command. Tests first.
 |---|---|---|---|---|---|---|
 | 1 | rt | `/v1/status` adds `rev` (git SHA) and `contract_rev`; citybus `/<code>/v1/status` too | `Dockerfile` (`ARG REVISION`, `-ldflags -X main.revision=`; `.git` is in `.dockerignore`), `image.yml` (`build-args: REVISION=${{ github.sha }}`), status handlers in `internal/server`, `internal/citybus/api.go`, `docs/openapi/openapi.yaml`, `CHANGELOG.md` | handler tests: fields present; `docs_drift_test` green; after deploy `curl /v1/status` shows the SHA | low (additive field, contract rev 24) | merge (normal backend rule) |
 | 2 | rt | `promote.yml` **dry run**: candidate, CI/image checks, digest, runner smoke, writes `promoted.json` as a workflow artifact only | `.github/workflows/promote.yml`, `scripts/promote/` (candidate + checks as a script with tests) | script tests with fake `gh` output; 2 nights of dry runs, artifact content correct | low (hosts ignore it) | merge |
-| 3 | rt | publish `promoted.json` to release `promote`; confirm job polls public `rev` (bounded 60 min, ntfy on timeout); `NTFY_TOPIC` secret | `promote.yml`, repo secret | dispatch once by hand; release asset updated; confirm job stays off (input flag) until slices 4/5 switch the hosts | low | merge + adding the secret |
+| 3 | rt | publish `promoted.json` to release `promote`; confirm job polls public `rev` (bounded 60 min, ntfy on timeout), writes `confirmed.json` `{sha, confirmed_at}` to release `promote` only when all 3 hosts report rev == sha, and writes nothing on timeout; `NTFY_TOPIC` secret | `promote.yml`, repo secret | dispatch once by hand; release asset updated; confirm job stays off (input flag) until slices 4/5 switch the hosts | low | merge + adding the secret |
 | 4 | rt | oracle-vm scripts read `promoted.json`: digest pull, window expiry, `last-good`, `failed` memo, status file, rollback, thess `"ok":true` | `deploy/oracle/atrt-deploy-common.sh`, `atrt-thess-deploy`, `atrt-citybus-deploy` (after #187) | shell tests with fake `docker`/`curl` on `PATH` (cases: new digest ok; health fail → last-good; failed memo blocks retry; expired window skips; busy host → `skipped` status); then `DRY_RUN=1` on the host for one night | medium (live host) | merge + install on oracle-vm |
 | 5 | rt | same changes for MVPS `atrt-deploy` as a patch in `deploy/mvps/atrt-deploy` (copy of the host script, now versioned) | `deploy/mvps/atrt-deploy` | same shell tests; Alexandros reviews and installs | medium | Alexandros installs |
 | 6 | web | `deploy.yml` → build + test on push, **no deploy**; `promote.yml` (lanes nightly/hotfix/rollback) in **dry run**: contract check, production build, `version.json`, `seo-report.json`, city report compare, Playwright smoke, artifact kept 90 d | `.github/workflows/promote.yml`, `scripts/seo.ts` (write report), `scripts/promote/` (+tests), `e2e/smoke.spec.ts`, `package.json`, `src/lib/config.ts` (`MIN_CONTRACT_REV`) | unit tests for report compare and contract rule; dry run 2 nights green; a forced-bad run (city removed) goes red | low while dry run (deploy.yml still deploys) | — (web rule: main after tests) but the switch in 7a needs yes |
