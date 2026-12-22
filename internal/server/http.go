@@ -2,6 +2,7 @@ package server
 
 import (
 	"compress/gzip"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -152,6 +153,25 @@ func writeJSON(w http.ResponseWriter, status, maxAge int, v any) {
 	w.Write(b)
 }
 
+func writeJSONETag(w http.ResponseWriter, r *http.Request, status, maxAge int, v any) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	sum := sha256.Sum256(b)
+	etag := `W/"` + fmt.Sprintf("%x", sum[:8]) + `"`
+	w.Header().Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAge))
+	w.Header().Set("ETag", etag)
+	if etagMatch(r.Header.Get("If-None-Match"), etag[2:]) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = w.Write(b)
+}
+
 func clamp(v, lo, hi int64) int64 { return max(lo, min(hi, v)) }
 
 func (a *App) handleLine(w http.ResponseWriter, r *http.Request) {
@@ -162,6 +182,24 @@ func (a *App) handleLine(w http.ResponseWriter, r *http.Request) {
 	a.mu.RUnlock()
 	if !known {
 		writeJSON(w, http.StatusNotFound, unknownMaxAge, map[string]string{"error": "unknown_line"})
+		return
+	}
+	allowed := a.demand == nil || a.demand.allow(demandClient(r), line, !a.sched.IsWatched(line))
+	if !allowed {
+		a.mu.RLock()
+		d := a.lines[line]
+		a.mu.RUnlock()
+		if d == nil || now.Sub(d.updated) > lineKeep {
+			w.Header().Set("Retry-After", "10")
+			writeJSON(w, http.StatusTooManyRequests, minMaxAge, map[string]string{"error": "demand_limited"})
+			return
+		}
+		vehicles := d.vehicles
+		if vehicles == nil {
+			vehicles = []Vehicle{}
+		}
+		writeJSONETag(w, r, http.StatusOK, minMaxAge, LineResponse{Line: line, UpdatedAt: d.updated.Unix(),
+			NextUpdateAt: now.Unix() + minMaxAge, Vehicles: vehicles})
 		return
 	}
 	a.sched.Watch(line)
@@ -181,7 +219,7 @@ func (a *App) handleLine(w http.ResponseWriter, r *http.Request) {
 		if d != nil && now.Sub(d.updated) <= lineKeep {
 			resp.UpdatedAt, resp.Vehicles = d.updated.Unix(), d.vehicles
 		}
-		writeJSON(w, http.StatusOK, inactiveMaxAge, resp)
+		writeJSONETag(w, r, http.StatusOK, inactiveMaxAge, resp)
 		return
 	}
 	if d == nil {
@@ -193,7 +231,7 @@ func (a *App) handleLine(w http.ResponseWriter, r *http.Request) {
 		vehicles = []Vehicle{}
 	}
 	maxAge := clamp(int64(next.Sub(now)/time.Second), minMaxAge, maxMaxAge)
-	writeJSON(w, http.StatusOK, int(maxAge), LineResponse{Line: line, UpdatedAt: d.updated.Unix(),
+	writeJSONETag(w, r, http.StatusOK, int(maxAge), LineResponse{Line: line, UpdatedAt: d.updated.Unix(),
 		NextUpdateAt: max(next.Unix(), now.Unix()+minMaxAge), Vehicles: vehicles})
 }
 

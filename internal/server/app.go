@@ -196,6 +196,7 @@ type App struct {
 	dailyPrev  map[string]dailyEntry
 	dailyCalls map[string]*dailyCall // fetches in flight, by line
 
+	demand       *demandLimiter
 	stopArrivals func(ctx context.Context, stopCode string) ([]telematics.Arrival, error)
 	arrMu        sync.Mutex // guards arrCache and arrCalls only; never held during a request
 	arrCache     map[string]arrivalsEntry
@@ -212,6 +213,7 @@ type App struct {
 func New(cfg Config, log *slog.Logger) *App {
 	a := &App{cfg: cfg, log: log, now: time.Now, lines: map[string]*lineData{}, known: map[string]bool{},
 		roads: livespeed.New(), live: quality.NewTracker(), starts: newRunStarts()}
+	a.demand = newDemandLimiter(a.now)
 	a.motion = newMotion(a.roads)
 	a.pacer = telematics.NewPacer(cfg.RPS)
 	a.pacer.Log = log

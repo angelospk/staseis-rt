@@ -597,3 +597,21 @@ func TestStatsLogCountsUnmatchedReasons(t *testing.T) {
 		t.Fatalf("stats log: %s", s)
 	}
 }
+
+func TestV1LineETagAndConditionalRefresh(t *testing.T) {
+	now := monday1020
+	a := newApp(t, now)
+	poll(a, now)
+	first := httptest.NewRecorder()
+	a.Handler().ServeHTTP(first, httptest.NewRequest("GET", "/v1/lines/L", nil))
+	if first.Code != http.StatusOK || first.Header().Get("ETag") == "" {
+		t.Fatalf("first response: %d ETag=%q", first.Code, first.Header().Get("ETag"))
+	}
+	secondReq := httptest.NewRequest("GET", "/v1/lines/L", nil)
+	secondReq.Header.Set("If-None-Match", first.Header().Get("ETag"))
+	second := httptest.NewRecorder()
+	a.Handler().ServeHTTP(second, secondReq)
+	if second.Code != http.StatusNotModified {
+		t.Fatalf("conditional response: %d", second.Code)
+	}
+}

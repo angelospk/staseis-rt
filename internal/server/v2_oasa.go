@@ -398,6 +398,10 @@ func vehicleV2(ns string, f *gtfs.Feed, dirs map[int32]int, mode, line string, r
 // LineVehicles is /v1/lines/{id} in the /v2 shape: the line is watched, the cache lasts until
 // its next poll.
 func (o *oasaAdapter) LineVehicles(id string, now time.Time) (*LineVehicles, error) {
+	return o.lineVehicles(id, now, true)
+}
+
+func (o *oasaAdapter) lineVehicles(id string, now time.Time, promote bool) (*LineVehicles, error) {
 	a := o.a
 	w := a.world()
 	if w == nil {
@@ -411,7 +415,9 @@ func (o *oasaAdapter) LineVehicles(id string, now time.Time) (*LineVehicles, err
 	if !known {
 		return nil, errUnknown
 	}
-	a.sched.Watch(line)
+	if promote {
+		a.sched.Watch(line)
+	}
 	next, polled := a.sched.NextUpdate(line)
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -434,10 +440,17 @@ func (o *oasaAdapter) LineVehicles(id string, now time.Time) (*LineVehicles, err
 		}
 		return lv, nil
 	case d == nil:
+		if !promote {
+			return nil, errDemandLimited
+		}
 		return nil, errWarming
 	}
+	maxAge := int(clamp(int64(next.Sub(now)/time.Second), minMaxAge, maxMaxAge))
+	if !promote {
+		maxAge = minMaxAge
+	}
 	return &LineVehicles{Vehicles: conv(), Segments: a.lineSegments(w, line, now), UpdatedAt: d.updated.Unix(), NextUpdateAt: max(next.Unix(), now.Unix()+minMaxAge),
-		MaxAge: int(clamp(int64(next.Sub(now)/time.Second), minMaxAge, maxMaxAge))}, nil
+		MaxAge: maxAge}, nil
 }
 
 // Vehicles is /v1/vehicles in the /v2 shape: every vehicle with a fix of the last 5 minutes on

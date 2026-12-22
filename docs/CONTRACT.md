@@ -174,6 +174,7 @@ The frontend combines lines in the browser. Max 5 lines per client (enforced in 
 - `404` `{"error":"unknown_line"}` for an unknown line. `503` `{"error":"warming_up"}`
   before the first poll of that line finished.
 - `429` may come from Cloudflare rate limiting (per IP). The frontend backs off ≥ 10 s.
+- `429 {"error":"demand_limited"}` means this client exceeded the per-minute request or distinct-cold-line budget. The backend does not promote the line into the scheduler. Retry after 10 s. A recent cached line remains available.
 
 ### `GET /v1/vehicles` (rev 3)
 
