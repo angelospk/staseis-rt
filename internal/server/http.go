@@ -163,7 +163,7 @@ func writeJSONETag(w http.ResponseWriter, r *http.Request, status, maxAge int, v
 	etag := `W/"` + fmt.Sprintf("%x", sum[:8]) + `"`
 	w.Header().Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAge))
 	w.Header().Set("ETag", etag)
-	if etagMatch(r.Header.Get("If-None-Match"), etag[2:]) {
+	if etagMatch(strings.Join(r.Header.Values("If-None-Match"), ","), etag[2:]) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
@@ -184,7 +184,7 @@ func (a *App) handleLine(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, unknownMaxAge, map[string]string{"error": "unknown_line"})
 		return
 	}
-	allowed := a.demand == nil || a.demand.allow(demandClient(r), line, !a.sched.IsWatched(line))
+	allowed := a.demand == nil || a.demand.allow(demandClient(r), line, a.sched.IsColdPromotable(line))
 	if !allowed {
 		a.mu.RLock()
 		d := a.lines[line]

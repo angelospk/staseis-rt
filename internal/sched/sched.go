@@ -299,6 +299,14 @@ func (s *Scheduler) IsWatched(line string) bool {
 	return l != nil && s.cfg.classify(l, s.now()) == Watched
 }
 
+// IsColdPromotable reports whether Watch(line) would promote an active, unwatched line.
+func (s *Scheduler) IsColdPromotable(line string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	l := s.lines[line]
+	return l != nil && l.spec.Active && s.cfg.classify(l, s.now()) != Watched
+}
+
 func (s *Scheduler) replan() {
 	s.mu.Lock()
 	defer s.mu.Unlock()

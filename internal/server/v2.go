@@ -153,7 +153,7 @@ func writeV2(w http.ResponseWriter, r *http.Request, maxAge int, sources []model
 	h := w.Header()
 	h.Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAge))
 	h.Set("ETag", "W/"+tag)
-	if etagMatch(r.Header.Get("If-None-Match"), tag) {
+	if etagMatch(strings.Join(r.Header.Values("If-None-Match"), ","), tag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
@@ -217,7 +217,7 @@ func (a *App) handleV2LineVehicles(w http.ResponseWriter, r *http.Request) {
 	promote := true
 	if o, ok := ad.(*oasaAdapter); ok {
 		line := strings.TrimPrefix(id, a.busPrefix())
-		promote = a.demand == nil || a.demand.allow(demandClient(r), line, !a.sched.IsWatched(line))
+		promote = a.demand == nil || a.demand.allow(demandClient(r), line, a.sched.IsColdPromotable(line))
 		lv, err := o.lineVehicles(id, now, promote)
 		if errors.Is(err, errDemandLimited) {
 			w.Header().Set("Retry-After", "10")
