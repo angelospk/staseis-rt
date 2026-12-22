@@ -764,6 +764,7 @@ stateless, no authentication, read-only). Names are Greek, times are Europe/Athe
 | `502` | `{"error":"upstream_unavailable"}` | OASA (or the rail source) failed and nothing recent is cached |
 | `400` | `{"error":"bad_from"}` etc. | `/v2/plan`: a bad parameter (`bad_from`, `bad_to`, `outside_area`, `bad_after`, `bad_n`) |
 | `429` | `{"error":"busy"}` | `/v2/plan`: two plans are running; retry after `Retry-After` (2 s) |
+| `429` | `{"error":"demand_limited"}` | line demand budget exceeded for this client; retry after `Retry-After` (10 s), or use the cached line later |
 | `429` | (from Cloudflare) | more than about 30 requests per 10 s from one IP; wait at least 10 s |
 
 - `/v1/status` reports `ok: false` when no line poll succeeded in the last 5 minutes. During an

@@ -62,6 +62,6 @@ func (a *App) handleStopArrivals(w http.ResponseWriter, r *http.Request) {
 		out = append(out, PredictedArrival{Line: lineOf[ar.RouteCode], RouteCode: ar.RouteCode, Vehicle: ar.VehCode, Minutes: ar.Minutes})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Minutes < out[j].Minutes })
-	writeJSON(w, http.StatusOK, maxAge, StopArrivalsResponse{StopID: id, StopName: wd.feed.Stops[idx].Name,
+	writeJSONETag(w, r, http.StatusOK, maxAge, StopArrivalsResponse{StopID: id, StopName: wd.feed.Stops[idx].Name,
 		UpdatedAt: e.at.Unix(), Arrivals: out})
 }

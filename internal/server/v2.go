@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/model"
@@ -27,8 +28,9 @@ const (
 )
 
 var (
-	errUnknown = errors.New("unknown id")
-	errWarming = errors.New("source warming up")
+	errUnknown       = errors.New("unknown id")
+	errWarming       = errors.New("source warming up")
+	errDemandLimited = errors.New("line demand limited")
 )
 
 // Kind is what an id names, for Resolve.
@@ -151,7 +153,7 @@ func writeV2(w http.ResponseWriter, r *http.Request, maxAge int, sources []model
 	h := w.Header()
 	h.Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAge))
 	h.Set("ETag", "W/"+tag)
-	if etagMatch(r.Header.Get("If-None-Match"), tag) {
+	if etagMatch(strings.Join(r.Header.Values("If-None-Match"), ","), tag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
@@ -212,7 +214,24 @@ func (a *App) handleV2LineVehicles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := a.now()
+	promote := true
+	if o, ok := ad.(*oasaAdapter); ok {
+		line := strings.TrimPrefix(id, a.busPrefix())
+		promote = a.demand == nil || a.demand.allow(demandClient(r), line, a.sched.IsColdPromotable(line))
+		lv, err := o.lineVehicles(id, now, promote)
+		if errors.Is(err, errDemandLimited) {
+			w.Header().Set("Retry-After", "10")
+			writeJSON(w, http.StatusTooManyRequests, minMaxAge, map[string]string{"error": "demand_limited"})
+			return
+		}
+		a.writeV2LineVehicles(w, r, ad, id, now, lv, err)
+		return
+	}
 	lv, err := ad.LineVehicles(id, now)
+	a.writeV2LineVehicles(w, r, ad, id, now, lv, err)
+}
+
+func (a *App) writeV2LineVehicles(w http.ResponseWriter, r *http.Request, ad Adapter, id string, now time.Time, lv *LineVehicles, err error) {
 	if errors.Is(err, errUnknown) {
 		notFound(w, "unknown_line")
 		return
