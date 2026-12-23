@@ -3,15 +3,12 @@ package plan
 import (
 	"slices"
 	"sort"
-
-	"github.com/angelospk/athens-transit-rt/internal/geo"
 )
 
 const (
 	transferPenaltyS      = 8 * 60
 	shortFirstBusPenaltyS = 10 * 60
 	smallSavingPenaltyS   = 8 * 60
-	corridorStopMaxM      = 100.0
 	corridorDurationMaxS  = 5 * 60
 	corridorDepartMaxS    = 15 * 60
 )
@@ -65,11 +62,8 @@ func bestDirectDuration(its []Itinerary) int64 {
 	return best
 }
 
-func sameStopOrNear(a, b Place) bool {
-	if a.Stop != nil && b.Stop != nil && *a.Stop == *b.Stop {
-		return true
-	}
-	return geo.Dist(geo.XY(a.Lat, a.Lon), geo.XY(b.Lat, b.Lon)) <= corridorStopMaxM
+func sameStopID(a, b Place) bool {
+	return a.Stop != nil && b.Stop != nil && *a.Stop == *b.Stop
 }
 
 func sameCorridor(a, b Itinerary) bool {
@@ -100,7 +94,10 @@ func sameCorridor(a, b Itinerary) bool {
 		if la.Mode != lb.Mode {
 			return false
 		}
-		if !sameStopOrNear(la.From, lb.From) || !sameStopOrNear(la.To, lb.To) {
+		if !sameStopID(la.From, lb.From) || !sameStopID(la.To, lb.To) {
+			return false
+		}
+		if la.Line == lb.Line && la.DepartAt != lb.DepartAt {
 			return false
 		}
 		if la.Line != lb.Line {
