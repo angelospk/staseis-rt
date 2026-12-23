@@ -355,6 +355,7 @@ type Leg struct {
 	ArriveAt  int64
 	DistanceM int // walk
 	Line      string
+	AltLines  []string // co-serving corridor lines for this leg (omitempty in JSON)
 	Mode      string
 	Headsign  string
 	Run       string
@@ -382,6 +383,7 @@ func (l Leg) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind     string       `json:"kind"`
 		Line     string       `json:"line"`
+		AltLines []string     `json:"alt_lines,omitempty"`
 		Mode     string       `json:"mode"`
 		Headsign string       `json:"headsign"`
 		Run      string       `json:"run"`
@@ -392,7 +394,7 @@ func (l Leg) MarshalJSON() ([]byte, error) {
 		Hops     int          `json:"hops"`
 		Source   string       `json:"source"`
 		Shape    [][2]float64 `json:"shape"`
-	}{l.Kind, l.Line, l.Mode, l.Headsign, l.Run, l.From, l.To, l.DepartAt, l.ArriveAt, l.Hops, "timetable", l.Shape})
+	}{l.Kind, l.Line, l.AltLines, l.Mode, l.Headsign, l.Run, l.From, l.To, l.DepartAt, l.ArriveAt, l.Hops, "timetable", l.Shape})
 }
 
 // Itinerary is one option from `from` to `to`.

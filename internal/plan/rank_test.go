@@ -1,0 +1,99 @@
+package plan
+
+import (
+	"encoding/json"
+	"slices"
+	"testing"
+)
+
+func strPtr(s string) *string { return &s }
+
+func TestRankAndGroup_RiderScoreDemotesShortFirstBusTransfer(t *testing.T) {
+	// Thessaloniki-style: 3K (2 hops) -> 52 departs earlier and arrives 1 min earlier than direct 52.
+	transfer := Itinerary{
+		DepartAt: 1000, ArriveAt: 2740, DurationS: 1740, Transfers: 1,
+		Legs: []Leg{
+			{Kind: KindRide, Line: "oseth:3K", Mode: "bus", Hops: 2, From: Place{Stop: strPtr("s1"), Lat: 40.63, Lon: 22.94}, To: Place{Stop: strPtr("s2"), Lat: 40.635, Lon: 22.945}},
+			{Kind: KindRide, Line: "oseth:52", Mode: "bus", Hops: 6, From: Place{Stop: strPtr("s2"), Lat: 40.635, Lon: 22.945}, To: Place{Stop: strPtr("s9"), Lat: 40.65, Lon: 22.96}},
+		},
+	}
+	direct := Itinerary{
+		DepartAt: 1120, ArriveAt: 2800, DurationS: 1680, Transfers: 0,
+		Legs: []Leg{
+			{Kind: KindRide, Line: "oseth:52", Mode: "bus", Hops: 8, From: Place{Stop: strPtr("s1"), Lat: 40.63, Lon: 22.94}, To: Place{Stop: strPtr("s9"), Lat: 40.65, Lon: 22.96}},
+		},
+	}
+
+	got := RankAndGroup([]Itinerary{transfer, direct}, 5)
+	if len(got) != 2 {
+		t.Fatalf("len=%d, want 2", len(got))
+	}
+	if got[0].Transfers != 0 || got[0].Legs[0].Line != "oseth:52" {
+		t.Fatalf("got[0] = %+v, want direct oseth:52 first", got[0])
+	}
+}
+
+func TestRankAndGroup_CorridorGroupingFreesSlotsForMetro(t *testing.T) {
+	from := Place{Stop: strPtr("oasa:syn"), Lat: 37.975, Lon: 23.735}
+	to := Place{Stop: strPtr("oasa:fix"), Lat: 37.964, Lon: 23.726}
+	mkBus := func(line string, dep, dur int64) Itinerary {
+		return Itinerary{
+			DepartAt: dep, ArriveAt: dep + dur, DurationS: dur, Transfers: 0,
+			Legs: []Leg{{Kind: KindRide, Line: line, Mode: "bus", Hops: 5, From: from, To: to}},
+		}
+	}
+	metro := Itinerary{
+		DepartAt: 1200, ArriveAt: 2280, DurationS: 1080, Transfers: 0,
+		Legs: []Leg{{Kind: KindRide, Line: "stasy:M2", Mode: "metro", Hops: 2,
+			From: Place{Stop: strPtr("stasy:syn"), Lat: 37.975, Lon: 23.735},
+			To:   Place{Stop: strPtr("stasy:fix"), Lat: 37.964, Lon: 23.726}}},
+	}
+
+	got := RankAndGroup([]Itinerary{
+		mkBus("oasa:040", 1000, 900),
+		mkBus("oasa:A2", 1060, 960),
+		mkBus("oasa:B2", 1120, 1020),
+		metro,
+	}, 2)
+
+	if len(got) != 2 {
+		t.Fatalf("len=%d, want 2 (1 grouped bus corridor + 1 metro)", len(got))
+	}
+	if got[0].Legs[0].Line != "oasa:040" {
+		t.Fatalf("primary line = %q, want oasa:040", got[0].Legs[0].Line)
+	}
+	wantAlts := []string{"oasa:A2", "oasa:B2"}
+	if !slices.Equal(got[0].Legs[0].AltLines, wantAlts) {
+		t.Fatalf("alt_lines = %v, want %v", got[0].Legs[0].AltLines, wantAlts)
+	}
+	if got[1].Legs[0].Line != "stasy:M2" {
+		t.Fatalf("second option = %q, want stasy:M2", got[1].Legs[0].Line)
+	}
+}
+
+func TestLegMarshalJSON_AltLinesOmitEmpty(t *testing.T) {
+	noAlt, err := json.Marshal(Leg{Kind: KindRide, Line: "oasa:040", Mode: "bus"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(noAlt) != "" && json.Valid(noAlt) {
+		var m map[string]any
+		_ = json.Unmarshal(noAlt, &m)
+		if _, ok := m["alt_lines"]; ok {
+			t.Fatalf("expected alt_lines omitted when empty: %s", noAlt)
+		}
+	}
+
+	withAlt, err := json.Marshal(Leg{Kind: KindRide, Line: "oasa:040", Mode: "bus", AltLines: []string{"oasa:A2", "oasa:B2"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(withAlt, &m); err != nil {
+		t.Fatal(err)
+	}
+	alts, ok := m["alt_lines"].([]any)
+	if !ok || len(alts) != 2 {
+		t.Fatalf("expected 2 alt_lines in JSON, got %s", withAlt)
+	}
+}
