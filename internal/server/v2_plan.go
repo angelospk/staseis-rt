@@ -608,7 +608,15 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if body.Planner == "raptor" && s != nil {
-		body.Itineraries = s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: n}).Itineraries
+		pool := n
+		if !last && pool < plan.MaxN {
+			pool = plan.MaxN
+		}
+		its := s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: pool}).Itineraries
+		if !last {
+			its = plan.RankAndGroup(its, n)
+		}
+		body.Itineraries = its
 	}
 	a.planFill(&body, body.Itineraries)
 	if engine == "shadow" && a.motis != nil {
@@ -624,6 +632,9 @@ func (a *App) planFill(body *planBody, its []plan.Itinerary) {
 		for _, l := range it.Legs {
 			if l.Kind == plan.KindRide {
 				a.planLine(body.Lines, l.Line)
+				for _, alt := range l.AltLines {
+					a.planLine(body.Lines, alt)
+				}
 			}
 			for _, p := range []plan.Place{l.From, l.To} {
 				if p.Stop != nil {

@@ -109,7 +109,7 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 	dayEnd time.Time, o Options) ([]plan.Itinerary, error) {
 	// Routed transfers skip the change time of a stop, so with metro times (Athens) a change from
 	// the metro to a bus would take 2 min plus the walk, whatever the station (staseis-rt#216).
-	q := Query{From: from, To: to, Time: time.Unix(after, 0), N: max(5, 2*n), RoutedTransfers: o.Access == nil}
+	q := Query{From: from, To: to, Time: time.Unix(after, 0), N: max(10, 3*n), RoutedTransfers: o.Access == nil}
 	if last {
 		// More options: those of the next day (leaving after dayEnd, dropped below) may come first.
 		q.Time, q.ArriveBy, q.N = dayEnd.Add(lastArrival), true, max(10, 4*n)

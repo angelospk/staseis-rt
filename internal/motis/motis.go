@@ -364,6 +364,9 @@ func Select(its []plan.Itinerary, after int64, last bool, n int) []plan.Itinerar
 			keep = append(keep, a)
 		}
 	}
+	if !last {
+		return plan.RankAndGroup(keep, n)
+	}
 	sort.SliceStable(keep, func(i, j int) bool {
 		a, b := keep[i], keep[j]
 		if a.DepartAt != b.DepartAt {
