@@ -137,21 +137,26 @@ func mergeAltLines(dst *Itinerary, src Itinerary) {
 	}
 }
 
-// RankAndGroup ranks itineraries by RiderScore, merges co-serving corridor alternatives into
-// single options with AltLines populated on differing ride legs, and returns at most n options
-// (when n >= 0). Never returns nil.
+// RankAndGroup ranks itineraries by RiderScore plus the wait since the earliest departure,
+// merges co-serving corridor alternatives into single options with AltLines populated on
+// differing ride legs, and returns at most n options (when n >= 0). Never returns nil.
 func RankAndGroup(its []Itinerary, n int) []Itinerary {
 	if len(its) == 0 {
 		return []Itinerary{}
 	}
 	bestDirect := bestDirectDuration(its)
+	first := its[0].DepartAt
+	for _, it := range its {
+		first = min(first, it.DepartAt)
+	}
 	type scored struct {
 		it    Itinerary
 		score int64
 	}
 	list := make([]scored, len(its))
 	for i, it := range its {
-		list[i] = scored{it: it, score: RiderScore(it, bestDirect)}
+		// The clock starts at the earliest departure: waiting for a later option is cost too.
+		list[i] = scored{it: it, score: RiderScore(it, bestDirect) + it.DepartAt - first}
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		a, b := list[i], list[j]
