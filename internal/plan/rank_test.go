@@ -33,6 +33,23 @@ func TestRankAndGroup_RiderScoreDemotesShortFirstBusTransfer(t *testing.T) {
 	}
 }
 
+func TestRankAndGroup_LaterDeparturePaysWait(t *testing.T) {
+	// Same direct ride: the later bus is faster but arrives 100 s later. The wait for
+	// leaving later counts, so the option that arrives first stays first.
+	from := Place{Stop: strPtr("oasa:a"), Lat: 37.98, Lon: 23.73}
+	to := Place{Stop: strPtr("oasa:b"), Lat: 37.96, Lon: 23.72}
+	mk := func(line string, dep, dur int64) Itinerary {
+		return Itinerary{DepartAt: dep, ArriveAt: dep + dur, DurationS: dur, Transfers: 0,
+			Legs: []Leg{{Kind: KindRide, Line: line, Mode: "bus", Hops: 5, From: from, To: to}}}
+	}
+	earlier := mk("oasa:040", 1000, 1200) // arrives 2200
+	later := mk("oasa:A2", 1800, 500)     // arrives 2300 after a 13 min wait
+	got := RankAndGroup([]Itinerary{later, earlier}, 2)
+	if len(got) != 2 || got[0].Legs[0].Line != "oasa:040" {
+		t.Fatalf("first option = %q, want oasa:040 (arrives earlier)", got[0].Legs[0].Line)
+	}
+}
+
 func TestRankAndGroup_CorridorGroupingFreesSlotsForMetro(t *testing.T) {
 	from := Place{Stop: strPtr("oasa:syn"), Lat: 37.975, Lon: 23.735}
 	to := Place{Stop: strPtr("oasa:fix"), Lat: 37.964, Lon: 23.726}
