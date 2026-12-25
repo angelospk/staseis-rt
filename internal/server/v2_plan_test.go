@@ -131,6 +131,15 @@ func TestV2PlanDirect(t *testing.T) {
 	if len(p.Itineraries) != 1 || p.Itineraries[0].Legs[1].Run != "oasa:run:T05:2026-10-05" || !p.Last {
 		t.Fatalf("last=true n=1: %s", asJSON(p.Itineraries))
 	}
+	// The rider's modes: these are bus trips, so the metro alone has none.
+	v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3+"&modes=metro,tram", &p)
+	if len(p.Itineraries) != 0 {
+		t.Fatalf("modes=metro,tram: %s", asJSON(p.Itineraries))
+	}
+	v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3+"&modes=bus", &p)
+	if len(p.Itineraries) == 0 {
+		t.Fatal("modes=bus: no trip")
+	}
 	// Points 880 m apart: walk_only.
 	v2get(t, a, "/v2/plan?from="+atS0+"&to=37.98,23.71", &p)
 	if p.WalkOnly == nil || p.WalkOnly.DistanceM < 1100 || p.WalkOnly.DistanceM > 1160 {
@@ -158,6 +167,8 @@ func TestV2PlanErrors(t *testing.T) {
 		{"from=" + atS0 + "&to=" + atS3 + "&n=0", "bad_n"},
 		{"from=" + atS0 + "&to=" + atS3 + "&n=6", "bad_n"},
 		{"from=" + atS0 + "&to=" + atS3 + "&n=two", "bad_n"},
+		{"from=" + atS0 + "&to=" + atS3 + "&modes=boat", "bad_modes"},
+		{"from=" + atS0 + "&to=" + atS3 + "&modes=bus,,metro", "bad_modes"},
 	} {
 		res, body := get(t, a, "/v2/plan?"+tc.query)
 		if res.StatusCode != 400 || string(body) != `{"error":"`+tc.code+`"}` {

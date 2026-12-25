@@ -163,6 +163,7 @@ type Options struct {
 	// Access gives the seconds it takes to enter and to leave a metro station by its Stop id
 	// (the walk to the platform), ok false when unknown. nil: no metro times.
 	Access func(stopID string) (enterS, exitS int, ok bool)
+	Modes  []string // the rider's modes (plan.Allows); empty: all
 }
 
 func placeOf(p Place) plan.Place {

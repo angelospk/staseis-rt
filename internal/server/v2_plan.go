@@ -569,6 +569,11 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		n = v
 	}
 	last := q.Get("last") == "true" || q.Get("last") == "1"
+	modes, ok := plan.ParseModes(q.Get("modes")) // the rider's modes (plan.Allows); none: all
+	if !ok {
+		planError(w, "bad_modes")
+		return
+	}
 	if !a.planner.acquire(r.Context()) {
 		w.Header().Set("Retry-After", "2")
 		writeJSON(w, http.StatusTooManyRequests, 0, map[string]string{"error": "busy"})
@@ -595,7 +600,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	body.Planner = "raptor"
 	if engine == "motis" && a.motis != nil {
 		ctx, cancel := context.WithTimeout(r.Context(), a.motisTimeout())
-		its, err := a.motis.Itineraries(ctx, pf, pt, after, last, n, dayEnd, motis.Options{Access: a.metroAccess})
+		its, err := a.motis.Itineraries(ctx, pf, pt, after, last, n, dayEnd, motis.Options{Access: a.metroAccess, Modes: modes})
 		cancel()
 		switch {
 		case err != nil:
@@ -612,7 +617,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		if !last && pool < plan.MaxN {
 			pool = plan.MaxN
 		}
-		its := s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: pool}).Itineraries
+		its := s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: pool, Modes: modes}).Itineraries
 		if !last {
 			its = plan.RankAndGroup(its, n)
 		}
@@ -620,7 +625,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	a.planFill(&body, body.Itineraries)
 	if engine == "shadow" && a.motis != nil {
-		a.planShadow(pf, pt, after, last, n, dayEnd, body.Itineraries)
+		a.planShadow(pf, pt, after, last, n, dayEnd, modes, body.Itineraries)
 	}
 	writeJSON(w, http.StatusOK, maxAge, body)
 }
@@ -655,7 +660,7 @@ func (a *App) motisTimeout() time.Duration {
 // planShadow asks MOTIS the same question as a plan that RAPTOR answered, in the background, and
 // logs how the two differ. At most shadowSlots run at once; another is skipped. It never touches
 // the response.
-func (a *App) planShadow(from, to plan.LatLon, after int64, last bool, n int, dayEnd time.Time, raptor []plan.Itinerary) {
+func (a *App) planShadow(from, to plan.LatLon, after int64, last bool, n int, dayEnd time.Time, modes []string, raptor []plan.Itinerary) {
 	select {
 	case a.shadowSem <- struct{}{}:
 	default:
@@ -670,7 +675,7 @@ func (a *App) planShadow(from, to plan.LatLon, after int64, last bool, n int, da
 		}()
 		ctx, cancel := context.WithTimeout(context.Background(), a.motisTimeout())
 		defer cancel()
-		its, err := a.motis.Itineraries(ctx, from, to, after, last, n, dayEnd, motis.Options{Access: a.metroAccess})
+		its, err := a.motis.Itineraries(ctx, from, to, after, last, n, dayEnd, motis.Options{Access: a.metroAccess, Modes: modes})
 		// Points to about 100 m: enough to replay the question.
 		args := []any{"from", fmt.Sprintf("%.3f,%.3f", from.Lat, from.Lon), "to", fmt.Sprintf("%.3f,%.3f", to.Lat, to.Lon), "after", after, "last", last, "raptor_n", len(raptor), "motis_n", len(its)}
 		rb, mb := bestArrival(raptor), bestArrival(its)

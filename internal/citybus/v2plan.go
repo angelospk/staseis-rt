@@ -102,6 +102,11 @@ func (c *City) v2Plan(w http.ResponseWriter, r *http.Request) {
 		n = v
 	}
 	last := q.Get("last") == "true" || q.Get("last") == "1"
+	modes, ok := plan.ParseModes(q.Get("modes"))
+	if !ok {
+		planError(w, "bad_modes")
+		return
+	}
 	if !c.ready() {
 		// No model, no area yet: the §9 shape with no options, cached briefly.
 		c.mu.Lock()
@@ -130,7 +135,7 @@ func (c *City) v2Plan(w http.ResponseWriter, r *http.Request) {
 		timeout = motis.DefaultTimeout
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
-	its, err := c.motis.Itineraries(ctx, from, to, after, last, n, end, motis.Options{})
+	its, err := c.motis.Itineraries(ctx, from, to, after, last, n, end, motis.Options{Modes: modes})
 	cancel()
 	if its == nil {
 		its = []plan.Itinerary{}

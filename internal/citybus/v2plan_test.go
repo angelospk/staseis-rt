@@ -155,6 +155,19 @@ func TestV2PlanEmptyAnswerIsNotDown(t *testing.T) {
 	}
 }
 
+// The fixture is all bus: a rider without buses gets nothing, one with them gets the rides.
+func TestV2PlanModes(t *testing.T) {
+	srv, _ := motisServer(t, "plan-her.json", 200)
+	s := herCity(t, srv.URL)
+	for modes, rides := range map[string]bool{"bus": true, "metro": false, "tram,suburban": false} {
+		code, body := getBody(t, s, "/her/v2/plan?from="+herFrom+"&to="+herTo+"&modes="+modes)
+		its, _ := body["itineraries"].([]any)
+		if code != 200 || (len(its) > 0) != rides {
+			t.Errorf("modes=%s: %d, %d itineraries", modes, code, len(its))
+		}
+	}
+}
+
 func TestV2PlanErrors(t *testing.T) {
 	srv, hits := motisServer(t, "plan-her.json", 200)
 	s := herCity(t, srv.URL)
@@ -171,6 +184,7 @@ func TestV2PlanErrors(t *testing.T) {
 		"from=" + herFrom + "&to=" + herTo + "&after=" + strconv.FormatInt(day, 10): "bad_after",
 		"from=" + herFrom + "&to=" + herTo + "&n=0":                                 "bad_n",
 		"from=" + herFrom + "&to=" + herTo + "&n=6":                                 "bad_n",
+		"from=" + herFrom + "&to=" + herTo + "&modes=boat":                          "bad_modes",
 	} {
 		if code, body := getBody(t, s, "/her/v2/plan?"+q); code != 400 || body["error"] != want {
 			t.Errorf("%s: %d %v, want %s", q, code, body, want)
