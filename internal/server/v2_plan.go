@@ -569,15 +569,10 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		n = v
 	}
 	last := q.Get("last") == "true" || q.Get("last") == "1"
-	var modes []string // the rider's modes (plan.Allows); none: all
-	if s := q.Get("modes"); s != "" {
-		modes = strings.Split(s, ",")
-		for _, m := range modes {
-			if m != model.Bus && m != model.Metro && m != model.Tram && m != model.Suburban {
-				planError(w, "bad_modes")
-				return
-			}
-		}
+	modes, ok := plan.ParseModes(q.Get("modes")) // the rider's modes (plan.Allows); none: all
+	if !ok {
+		planError(w, "bad_modes")
+		return
 	}
 	if !a.planner.acquire(r.Context()) {
 		w.Header().Set("Retry-After", "2")

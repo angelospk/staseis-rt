@@ -9,6 +9,7 @@ import (
 	"math"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -336,6 +337,23 @@ type Query struct {
 // an empty list allows everything.
 func Allows(modes []string, mode string) bool {
 	return len(modes) == 0 || slices.Contains(modes, modeClass(mode))
+}
+
+// ParseModes reads the `modes` query of /v2/plan, a comma list; nil when it is empty. ok is
+// false when a word is not a mode.
+func ParseModes(s string) (modes []string, ok bool) {
+	if s == "" {
+		return nil, true
+	}
+	modes = strings.Split(s, ",")
+	for _, m := range modes {
+		switch m {
+		case "bus", "metro", "tram", "suburban":
+		default:
+			return nil, false
+		}
+	}
+	return modes, true
 }
 
 // modeClass is the name a mode has in Query.Modes.
