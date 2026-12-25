@@ -1178,7 +1178,9 @@ Rules:
   There is no RAPTOR here: when MOTIS fails or is too slow the answer is `200` with
   `itineraries: []` and one more Source, `{"id": "motis", "state": "down"}`, `max-age=5`.
   At most 4 plans run at once, else `429 busy` with `Retry-After: 2`.
-- **Errors**: `400` `bad_from`, `bad_to`, `bad_after`, `bad_n`, `outside_area`; `429 busy` with
+- **Modes**: `modes=bus,metro,tram,suburban` (any of them; `bus` covers trolleys) keeps only rides of
+  those modes, on both engines; without it, all.
+- **Errors**: `400` `bad_from`, `bad_to`, `bad_after`, `bad_n`, `bad_modes`, `outside_area`; `429 busy` with
   `Retry-After: 2` when too many plans run at once (a plan costs CPU; the other endpoints are
   not slowed). Never `503`.
 - **Cache**: `max-age=60` when complete; `max-age=5` when a Source is `warming_up` or `down`

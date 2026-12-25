@@ -170,7 +170,7 @@ func (t *Timetable) buildRoutes(in *Input) {
 			continue
 		}
 		t.stats.Trips++
-		key = key[:0]
+		key = append(key[:0], tr.Mode...) // one mode per route: a query may leave a mode out
 		for _, st := range tr.Times {
 			key = append(key, byte(st.Stop), byte(st.Stop>>8), byte(st.Stop>>16), byte(st.Stop>>24))
 		}
@@ -329,6 +329,16 @@ type Query struct {
 	After    int64
 	Last     bool
 	N        int
+	Modes    []string // the rider's modes (see Allows); empty: all
+}
+
+// Allows tells whether a ride of this mode is one of the rider's modes. "bus" covers the trolley;
+// an empty list allows everything.
+func Allows(modes []string, mode string) bool {
+	if mode == "trolley" {
+		mode = "bus"
+	}
+	return len(modes) == 0 || slices.Contains(modes, mode)
 }
 
 // Place is a leg end: a Stop (with its point) or a query point (Stop nil).
@@ -538,8 +548,8 @@ func (t *Timetable) Plan(q Query) Result {
 	if !q.Last {
 		hi = clamp32(int64(after) + Window)
 	}
-	events := t.events(l, accessStops, after, hi)
-	ctx := &search{t: t, l: l, from: q.From, to: q.To}
+	events := t.events(l, accessStops, after, hi, q.Modes)
+	ctx := &search{t: t, l: l, from: q.From, to: q.To, modes: q.Modes}
 	for i := 0; i < len(events); {
 		tau := events[i].tau
 		l.listB = l.listB[:0]
@@ -579,14 +589,14 @@ func clamp32(v int64) int32 {
 
 // events are the origin times τ = departure − walk of every departure from an access Stop with
 // after <= τ <= hi, latest first, each (τ, Stop) once.
-func (t *Timetable) events(l *labels, access []int32, after, hi int32) []event {
+func (t *Timetable) events(l *labels, access []int32, after, hi int32, modes []string) []event {
 	var out []event
 	for _, p := range access {
 		w := l.access[p]
 		for k := t.srAt[p]; k < t.srAt[p+1]; k++ {
 			r, pos := t.srRoute[k], t.srPos[k]
 			length := t.rStopAt[r+1] - t.rStopAt[r]
-			if pos == length-1 {
+			if pos == length-1 || !t.routeAllowed(r, modes) {
 				continue
 			}
 			nt := t.rTripAt[r+1] - t.rTripAt[r]
@@ -615,7 +625,13 @@ type search struct {
 	t        *Timetable
 	l        *labels
 	from, to LatLon
+	modes    []string
 	found    []journey
+}
+
+// The trips of a route share their mode (buildRoutes): the first one answers.
+func (t *Timetable) routeAllowed(r int32, modes []string) bool {
+	return len(modes) == 0 || Allows(modes, t.trips[t.rTrips[t.rTripAt[r]]].mode)
 }
 
 // best is the least of round 0..k of a label array: a label no earlier than it is dominated
@@ -652,7 +668,9 @@ func (s *search) run() {
 		}
 		l.listR = l.listR[:0]
 		for _, r := range l.routes {
-			s.scan(k, r, l.routeQ[r])
+			if t.routeAllowed(r, s.modes) {
+				s.scan(k, r, l.routeQ[r])
+			}
 			l.routeQ[r] = -1
 		}
 		// The best arrival at `to` with k rides.

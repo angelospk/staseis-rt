@@ -3,8 +3,11 @@ package motis
 import (
 	"context"
 	"math"
+	"slices"
+	"strings"
 	"time"
 
+	"github.com/angelospk/athens-transit-rt/internal/model"
 	"github.com/angelospk/athens-transit-rt/internal/plan"
 )
 
@@ -14,6 +17,34 @@ const DefaultTimeout = 2500 * time.Millisecond
 // noMetro: the transit modes of MOTIS but SUBWAY (its TRANSIT and RAIL both hold SUBWAY); it
 // leaves out AIRPLANE, ODM and RIDE_SHARING too, which no feed of ours has.
 const noMetro = "TRAM,BUS,COACH,FERRY,HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN,FUNICULAR,AERIAL_LIFT,OTHER"
+
+// motisModes: MOTIS' transit modes of each of the rider's modes.
+var motisModes = []struct{ mode, motis string }{
+	{model.Bus, "BUS,COACH"},
+	{model.Metro, "SUBWAY"},
+	{model.Tram, "TRAM"},
+	{model.Suburban, "SUBURBAN,REGIONAL_RAIL,HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL"},
+}
+
+// transitModes is MOTIS' comma list for the rider's modes, "" for all of them.
+func transitModes(modes []string) string {
+	var out []string
+	for _, m := range motisModes {
+		if len(modes) > 0 && slices.Contains(modes, m.mode) {
+			out = append(out, m.motis)
+		}
+	}
+	return strings.Join(out, ",")
+}
+
+func allowed(it plan.Itinerary, modes []string) bool {
+	for _, l := range it.Legs {
+		if l.Kind == plan.KindRide && !plan.Allows(modes, l.Mode) {
+			return false
+		}
+	}
+	return true
+}
 
 // altGrace: how long a ready first answer waits for the second query (staseis-rt#217). MOTIS
 // answers both in ~50 ms on a1; a second query that hangs must not hold a plan to the deadline.
@@ -109,7 +140,8 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 	dayEnd time.Time, o Options) ([]plan.Itinerary, error) {
 	// Routed transfers skip the change time of a stop, so with metro times (Athens) a change from
 	// the metro to a bus would take 2 min plus the walk, whatever the station (staseis-rt#216).
-	q := Query{From: from, To: to, Time: time.Unix(after, 0), N: max(10, 3*n), RoutedTransfers: o.Access == nil}
+	q := Query{From: from, To: to, Time: time.Unix(after, 0), N: max(10, 3*n), RoutedTransfers: o.Access == nil,
+		Modes: transitModes(o.Modes)}
 	if last {
 		// More options: those of the next day (leaving after dayEnd, dropped below) may come first.
 		q.Time, q.ArriveBy, q.N = dayEnd.Add(lastArrival), true, max(10, 4*n)
@@ -124,13 +156,16 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 		its := Map(r, o)
 		kept := its[:0]
 		for _, it := range its {
-			if it.DepartAt <= hi {
+			if it.DepartAt <= hi && allowed(it, o.Modes) {
 				kept = append(kept, it)
 			}
 		}
 		return Select(kept, after, last, n)
 	}
-	if o.Access == nil {
+	// The second query is for what a metro option may hide: none without the metro, or with it alone.
+	others := slices.DeleteFunc(slices.Clone(o.Modes), func(m string) bool { return m == model.Metro })
+	noSecond := len(o.Modes) > 0 && (!plan.Allows(o.Modes, model.Metro) || len(others) == 0)
+	if o.Access == nil || noSecond {
 		r, err := c.planWithSnapRetry(ctx, q)
 		if err != nil {
 			return nil, err
@@ -143,6 +178,9 @@ func (c *Client) Itineraries(ctx context.Context, from, to plan.LatLon, after in
 	defer cancel()
 	aq := q
 	aq.Modes = noMetro
+	if len(others) > 0 {
+		aq.Modes = transitModes(others)
+	}
 	go func() {
 		defer close(done)
 		alt, _ = c.planWithSnapRetry(actx, aq)

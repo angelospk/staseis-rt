@@ -270,7 +270,9 @@ is left out when another leaves no earlier, arrives no later and has no more tra
 the straight line × 1.3 at 1.2 m/s (+120 s at a metro or suburban Stop), up to 1000 m at the ends
 and 500 m between rides, with at least 60 s of waiting before each later ride. `walk_only` is the
 walk when the points are at most 1000 m apart. Every leg has a `shape` for a route map. Errors:
-`400` `bad_from`, `bad_to`, `outside_area`, `bad_after`, `bad_n`; `429 busy` (`Retry-After: 2`)
+`modes=bus,metro,tram,suburban` (any of them; `bus` covers trolleys) keeps only rides of those modes; without it, all.
+
+`400` `bad_from`, `bad_to`, `outside_area`, `bad_after`, `bad_n`, `bad_modes`; `429 busy` (`Retry-After: 2`)
 when two plans are already running. Full rules: [`CONTRACT.md` §9](CONTRACT.md#9-trip-planner-v2plan-rev-16);
 example: [`fixtures/v2/plan.json`](fixtures/v2/plan.json).
 
@@ -762,7 +764,7 @@ stateless, no authentication, read-only). Names are Greek, times are Europe/Athe
 | `503` | `{"error":"feed_unavailable"}` | the GTFS-RT feed is not built yet after a start |
 | `503` | `{"error":"busy"}` | stop arrivals: the server's OASA request queue is full and nothing recent is cached; retry shortly |
 | `502` | `{"error":"upstream_unavailable"}` | OASA (or the rail source) failed and nothing recent is cached |
-| `400` | `{"error":"bad_from"}` etc. | `/v2/plan`: a bad parameter (`bad_from`, `bad_to`, `outside_area`, `bad_after`, `bad_n`) |
+| `400` | `{"error":"bad_from"}` etc. | `/v2/plan`: a bad parameter (`bad_from`, `bad_to`, `outside_area`, `bad_after`, `bad_n`, `bad_modes`) |
 | `429` | `{"error":"busy"}` | `/v2/plan`: two plans are running; retry after `Retry-After` (2 s) |
 | `429` | `{"error":"demand_limited"}` | line demand budget exceeded for this client; retry after `Retry-After` (10 s), or use the cached line later |
 | `429` | (from Cloudflare) | more than about 30 requests per 10 s from one IP; wait at least 10 s |

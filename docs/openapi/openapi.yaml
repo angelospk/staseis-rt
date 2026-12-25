@@ -1793,6 +1793,11 @@ paths:
           in: query
           description: Options to return, 1-5; default 3.
           schema: {type: integer, minimum: 1, maximum: 5}
+        - name: modes
+          in: query
+          description: "Keep only rides of these modes, comma-separated; `bus` covers trolleys. Without it, all."
+          required: false
+          schema: {type: string, example: "bus,tram"}
       responses:
         "200":
           description: |
@@ -1833,7 +1838,8 @@ paths:
         "400":
           description: |
             `bad_from`, `bad_to` (not `lat,lon`), `outside_area` (a point outside the city's area),
-            `bad_after` (not Unix seconds, or outside the allowed span), `bad_n` (not 1-5).
+            `bad_after` (not Unix seconds, or outside the allowed span), `bad_n` (not 1-5),
+            `bad_modes` (not from bus, metro, tram, suburban).
           content:
             application/json:
               schema:
@@ -1980,7 +1986,7 @@ components:
       properties:
         error:
           type: string
-          enum: [unknown_line, not_found, warming_up, feed_unavailable, query_not_allowed, bad_date, internal, missing_stop, unknown_stop, unknown_trip, unknown_train, upstream_unavailable, busy, demand_limited, unknown_run, bad_from, bad_to, bad_after, bad_n, outside_area]
+          enum: [unknown_line, not_found, warming_up, feed_unavailable, query_not_allowed, bad_date, internal, missing_stop, unknown_stop, unknown_trip, unknown_train, upstream_unavailable, busy, demand_limited, unknown_run, bad_from, bad_to, bad_after, bad_n, bad_modes, outside_area]
 
     LatLon:
       type: array
