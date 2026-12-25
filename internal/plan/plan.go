@@ -170,7 +170,7 @@ func (t *Timetable) buildRoutes(in *Input) {
 			continue
 		}
 		t.stats.Trips++
-		key = append(key[:0], tr.Mode...) // one mode per route: a query may leave a mode out
+		key = append(append(key[:0], modeClass(tr.Mode)...), 0) // one mode class per route: a query may leave it out
 		for _, st := range tr.Times {
 			key = append(key, byte(st.Stop), byte(st.Stop>>8), byte(st.Stop>>16), byte(st.Stop>>24))
 		}
@@ -335,10 +335,15 @@ type Query struct {
 // Allows tells whether a ride of this mode is one of the rider's modes. "bus" covers the trolley;
 // an empty list allows everything.
 func Allows(modes []string, mode string) bool {
+	return len(modes) == 0 || slices.Contains(modes, modeClass(mode))
+}
+
+// modeClass is the name a mode has in Query.Modes.
+func modeClass(mode string) string {
 	if mode == "trolley" {
-		mode = "bus"
+		return "bus"
 	}
-	return len(modes) == 0 || slices.Contains(modes, mode)
+	return mode
 }
 
 // Place is a leg end: a Stop (with its point) or a query point (Stop nil).
