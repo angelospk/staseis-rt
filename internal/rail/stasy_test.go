@@ -187,7 +187,6 @@ type stasyServer struct {
 	modified string
 	fail     string
 	files    map[string]string
-	hits     int
 }
 
 func (f *stasyServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {

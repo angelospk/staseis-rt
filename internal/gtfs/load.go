@@ -135,7 +135,6 @@ type builder struct {
 	stopIdx   map[string]int32
 	routeIdx  map[string]int32
 	svcIdx    map[string]int32
-	shapeIdx  map[string]int32
 	tripIdx   map[string]int32
 	headsigns map[string]int32
 	tripShape []string  // shape_id per trip, resolved after shapes are read

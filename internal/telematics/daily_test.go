@@ -74,7 +74,7 @@ func TestDailyScheduleEmptyAndCircular(t *testing.T) {
 
 func TestDailyScheduleHTTPError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, "down", 503)
+		http.Error(w, "down", http.StatusServiceUnavailable)
 	}))
 	defer srv.Close()
 	if _, err := New(srv.URL, nil).DailySchedule(context.Background(), "960"); err == nil {

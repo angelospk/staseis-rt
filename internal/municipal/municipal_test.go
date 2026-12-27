@@ -18,8 +18,6 @@ func fixture(t *testing.T) []byte {
 	return b
 }
 
-func str(s string) *string { return &s }
-
 func TestParse(t *testing.T) {
 	d, err := Parse(fixture(t))
 	if err != nil {
