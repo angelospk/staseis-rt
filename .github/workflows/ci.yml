@@ -17,8 +17,38 @@ jobs:
           go-version-file: go.mod
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
-      - run: go test -race ./...
+      - name: Staticcheck
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.1
+          "$(go env GOPATH)/bin/staticcheck" ./...
+      - run: go test -race -shuffle=on -count=1 ./...
       - run: go build ./cmd/atrt
+  workflow-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Validate GitHub Actions workflows
+        run: |
+          mapfile -t workflows < <(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print)
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 "${workflows[@]}"
+  smoke:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go build -o atrt ./cmd/atrt
+      - name: Boot the binary and verify API invariants
+        run: scripts/ci-smoke.sh ./atrt
   openapi:
     runs-on: ubuntu-latest
     steps:

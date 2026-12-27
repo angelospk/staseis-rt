@@ -469,17 +469,15 @@ func delayedFirstDial(d time.Duration) http.RoundTripper {
 	return tr
 }
 
-// OASA closes every connection, so each request opens a new one. The connect time must not
-// add to the gap: with a 100 ms gap and 100 ms connects, 6 requests take about 600 ms, not
-// 1100 ms (2.6 instead of 4 req/s in production).
-func TestClientGapOverlapsConnect(t *testing.T) {
+// OASA closes every connection, so each request opens a new one. Connect time
+// must overlap the send gap, while requests still arrive at least MinGap apart.
+func TestClientGapOverlapsFreshConnections(t *testing.T) {
 	rec := &arrivals{t: t, route: "gap-overlap"}
 	srv := httptest.NewServer(rec)
 	defer srv.Close()
 	c := New(srv.URL+"/", nil)
 	c.MinGap = 100 * time.Millisecond
 	c.SetTransport(delayedDials(100 * time.Millisecond))
-	start := time.Now()
 	var wg sync.WaitGroup
 	errs := make(chan error, 6)
 	for i := 0; i < 6; i++ {
@@ -510,10 +508,10 @@ func TestClientGapOverlapsConnect(t *testing.T) {
 	if len(arrived) != 6 {
 		t.Fatalf("%d arrivals", len(arrived))
 	}
-	if took := time.Since(start); took > 900*time.Millisecond {
-		t.Fatalf("6 requests took %v", took)
-	}
 	sort.Slice(arrived, func(i, j int) bool { return arrived[i].Before(arrived[j]) })
+	if span := arrived[len(arrived)-1].Sub(arrived[0]); span > 700*time.Millisecond {
+		t.Fatalf("connects did not overlap the send gap, arrivals span %v", span)
+	}
 	for i := 1; i < len(arrived); i++ {
 		if gap := arrived[i].Sub(arrived[i-1]); gap < c.MinGap-40*time.Millisecond {
 			t.Fatalf("requests %d and %d arrived %v apart", i-1, i, gap)
