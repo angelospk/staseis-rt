@@ -75,14 +75,16 @@ jobs:
               mv "../$d.json" "$dir/days/$d.json" || return 1
               echo "$dir: new day $d"
             done
-            days=$(ls "$dir/days" | sed -n 's/^\([0-9-]*\)\.json$/\1/p' | sort | awk -v f="$first" '$0 >= f')
+            days=$(find "$dir/days" -maxdepth 1 -type f -printf '%f\n' |
+              sed -n 's/^\([0-9-]*\)\.json$/\1/p' | sort | awk -v f="$first" '$0 >= f')
             if [ -z "$days" ]; then
               # No day from the first day yet: list none and show no earlier day as the latest.
               jq -nc '{version: 1, latest: "", days: []}' > "$dir/index.json"
               rm -f "$dir/latest.json"
             else
               latest=$(echo "$days" | tail -1)
-              printf '%s\n' $days | jq -R . | jq -sc --arg l "$latest" '{version: 1, latest: $l, days: .}' > "$dir/index.json"
+              mapfile -t day_list <<<"$days"
+              printf '%s\n' "${day_list[@]}" | jq -R . | jq -sc --arg l "$latest" '{version: 1, latest: $l, days: .}' > "$dir/index.json"
               cp "$dir/days/$latest.json" "$dir/latest.json"
             fi
           }
