@@ -2,8 +2,11 @@ package upstreamgtfs
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -83,3 +86,67 @@ func TestFetchCKAN(t *testing.T) {
 		t.Fatalf("%v %v", ss, err)
 	}
 }
+
+func TestFetchCKANRetriesTransientHTTPStatus(t *testing.T) {
+	attempts := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		attempts++
+		if attempts < 3 {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		w.Write([]byte(ckanBody))
+	}))
+	defer srv.Close()
+
+	ss, err := FetchCKAN(context.Background(), srv.Client(), srv.URL)
+	if err != nil || len(ss) != 4 {
+		t.Fatalf("%v %v", ss, err)
+	}
+	if attempts != 3 {
+		t.Fatalf("got %d requests, want 3", attempts)
+	}
+}
+
+func TestFetchCKANDoesNotRetryPermanentHTTPStatus(t *testing.T) {
+	attempts := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		attempts++
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	if _, err := FetchCKAN(context.Background(), srv.Client(), srv.URL); err == nil {
+		t.Fatal("404 accepted")
+	}
+	if attempts != 1 {
+		t.Fatalf("got %d requests, want 1", attempts)
+	}
+}
+
+func TestFetchCKANDoesNotReadTransientErrorBody(t *testing.T) {
+	attempts := 0
+	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		attempts++
+		if attempts == 1 {
+			return &http.Response{StatusCode: http.StatusForbidden, Body: errorReadCloser{}}, nil
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(ckanBody))}, nil
+	})}
+
+	if _, err := FetchCKAN(context.Background(), client, "http://example.test"); err != nil {
+		t.Fatal(err)
+	}
+	if attempts != 2 {
+		t.Fatalf("got %d requests, want 2", attempts)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+type errorReadCloser struct{}
+
+func (errorReadCloser) Read([]byte) (int, error) { return 0, errors.New("body must not be read") }
+func (errorReadCloser) Close() error             { return nil }
