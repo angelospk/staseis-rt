@@ -469,9 +469,9 @@ func delayedFirstDial(d time.Duration) http.RoundTripper {
 	return tr
 }
 
-// OASA closes every connection, so each request opens a new one. The send gate
-// must still keep the requests at least MinGap apart.
-func TestClientGapWithFreshConnections(t *testing.T) {
+// OASA closes every connection, so each request opens a new one. Connect time
+// must overlap the send gap, while requests still arrive at least MinGap apart.
+func TestClientGapOverlapsFreshConnections(t *testing.T) {
 	rec := &arrivals{t: t, route: "gap-overlap"}
 	srv := httptest.NewServer(rec)
 	defer srv.Close()
@@ -509,6 +509,9 @@ func TestClientGapWithFreshConnections(t *testing.T) {
 		t.Fatalf("%d arrivals", len(arrived))
 	}
 	sort.Slice(arrived, func(i, j int) bool { return arrived[i].Before(arrived[j]) })
+	if span := arrived[len(arrived)-1].Sub(arrived[0]); span > 700*time.Millisecond {
+		t.Fatalf("connects did not overlap the send gap, arrivals span %v", span)
+	}
 	for i := 1; i < len(arrived); i++ {
 		if gap := arrived[i].Sub(arrived[i-1]); gap < c.MinGap-40*time.Millisecond {
 			t.Fatalf("requests %d and %d arrived %v apart", i-1, i, gap)

@@ -33,13 +33,28 @@ trap cleanup EXIT
 pid=$!
 
 base="http://127.0.0.1:$port"
-for _ in $(seq 1 100); do
-	if curl --fail --silent --show-error --max-time 1 "$base/v1/status" >"$state/status.json"; then
-		break
-	fi
-	sleep 0.1
-done
-test -s "$state/status.json" || {
+wait_ready() {
+	local output=$1
+	for _ in $(seq 1 100); do
+		if curl --fail --silent --max-time 1 "$base/v1/status" >"$output" && python3 - "$output" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    raise SystemExit(0 if json.load(handle).get("ok") is True else 1)
+PY
+		then
+			return 0
+		fi
+		if ! kill -0 "$pid" 2>/dev/null; then
+			break
+		fi
+		sleep 0.1
+	done
+	return 1
+}
+
+wait_ready "$state/status.json" || {
 	echo "server did not become ready" >&2
 	cat "$state/server.log" >&2
 	exit 1
@@ -76,13 +91,11 @@ pid=""
 	--release-check=24h \
 	>"$state/server-restart.log" 2>&1 &
 pid=$!
-for _ in $(seq 1 100); do
-	if curl --fail --silent --show-error --max-time 1 "$base/v1/status" >"$state/restart-status.json"; then
-		break
-	fi
-	sleep 0.1
-done
-test -s "$state/restart-status.json"
+wait_ready "$state/restart-status.json" || {
+	echo "server did not become ready after restart" >&2
+	cat "$state/server-restart.log" >&2
+	exit 1
+}
 curl --fail --silent --show-error "$base/static/v1/lines.json" >"$state/restart-lines.json"
 python3 - "$state/status.json" "$state/restart-status.json" "$state/lines.json" "$state/restart-lines.json" <<'PY'
 import json

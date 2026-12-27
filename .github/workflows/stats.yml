@@ -83,8 +83,7 @@ jobs:
               rm -f "$dir/latest.json"
             else
               latest=$(echo "$days" | tail -1)
-              mapfile -t day_list <<<"$days"
-              printf '%s\n' "${day_list[@]}" | jq -R . | jq -sc --arg l "$latest" '{version: 1, latest: $l, days: .}' > "$dir/index.json"
+              printf '%s\n' "$days" | jq -R . | jq -sc --arg l "$latest" '{version: 1, latest: $l, days: .}' > "$dir/index.json"
               cp "$dir/days/$latest.json" "$dir/latest.json"
             fi
           }
