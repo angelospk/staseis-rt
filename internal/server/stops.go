@@ -34,6 +34,9 @@ const (
 	// boardMinBinMS: a slower typical bin counts this fast. The history counts layovers at
 	// terminals as driving time there.
 	boardMinBinMS = 0.5
+	// arrival range (rev 28): only up to 20 min ahead and with a fix at most 2 min old.
+	rangeMaxEta = 20 * 60 // seconds
+	rangeMaxAge = 120     // seconds
 )
 
 type StopInfo struct {
@@ -56,12 +59,16 @@ type StopArrival struct {
 	DelayS     int     `json:"delay_s"`
 	PositionAt int64   `json:"position_at"`
 	Source     string  `json:"source"`
-	TripID     *string `json:"trip_id"`    // null: an unmatched bus
-	Scheduled  *int64  `json:"scheduled"`  // the trip's timetable time at the stop
-	StopsAway  *int    `json:"stops_away"` // 1: the stop is the bus's next one
-	DistanceM  *int    `json:"distance_m"` // along the route
+	TripID     *string `json:"trip_id"`           // null: an unmatched bus
+	Scheduled  *int64  `json:"scheduled"`         // the trip's timetable time at the stop
+	StopsAway  *int    `json:"stops_away"`        // 1: the stop is the bus's next one
+	DistanceM  *int    `json:"distance_m"`        // along the route
+	AtLow      *int64  `json:"at_low,omitempty"`  // rev 28: earliest end of the arrival range
+	AtHigh     *int64  `json:"at_high,omitempty"` // rev 28: latest end of the arrival range
+	Waiting    bool    `json:"waiting,omitempty"` // rev 28: live matched bus waiting at its first stop
 
-	day time.Time // service day of TripID (/v2 run ids); zero without a trip
+	day     time.Time // service day of TripID (/v2 run ids); zero without a trip
+	waiting bool      // at its first stop, not left yet
 }
 
 type StopResponse struct {
@@ -240,10 +247,36 @@ func (a *App) stopBoard(w *world, stop int32, lines []string, now time.Time) []S
 		if per[k] < boardPerVariant {
 			per[k]++
 			row.EtaS = int(max(0, row.At-now.Unix()))
+			a.setArrivalRange(&row, now.Unix())
 			out = append(out, row)
 		}
 	}
 	return out
+}
+
+// arrivalRange is the half-width in whole seconds of a stop-board arrival range: eta is
+// at - now and age is now - position_at, both in seconds.
+func arrivalRange(eta, age int) int {
+	return int(math.Round(35 + 0.14*float64(eta) + 0.35*float64(max(0, age-90))))
+}
+
+// setArrivalRange adds the rev 28 range fields to a live matched Athens OASA bus row: both
+// at_low and at_high when the bus is moving with a fresh fix up to 20 min ahead, or waiting
+// true (no range) while it waits at its first stop. Never on schedule rows or other cities.
+func (a *App) setArrivalRange(row *StopArrival, now int64) {
+	if !a.cfg.ArrivalRange || a.busNS() != oasaNS || row.Source != "live" || row.TripID == nil {
+		return
+	}
+	if row.waiting {
+		row.Waiting = true
+		return
+	}
+	eta, age := int(row.At-now), int(now-row.PositionAt)
+	if eta > rangeMaxEta || age > rangeMaxAge {
+		return
+	}
+	half := int64(arrivalRange(eta, age))
+	row.AtLow, row.AtHigh = ptr(max(now, row.At-half)), ptr(row.At+half)
 }
 
 // stopRows is every row of the stop board up to horizon ahead, soonest first, uncut. daily is
@@ -367,7 +400,7 @@ func liveArrival(f *gtfs.Feed, tab *segspeed.Table, roads *livespeed.Grid, stop 
 	}
 	dist := max(0, p.g.StopAlong[j]-from)
 	row := StopArrival{Line: b.line, Headsign: f.Headsign(t), Vehicle: r.VehicleID, PositionAt: r.Time.Unix(),
-		Source: "live", StopsAway: ptr(j - first + 1), DistanceM: ptr(int(math.Round(dist)))}
+		Source: "live", StopsAway: ptr(j - first + 1), DistanceM: ptr(int(math.Round(dist))), waiting: p.waiting}
 	if t.Shape >= 0 {
 		row.Variant = f.Shapes[t.Shape].ID
 	}
