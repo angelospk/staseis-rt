@@ -10,25 +10,30 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/angelospk/athens-transit-rt/internal/rail"
+	"github.com/angelospk/athens-transit-rt/internal/reliability"
 	"github.com/angelospk/athens-transit-rt/internal/stats"
 	"github.com/angelospk/athens-transit-rt/internal/telematics"
 )
 
 const (
 	mcpInstructions = "Athens OASA buses and trolleys live (positions refresh every 30-60 s), today's timetables, " +
-		"OASA's own stop predictions, daily network statistics, suburban rail (live) and metro/tram " +
+		"OASA's own stop predictions, daily network statistics, line reliability, suburban rail (live) and metro/tram " +
 		"(STASY timetable). Names are Greek; all times are Europe/Athens."
 	stopArrivalsTTL     = 30 * time.Second
 	stopArrivalsTimeout = 20 * time.Second // the longest a shared OASA call waits in the queue
 	slowestMinTimeS     = 15 * 3600        // a line needs this much measured time to enter the slowest list
 	mostMissedMinTrp    = 20               // measured trips a line needs to enter the most-missed list
+	reliabilityTTL      = time.Hour
+	reliabilityLimit    = "A trip not seen may only have lost its GPS; this is not a cancellation count."
 )
 
 type arrivalsEntry struct {
@@ -64,6 +69,9 @@ func (a *App) MCPServer() *mcp.Server {
 			"Returns [{line, minutes, vehicle}] in OASA order.", a.toolStopArrivals)
 		addTool(s, "network_day", "Network statistics of a day (default the latest): vehicles, fixes, average speed, "+
 			"trips planned, run and missed, the slowest lines and the lines that missed most trips.", a.toolNetworkDay)
+		addTool(s, "line_reliability", "Trips not seen on a line over the latest 28 days of the server's own day "+
+			"files (Athens only): weekday and weekend planned, measured and missed trips, the period and its limits. "+
+			"Returns the line reliability JSON.", a.toolLineReliability)
 		addTool(s, "suburban_departures", "Next Proastiakos (suburban rail) trains of a station, live, with delays. "+
 			"Returns {station, departures}.", a.toolSuburban)
 		addTool(s, "metro_departures", "Next metro and tram departures at a station from the STASY timetable. "+
@@ -447,6 +455,103 @@ func (a *App) toolNetworkDay(ctx context.Context, in dateIn) *mcp.CallToolResult
 		return toolErr("no_stats: %s", date)
 	}
 	return okJSON(summarizeDay(d))
+}
+
+// reliabilityCache keeps the last computed reliability file for each App for an hour (rt#267).
+var reliabilityCache = struct {
+	sync.Mutex
+	byApp map[*App]reliabilityEntry
+}{byApp: map[*App]reliabilityEntry{}}
+
+type reliabilityEntry struct {
+	at   time.Time
+	file reliability.File
+}
+
+// reliabilityFile computes line reliability from the server's own day files, cached for an hour.
+// A load error is returned (not cached) so callers do not mistake it for an empty city.
+func (a *App) reliabilityFile() (reliability.File, error) {
+	now := a.now()
+	reliabilityCache.Lock()
+	e, ok := reliabilityCache.byApp[a]
+	reliabilityCache.Unlock()
+	if ok && now.Sub(e.at) < reliabilityTTL {
+		return e.file, nil
+	}
+	days, err := reliability.LoadDays(filepath.Join(a.statsDir(), "days"))
+	if err != nil {
+		return reliability.File{}, err
+	}
+	f := reliability.Compute(days, now)
+	reliabilityCache.Lock()
+	reliabilityCache.byApp[a] = reliabilityEntry{at: now, file: f}
+	reliabilityCache.Unlock()
+	return f, nil
+}
+
+type reliabilityPeriod struct {
+	From         string `json:"from"`
+	To           string `json:"to"`
+	UsedDays     int    `json:"used_days"`
+	ExcludedDays int    `json:"excluded_days"`
+}
+
+type lineReliabilityOut struct {
+	Line    string            `json:"line"`
+	Period  reliabilityPeriod `json:"period"`
+	Weekday *reliability.Part `json:"weekday"`
+	Weekend *reliability.Part `json:"weekend"`
+	Limits  []string          `json:"limits"`
+}
+
+func (a *App) toolLineReliability(_ context.Context, in lineIn) *mcp.CallToolResult {
+	if a.city.ID != "athens" {
+		return toolErr("not_available_in_city: line reliability is available only in Athens")
+	}
+	raw := strings.TrimSpace(in.Line)
+	if raw == "" {
+		return toolErr("unknown_line: %s", in.Line)
+	}
+	line := a.canonLine(raw)
+	f, err := a.reliabilityFile()
+	if err != nil {
+		return toolErr("not_enough_data: %v", err)
+	}
+	known := false
+	for _, l := range f.Lines {
+		if l.Line == line {
+			known = true
+			break
+		}
+	}
+	if !known {
+		for _, l := range a.meta.Snapshot().Lines {
+			if l.LineID == line {
+				known = true
+				break
+			}
+		}
+	}
+	if !known {
+		return toolErr("unknown_line: %s", in.Line)
+	}
+	out := lineReliabilityOut{Line: line, Limits: []string{reliabilityLimit},
+		Period: reliabilityPeriod{From: f.Window.From, To: f.Window.To, UsedDays: f.Window.UsedDays}}
+	for _, d := range f.Days {
+		if !d.Valid {
+			out.Period.ExcludedDays++
+		}
+	}
+	for _, l := range f.Lines {
+		if l.Line == line {
+			out.Weekday, out.Weekend = l.Weekday, l.Weekend
+			break
+		}
+	}
+	if out.Weekday == nil && out.Weekend == nil {
+		return toolErr("not_enough_data: %s", line)
+	}
+	return okJSON(out)
 }
 
 type kmhRow struct {

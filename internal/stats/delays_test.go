@@ -67,7 +67,7 @@ func TestDayOfOldFilesKeepsItsFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"by_line", "date", "files", "first_fix", "fixes", "generated_at", "hours", "last_fix", "lines", "tz", "vehicles", "version"}
+	want := []string{"by_line", "date", "files", "first_fix", "fixes", "generated_at", "hours", "last_fix", "lines", "tz", "validity", "vehicles", "version"}
 	if got := jsonKeys(t, d); !reflect.DeepEqual(got, want) {
 		t.Fatalf("keys %v", got)
 	}

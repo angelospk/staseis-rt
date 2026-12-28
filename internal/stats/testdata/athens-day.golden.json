@@ -242,7 +242,17 @@
     "unmeasured": 0,
     "short_turn": 0,
     "vanished": 1,
-    "missed_trips": null
+    "missed_trips": null,
+    "bands": [
+     {
+      "band": "midday",
+      "planned": 1,
+      "run": 1,
+      "partial": 0,
+      "missed": 0,
+      "unmeasured": 0
+     }
+    ]
    },
    {
     "line": "M",
@@ -254,7 +264,17 @@
     "unmeasured": 0,
     "short_turn": 0,
     "vanished": 1,
-    "missed_trips": null
+    "missed_trips": null,
+    "bands": [
+     {
+      "band": "midday",
+      "planned": 1,
+      "run": 1,
+      "partial": 0,
+      "missed": 0,
+      "unmeasured": 0
+     }
+    ]
    }
   ]
  },
@@ -287,6 +307,12 @@
      ]
     ]
    }
+  ]
+ },
+ "validity": {
+  "valid": false,
+  "reasons": [
+   "partial_fixes"
   ]
  }
 }

@@ -14,7 +14,11 @@ Source of truth: `athens-transit-rt/docs/CONTRACT.md`. The frontend keeps a copy
   frontend repo by whoever made it (backend thread opens the copy as a commit or
   issue on the frontend repo).
 
-Revision: 27 (2026-12-08): the vehicles of the citybus.gr cities get `run_guess` (`/v2`) and
+Revision: 28 (2026-12-28): live matched Athens OASA bus rows of `GET /v1/stops/{stop_id}` get
+`at_low` and `at_high` (the arrival range, Unix seconds) and `waiting` (`true` while the bus waits
+at its first stop; no range); absent when not known or when `--arrival-range` is off
+([below](#get-v1stopsstop_id-rev-8));
+rev 27 (2026-12-08): the vehicles of the citybus.gr cities get `run_guess` (`/v2`) and
 `trip_guess` (`/v1/lines/{line}`), true when the run is a timetable match, not the bus's own code;
 absent means false;
 rev 26 (2026-12-04): `GET /v2/plan` (and `/{city}/v2/plan` of the citybus.gr cities, new) gets
@@ -304,7 +308,8 @@ the others keep their usual rate. `stop_id` is the GTFS `stop_id`, as in
       "line": "608", "headsign": "ΝΕΚΡ. ΖΩΓΡΑΦΟΥ - ΑΚΑΔΗΜΙΑ - ΓΑΛΑΤΣΙ", "variant": "5346",
       "vehicle": "61191", "eta_s": 25, "at": 1793019999, "delay_s": -177,
       "position_at": 1793019859, "source": "live", "trip_id": "960_day_1_1625_1443",
-      "scheduled": 1793020176, "stops_away": 1, "distance_m": 444
+      "scheduled": 1793020176, "stops_away": 1, "distance_m": 444,
+      "at_low": 1793019974, "at_high": 1793020046
     },
     {
       "line": "026", "headsign": "ΒΟΤΑΝΙΚΟΣ", "variant": "5420",
@@ -342,6 +347,14 @@ the others keep their usual rate. `stop_id` is the GTFS `stop_id`, as in
   `position_at` `0`, `stops_away` and `distance_m` `null`. None while the static GTFS is expired
   (`gtfs_expires` in `/v1/status` is past): buses still match it, but its times may not be
   OASA's any more. A client that shows only buses filters on `source`.
+- Arrival range (rev 28, optional): a live matched Athens OASA bus row (not `source: "schedule"`,
+  no other city) gets `at_low` and `at_high` (Unix seconds), both or neither, with
+  `now <= at_low <= at <= at_high`: `eta = at - now`, `age = now - position_at`,
+  `half = round(35 + 0.14·eta + 0.35·max(0, age - 90))` (whole seconds),
+  `at_low = max(now, at - half)`, `at_high = at + half`. Sent only while `age <= 120 s` and
+  `eta <= 20 min`. A live matched bus waiting at its first stop gets `waiting: true` and no
+  range. Absent on schedule rows, OASA's own predictions, metro/tram/rail, Thessaloniki,
+  citybus, `/v2` and MCP, and with `--arrival-range` off. `at` and `eta_s` are unchanged.
 - Up to 60 min ahead, sorted by `at`, at most 3 rows per `line` and `variant`. `arrivals` may
   be `[]`.
 - `usual` (rev 19): the usual service of each line and headsign at the stop, as

@@ -49,7 +49,41 @@ const (
 	SourceGTFS      = "gtfs"
 	SourceMixed     = "mixed"
 	SourceTimetable = "citybus_timetable" // the timetable of a citybus.gr city (staseis-rt#151)
+
+	// Scheduled-start bands of a line's trips (staseis-rt#265).
+	BandEarly   = "early"
+	BandAMPeak  = "am_peak"
+	BandMidday  = "midday"
+	BandPMPeak  = "pm_peak"
+	BandEvening = "evening"
 )
+
+var bandNames = [...]string{BandEarly, BandAMPeak, BandMidday, BandPMPeak, BandEvening}
+
+// BandCount is one line's trip counts in a scheduled-start band.
+type BandCount struct {
+	Band       string `json:"band"`
+	Planned    int    `json:"planned"`
+	Run        int    `json:"run"`
+	Partial    int    `json:"partial"`
+	Missed     int    `json:"missed"`
+	Unmeasured int    `json:"unmeasured"`
+}
+
+func bandIndex(start int64, loc *time.Location) int {
+	switch h := time.Unix(start, 0).In(loc).Hour(); {
+	case h < 7:
+		return 0
+	case h < 10:
+		return 1
+	case h < 16:
+		return 2
+	case h < 20:
+		return 3
+	default:
+		return 4
+	}
+}
 
 // PlanTrip is one scheduled trip of a day. FromM and ToM are the metres along the shape of its
 // first and last stop; they are equal when the trip has no usable shape.
@@ -157,6 +191,8 @@ type TripLine struct {
 	ScheduleSource string `json:"schedule_source"` // SourceDaily or SourceGTFS
 	TripCount
 	MissedTrips []string `json:"missed_trips"`
+	// Bands splits the counts by scheduled start; absent on days written before #265.
+	Bands []BandCount `json:"bands,omitempty"`
 }
 
 type Trips struct {
@@ -510,18 +546,23 @@ func (c *tripCounter) measurable(i int) bool {
 }
 
 // count adds one planned trip, seen as s on span sp, to l; missed names it.
-func (l *TripLine) count(s tripSeen, sp Span, missed string) {
+func (l *TripLine) count(s tripSeen, sp Span, missed string, b *[5]BandCount, bi int) {
 	l.Planned++
+	b[bi].Planned++
 	switch {
 	case sp.ToM <= sp.FromM:
 		l.Unmeasured++
+		b[bi].Unmeasured++
 	case !s.any:
 		l.Missed++
+		b[bi].Missed++
 		l.MissedTrips = append(l.MissedTrips, missed)
 	case s.measured && (s.hi-s.lo)/(sp.ToM-sp.FromM) >= MinCoverage:
 		l.Run++
+		b[bi].Run++
 	default:
 		l.Partial++
+		b[bi].Partial++
 	}
 }
 
@@ -533,11 +574,17 @@ func (c *tripCounter) result(loc *time.Location) *Trips {
 	plan, state := c.plan, c.state
 	out := &Trips{GTFS: plan.GTFS, GTFSExpired: plan.Expired, MinCoverage: MinCoverage}
 	lines := map[string]*TripLine{}
+	bands := map[string]*[5]BandCount{}
 	lineOf := func(id, source string) *TripLine {
 		l := lines[id]
 		if l == nil {
 			l = &TripLine{Line: id, ScheduleSource: source}
 			lines[id] = l
+			bc := &[5]BandCount{}
+			for i, name := range bandNames {
+				bc[i].Band = name
+			}
+			bands[id] = bc
 		}
 		return l
 	}
@@ -546,7 +593,7 @@ func (c *tripCounter) result(loc *time.Location) *Trips {
 		source = SourceGTFS
 	}
 	for k, pt := range plan.Trips {
-		lineOf(pt.Line, source).count(state[k], Span{pt.FromM, pt.ToM}, pt.ID)
+		lineOf(pt.Line, source).count(state[k], Span{pt.FromM, pt.ToM}, pt.ID, bands[pt.Line], bandIndex(pt.Start, loc))
 	}
 	byDir := make([][]*busRun, len(plan.Daily))
 	for _, b := range c.buses {
@@ -583,7 +630,7 @@ func (c *tripCounter) result(loc *time.Location) *Trips {
 			if !s.any && c.measurable(i) {
 				sp = Span{0, 1} // no bus: missed, unless no trip could have measured it
 			}
-			l.count(s, sp, name+time.Unix(start, 0).In(loc).Format("15:04"))
+			l.count(s, sp, name+time.Unix(start, 0).In(loc).Format("15:04"), bands[d.Line], bandIndex(start, loc))
 		}
 	}
 	for _, r := range c.runs {
@@ -608,6 +655,19 @@ func (c *tripCounter) result(loc *time.Location) *Trips {
 		out.Vanished += l.Vanished
 		out.ByLine = append(out.ByLine, *l)
 		sources[l.ScheduleSource] = true
+	}
+	for i := range out.ByLine {
+		l := &out.ByLine[i]
+		bc := bands[l.Line]
+		ls := make([]BandCount, 0, len(bc))
+		for j := range bc {
+			if bc[j].Planned > 0 {
+				ls = append(ls, bc[j])
+			}
+		}
+		if len(ls) > 0 {
+			l.Bands = ls
+		}
 	}
 	switch {
 	case sources[SourceDaily] && sources[source]:

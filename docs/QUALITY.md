@@ -4,7 +4,7 @@ The single place to learn what we measure about bus service quality, what each c
 what the user sees, and what comes next. **Keep it current.** Any change to stats, quality
 measures or their display updates this file in the same PR or commit (see "How to update").
 
-Last update: 2026-12-17 (Athens history across stop suspensions, #241).
+Last update: 2026-12-28 (arrival range on Athens stop boards #269; private Athens GPS archive #264; day validity flags, time bands and line reliability #265–#267).
 
 ## Sources
 
@@ -27,6 +27,7 @@ Last update: 2026-12-17 (Athens history across stop suspensions, #241).
 | Origin on-time (OTP) | lines with a timetable and a known scheduled departure | on time = departure 1 min early to 5 min late (`early_s`, `late_s`; rt#178); earlier counts as not on time and is reported apart | `origin_otp` |
 | Start delay | Athens (OASA daily schedule) | delay of each run at its first stop: mean, p90, histogram | `start_delay` |
 | Trips run | Athens, Thessaloniki, citybus | planned trips and how many ran (coverage ≥ 0.5) | `trips` |
+| Line reliability | Athens (OASA daily schedule) | trips not seen (`missed`) out of measured planned trips (`planned - unmeasured`) over complete days with a daily schedule and ≤ 25 % network missed; optional time bands by scheduled start (`early`, `am_peak`, `midday`, `pm_peak`, `evening`) | `reliability.json`; day `trips.by_line[].bands`, `validity` |
 | Live segment level | Athens, Thessaloniki | median speed of the buses of any line that crossed the stop-to-stop segment in the last 15 min, over the usual speed of the segment (`segspeed`, current slot only, bins weighted by travel time, ≥ 80 % of the metres known) | `/v2/lines/{id}/vehicles` `segments` |
 | Live vehicle level | Athens, Thessaloniki | frequent direction: gap to the bus ahead at the last stop passed vs the usual headway there (`usual`); sparse: `delay_s` | `/v2` Vehicle `quality` |
 
@@ -104,6 +105,7 @@ you cite TCQSM.
 | Mid-route / terminal OTP, excess wait | planned: needs a pass at every stop | not checked | blocked by #168 (board GPS lag unmeasured) |
 | Segment delay (now vs usual) | **live** (#173, contract rev 23): `/v2/lines/{id}/vehicles` `segments` | **live** (#173): same code; not replayed (no history here) | not built: board time lag (#168) |
 | Vehicle level (now vs usual) | **live** (#173): `/v2` Vehicle `quality` | **live** (#173): same code | not built: board time lag (#168) |
+| Line reliability | **live** from 2026-12-28: backend `stats/v1/reliability.json` and MCP `line_reliability` (#265-#267), web line card (#149) and app line card (#136) read the central file with day-file fallback; day files carry `validity` and `bands` | not built (GTFS-only days, not validated) | not built |
 
 City facts that change what is possible:
 
@@ -143,6 +145,9 @@ City facts that change what is possible:
   never load a whole day per city.
 - Disk is not a limit (174 GB free). citybus history is about 11 MB/day, kept 30 days.
   Stats JSON is 2–12 KB per city-day; the #169 blocks add 0.1–5 KB.
+- **Athens GPS archive (#264):** `athens-history-archive.timer` on the mini PC copies closed
+  hours and `.athens-v1/` from `a1` to `~/transit-archive/athens` nightly, privately and never
+  deleting; the server keeps 30 days. Code and install steps: `deploy/history-archive/`.
 - History releases (#175): `atrt-history-release.timer` runs on `vps-atrt` since 2026-12-03
   (05:30 and 11:30 Athens). Its first run uploaded 2026-11-12 to 2026-12-02 as
   `history-citybus-2026-11` and `history-citybus-2026-12`. 2026-11-30 lacks the hours
@@ -188,10 +193,22 @@ and says «Προχθές» instead of «Χθες». Neither file: no pill.
 
 The app (`athens-transit-app`, v0.4.0, main 2f50c93) shows the same pill on the line card (`lib/ui/quality_pill.dart`: 3-bar meter, a tap opens the day and the last 7 days), a level ring round each bus of the open line and of the starred lines, and a yellow or red halo on slow parts of the open line (`lib/ui/map_screen.dart`, live levels above). The web stats view (`src/lib/ui/StatsView.svelte`) shows trips run, buses on the road, network speed and slowest/fastest lines.
 
+Line reliability is computed once on the backend (2026-12-28, #265–#267): day files carry
+optional `validity` reasons and time `bands`, the `stats` branch has `v1/reliability.json` for
+Athens (latest 28 days, weekday/weekend, a part null under 20 measured trips, bands only from
+20 measured trips), and the MCP tool `line_reliability` returns the line's period, sample and
+the limit «A trip not seen may only have lost its GPS; this is not a cancellation count.»
+Web (line card, #149) and app (line card, #136) show it from 2026-12-28.
+
 Agreed design (Harold, 2026-11-13; mockup `athens-transit-map/docs/mockups/quality-v2.html`, refined
 by v3 above: neutral copy, level meter instead of words like «Αραιά»;
 the first, rejected one is `quality-v1-rejected.html`: too much information, unclear words):
 
+- **Arrival range (Athens, contract rev 28, #269)**: live `GET /v1/stops/{id}` rows of OASA buses
+  carry `at_low`/`at_high`, where `half = round(35 + 0.14*eta + 0.35*max(0, age-90))`,
+  `at_low = max(now, at-half)` and `at_high = at+half`; only matched buses not waiting at their
+  first stop, fix age <= 120 s, eta <= 20 min. A bus waiting at its first stop carries
+  `waiting: true` only. Clients show 3–10′ as a range and 11′+ or waiting as `~N′`.
 - **One scale, three levels, the same meaning everywhere**: green = normal, yellow = a little
   worse, red = much worse; grey = unknown. Always compared with the **usual** for the same
   hour and day type.

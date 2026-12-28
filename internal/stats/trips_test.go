@@ -124,8 +124,10 @@ func TestComputeCountsTripsByCoverage(t *testing.T) {
 	want := &Trips{GTFS: "g", GTFSExpired: true, ScheduleSource: SourceGTFS, MinCoverage: MinCoverage,
 		TripCount: TripCount{Planned: 5, Run: 1, Partial: 1, Missed: 2, Unmeasured: 1},
 		ByLine: []TripLine{
-			{Line: "L", ScheduleSource: SourceGTFS, TripCount: TripCount{Planned: 4, Run: 1, Partial: 1, Missed: 1, Unmeasured: 1}, MissedTrips: []string{"C"}},
-			{Line: "M", ScheduleSource: SourceGTFS, TripCount: TripCount{Planned: 1, Missed: 1}, MissedTrips: []string{"E"}},
+			{Line: "L", ScheduleSource: SourceGTFS, TripCount: TripCount{Planned: 4, Run: 1, Partial: 1, Missed: 1, Unmeasured: 1}, MissedTrips: []string{"C"},
+				Bands: []BandCount{{BandMidday, 3, 0, 1, 1, 1}, {BandEvening, 1, 1, 0, 0, 0}}},
+			{Line: "M", ScheduleSource: SourceGTFS, TripCount: TripCount{Planned: 1, Missed: 1}, MissedTrips: []string{"E"},
+				Bands: []BandCount{{BandMidday, 1, 0, 0, 1, 0}}},
 		}}
 	if !reflect.DeepEqual(d.Trips, want) {
 		got, _ := json.Marshal(d.Trips)
@@ -248,8 +250,10 @@ func TestComputeCountsTheDailyScheduleRuns(t *testing.T) {
 	want := &Trips{GTFS: "g", GTFSExpired: true, ScheduleSource: SourceMixed, MinCoverage: MinCoverage,
 		TripCount: TripCount{Planned: 3, Run: 1, Partial: 1, Missed: 1, Vanished: 1},
 		ByLine: []TripLine{
-			{Line: "L", ScheduleSource: SourceDaily, TripCount: TripCount{Planned: 2, Run: 1, Missed: 1, Vanished: 1}, MissedTrips: []string{"go 10:00"}},
-			{Line: "M", ScheduleSource: SourceGTFS, TripCount: TripCount{Planned: 1, Partial: 1}},
+			{Line: "L", ScheduleSource: SourceDaily, TripCount: TripCount{Planned: 2, Run: 1, Missed: 1, Vanished: 1}, MissedTrips: []string{"go 10:00"},
+				Bands: []BandCount{{BandMidday, 2, 1, 0, 1, 0}}},
+			{Line: "M", ScheduleSource: SourceGTFS, TripCount: TripCount{Planned: 1, Partial: 1},
+				Bands: []BandCount{{BandMidday, 1, 0, 1, 0, 0}}},
 		}}
 	if !reflect.DeepEqual(d.Trips, want) {
 		got, _ := json.Marshal(d.Trips)
@@ -289,8 +293,10 @@ func TestDailyRunsPairWithBusesInTimeOrder(t *testing.T) {
 	want := &Trips{GTFS: "g", GTFSExpired: true, ScheduleSource: SourceDaily, MinCoverage: MinCoverage,
 		TripCount: TripCount{Planned: 5, Run: 1, Partial: 1, Missed: 1, Unmeasured: 2, Vanished: 1},
 		ByLine: []TripLine{
-			{Line: "L", ScheduleSource: SourceDaily, TripCount: TripCount{Planned: 4, Run: 1, Partial: 1, Missed: 1, Unmeasured: 1, Vanished: 1}, MissedTrips: []string{"go 08:20"}},
-			{Line: "N", ScheduleSource: SourceDaily, TripCount: TripCount{Planned: 1, Unmeasured: 1}},
+			{Line: "L", ScheduleSource: SourceDaily, TripCount: TripCount{Planned: 4, Run: 1, Partial: 1, Missed: 1, Unmeasured: 1, Vanished: 1}, MissedTrips: []string{"go 08:20"},
+				Bands: []BandCount{{BandAMPeak, 4, 1, 1, 1, 1}}},
+			{Line: "N", ScheduleSource: SourceDaily, TripCount: TripCount{Planned: 1, Unmeasured: 1},
+				Bands: []BandCount{{BandAMPeak, 1, 0, 0, 0, 1}}},
 		}}
 	if !reflect.DeepEqual(d.Trips, want) {
 		got, _ := json.Marshal(d.Trips)

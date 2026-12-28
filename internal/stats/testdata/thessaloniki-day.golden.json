@@ -235,7 +235,17 @@
     "unmeasured": 0,
     "short_turn": 0,
     "vanished": 9,
-    "missed_trips": null
+    "missed_trips": null,
+    "bands": [
+     {
+      "band": "am_peak",
+      "planned": 9,
+      "run": 9,
+      "partial": 0,
+      "missed": 0,
+      "unmeasured": 0
+     }
+    ]
    }
   ]
  },
@@ -257,6 +267,13 @@
     "off_headway_share": 0,
     "los": "A"
    }
+  ]
+ },
+ "validity": {
+  "valid": false,
+  "reasons": [
+   "partial_fixes",
+   "no_daily_schedule"
   ]
  }
 }

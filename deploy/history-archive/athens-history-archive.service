@@ -1,0 +1,11 @@
+# Private nightly archive of the Athens GPS fix history (staseis-rt#264).
+# Runs on the mini PC as a systemd user unit; reads a1 over ssh with passwordless sudo
+# (sudo rsync) and never deletes anything from ~/transit-archive/athens.
+[Unit]
+Description=athens-transit-rt: private archive of Athens GPS history
+
+[Service]
+Type=oneshot
+Environment=HOME=%h
+EnvironmentFile=-%h/.config/claude-page/env
+ExecStart=%h/.local/bin/athens-history-archive.sh

@@ -83,6 +83,9 @@ type Day struct {
 	// OriginOTP: on-time performance at the route origin; only a plan that opts in (a citybus.gr
 	// city), absent when no run was seen.
 	OriginOTP *OriginOTP `json:"origin_otp,omitempty"`
+	// Validity: whether the day is usable for line reliability; absent on days written before
+	// the field shipped (readers fall back to their own rule for the same fields).
+	Validity *Validity `json:"validity,omitempty"`
 }
 
 type Index struct {
@@ -263,6 +266,8 @@ func ComputeFiltered(date string, loc *time.Location, files []string, now time.T
 			DistM: int64(math.Round(a.dist)), TimeS: int64(math.Round(a.secs))})
 	}
 	sort.Slice(day.ByLine, func(i, j int) bool { return day.ByLine[i].Line < day.ByLine[j].Line })
+	valid, reasons := DayValidity(day, plan != nil && plan.Source == SourceTimetable)
+	day.Validity = &Validity{Valid: valid, Reasons: reasons}
 	return day, nil
 }
 

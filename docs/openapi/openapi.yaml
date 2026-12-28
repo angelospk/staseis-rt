@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: staseis-rt
-  version: "1 (contract rev 27)"
+  version: "1 (contract rev 28)"
   summary: Live positions and GTFS-Realtime for OASA buses and trolleys in Athens.
   description: |
     Free public API, no key. Live data comes from `https://transit.haroldpoi.dev`; the static map
@@ -656,6 +656,11 @@ paths:
           is due now (`eta_s` 0).
         - `source: schedule`: a trip that has not left its first stop and has no bus yet
           (`vehicle` "", `delay_s` and `position_at` 0). None while the static GTFS is expired.
+        - Arrival range (contract rev 28): a live matched Athens OASA bus row also carries
+          `at_low` and `at_high` (Unix seconds, both or neither) while `age <= 120 s` and
+          `eta <= 20 min`, and a live matched bus waiting at its first stop carries
+          `waiting: true` with no range. Absent on `schedule` rows, for other cities and when
+          `--arrival-range` is off.
 
         Raises the polling priority of the stop's lines that have a live bus in `arrivals`, as
         a line request does; a line with none keeps its usual rate. No OASA request of its own.
@@ -2757,6 +2762,9 @@ components:
               scheduled: {type: [integer, "null"], description: "The trip's timetable time at the stop, Unix seconds; null for an unmatched bus."}
               stops_away: {type: [integer, "null"], minimum: 1, description: "1 when the stop is the bus's next one; null for `schedule`."}
               distance_m: {type: [integer, "null"], minimum: 0, description: "Along the route; null for `schedule`."}
+              at_low: {type: integer, description: "Contract rev 28: earliest end of the arrival range, Unix seconds; optional, both with `at_high` or neither. Live matched Athens OASA bus rows only, `age <= 120 s` and `eta <= 20 min`, not waiting at the first stop; `now <= at_low <= at <= at_high`."}
+              at_high: {type: integer, description: "Contract rev 28: latest end of the arrival range, Unix seconds; optional, with `at_low`."}
+              waiting: {type: boolean, description: "Contract rev 28: `true` for a live matched Athens OASA bus waiting at its first stop; then `at_low` and `at_high` are absent. Optional; absent otherwise."}
         usual:
           type: array
           description: |

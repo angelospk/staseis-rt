@@ -10,6 +10,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -70,7 +72,7 @@ func TestMCPTools(t *testing.T) {
 		}
 	}
 	sort.Strings(names)
-	want := []string{"find_stops", "line_now", "line_timetable", "metro_departures", "network_day", "search_lines", "stop_arrivals", "suburban_departures"}
+	want := []string{"find_stops", "line_now", "line_reliability", "line_timetable", "metro_departures", "network_day", "search_lines", "stop_arrivals", "suburban_departures"}
 	if strings.Join(names, ",") != strings.Join(want, ",") {
 		t.Fatalf("tools %v, want %v", names, want)
 	}
@@ -389,5 +391,154 @@ func TestSummarizeDayMissedAll(t *testing.T) {
 	d.Trips.GTFSExpired = true
 	if s := summarizeDay(d); len(s.MostMissed) != 0 {
 		t.Fatalf("expired timetable: %+v", s.MostMissed)
+	}
+}
+
+// reliabilityTestDay is a complete day whose only line is line with a daily schedule.
+func reliabilityTestDay(date, line string, planned, run, missed int) stats.Day {
+	loc, _ := time.LoadLocation(stats.TZ)
+	start, _, _ := stats.Bounds(date, loc)
+	d := stats.Day{Version: 1, Date: date, TZ: stats.TZ, Fixes: 24,
+		FirstFix: start.Unix(), LastFix: start.Add(24*time.Hour - time.Second).Unix()}
+	d.Hours = make([]stats.Hour, 24)
+	for i := range d.Hours {
+		d.Hours[i] = stats.Hour{H: i, Fixes: 1}
+	}
+	row := stats.TripLine{Line: line, ScheduleSource: stats.SourceDaily,
+		TripCount: stats.TripCount{Planned: planned, Run: run, Missed: missed}, MissedTrips: []string{}}
+	d.Trips = &stats.Trips{GTFS: "g", ScheduleSource: stats.SourceDaily, MinCoverage: stats.MinCoverage,
+		TripCount: row.TripCount, ByLine: []stats.TripLine{row}}
+	return d
+}
+
+func writeReliabilityDays(t *testing.T, a *App, days ...stats.Day) {
+	t.Helper()
+	dir := filepath.Join(a.statsDir(), "days")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range days {
+		b, err := json.Marshal(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, d.Date+".json"), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+type reliabilityToolOut struct {
+	Line   string `json:"line"`
+	Period struct {
+		From         string `json:"from"`
+		To           string `json:"to"`
+		UsedDays     int    `json:"used_days"`
+		ExcludedDays int    `json:"excluded_days"`
+	} `json:"period"`
+	Weekday *struct {
+		Days     int `json:"days"`
+		Planned  int `json:"planned"`
+		Measured int `json:"measured"`
+		Missed   int `json:"missed"`
+	} `json:"weekday"`
+	Weekend *struct {
+		Days     int `json:"days"`
+		Planned  int `json:"planned"`
+		Measured int `json:"measured"`
+		Missed   int `json:"missed"`
+	} `json:"weekend"`
+	Limits []string `json:"limits"`
+}
+
+func TestMCPLineReliability(t *testing.T) {
+	a := newApp(t, time.Unix(1_800_000_000, 0))
+	noTrips := reliabilityTestDay("2026-12-19", "L", 0, 0, 0)
+	noTrips.Trips = nil
+	writeReliabilityDays(t, a,
+		reliabilityTestDay("2026-12-17", "L", 12, 11, 1),
+		reliabilityTestDay("2026-12-18", "L", 12, 10, 2),
+		noTrips,
+	)
+	cs := mcpSession(t, a)
+	text, isErr := callTool(t, cs, "line_reliability", map[string]any{"line": "L"})
+	var out reliabilityToolOut
+	if isErr || json.Unmarshal([]byte(text), &out) != nil {
+		t.Fatalf("line_reliability %v %s", isErr, text)
+	}
+	if out.Line != "L" || out.Period.From != "2026-12-17" || out.Period.To != "2026-12-19" ||
+		out.Period.UsedDays != 2 || out.Period.ExcludedDays != 1 {
+		t.Fatalf("period = %+v line %q", out.Period, out.Line)
+	}
+	if out.Weekday == nil || out.Weekday.Days != 2 || out.Weekday.Planned != 24 ||
+		out.Weekday.Measured != 24 || out.Weekday.Missed != 3 || out.Weekend != nil {
+		t.Fatalf("parts = %+v / %+v", out.Weekday, out.Weekend)
+	}
+	wantLimit := "A trip not seen may only have lost its GPS; this is not a cancellation count."
+	if len(out.Limits) != 1 || out.Limits[0] != wantLimit {
+		t.Fatalf("limits = %v", out.Limits)
+	}
+
+	if text, isErr := callTool(t, cs, "line_reliability", map[string]any{"line": "NOPE"}); !isErr || !strings.Contains(text, "unknown_line") {
+		t.Fatalf("unknown line: %v %s", isErr, text)
+	}
+}
+
+func TestMCPLineReliabilityNotEnoughData(t *testing.T) {
+	a := newApp(t, time.Unix(1_800_000_000, 0))
+	writeReliabilityDays(t, a, reliabilityTestDay("2026-12-17", "L", 10, 9, 1))
+	cs := mcpSession(t, a)
+	if text, isErr := callTool(t, cs, "line_reliability", map[string]any{"line": "L"}); !isErr || !strings.Contains(text, "not_enough_data") {
+		t.Fatalf("too little data: %v %s", isErr, text)
+	}
+	// A known line with no day files at all is also not_enough_data.
+	b := newApp(t, time.Unix(1_800_000_000, 0))
+	cs2 := mcpSession(t, b)
+	if text, isErr := callTool(t, cs2, "line_reliability", map[string]any{"line": "L"}); !isErr || !strings.Contains(text, "not_enough_data") {
+		t.Fatalf("no data: %v %s", isErr, text)
+	}
+}
+
+func TestMCPLineReliabilityBadDayFileIsNotUnknownLine(t *testing.T) {
+	a := newApp(t, time.Unix(1_800_000_000, 0))
+	writeReliabilityDays(t, a, reliabilityTestDay("2026-12-17", "L", 24, 23, 1))
+	if err := os.WriteFile(filepath.Join(a.statsDir(), "days", "2026-12-18.json"), []byte("{bad"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cs := mcpSession(t, a)
+	text, isErr := callTool(t, cs, "line_reliability", map[string]any{"line": "L"})
+	if !isErr || !strings.Contains(text, "not_enough_data") || strings.Contains(text, "unknown_line") {
+		t.Fatalf("bad day file: %v %s", isErr, text)
+	}
+}
+
+func TestMCPLineReliabilityOtherCity(t *testing.T) {
+	a := newApp(t, time.Unix(1_800_000_000, 0))
+	a.city, _ = CityByID("thessaloniki")
+	cs := mcpSession(t, a)
+	if text, isErr := callTool(t, cs, "line_reliability", map[string]any{"line": "L"}); !isErr || !strings.Contains(text, "not_available_in_city") {
+		t.Fatalf("other city: %v %s", isErr, text)
+	}
+}
+
+func TestMCPLineReliabilityCache(t *testing.T) {
+	a := newApp(t, time.Unix(1_800_000_000, 0))
+	curr := time.Unix(1_800_000_000, 0)
+	a.now = func() time.Time { return curr }
+	writeReliabilityDays(t, a, reliabilityTestDay("2026-12-17", "L", 24, 23, 1))
+	cs := mcpSession(t, a)
+	text, isErr := callTool(t, cs, "line_reliability", map[string]any{"line": "L"})
+	if isErr || !strings.Contains(text, `"line":"L"`) {
+		t.Fatalf("first call: %v %s", isErr, text)
+	}
+	os.RemoveAll(filepath.Join(a.statsDir(), "days"))
+	// Same hour: the cached file is served.
+	text, isErr = callTool(t, cs, "line_reliability", map[string]any{"line": "L"})
+	if isErr || !strings.Contains(text, `"line":"L"`) {
+		t.Fatalf("cached call: %v %s", isErr, text)
+	}
+	curr = curr.Add(time.Hour)
+	if text, isErr = callTool(t, cs, "line_reliability", map[string]any{"line": "L"}); !isErr || !strings.Contains(text, "not_enough_data") {
+		t.Fatalf("after cache expiry: %v %s", isErr, text)
 	}
 }
