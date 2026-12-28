@@ -791,9 +791,15 @@ stateless, no authentication, read-only). Names are Greek, times are Europe/Athe
 | `find_stops` | stops whose name contains the text, with id and position, up to 15 |
 | `stop_arrivals` | OASA's own predictions at a stop (minutes, line, vehicle), cached 30 s |
 | `network_day` | statistics of a day: speed, trips run and missed, slowest and most-missed lines |
+| `line_reliability` | trips not seen on a line over the latest 28 days (Athens only): period, weekday/weekend counts and limits; errors `unknown_line`, `not_enough_data`, `not_available_in_city` |
 | `suburban_departures` | next Proastiakos trains at a station, live |
 | `metro_departures` | next metro and tram departures at a station (STASY timetable) |
 
+- `line_reliability` takes `{"line":"040"}` and reads the server's own day files with a 1 h cache
+  (not GitHub). It returns `{"line","period":{"from","to","used_days","excluded_days"},"weekday",
+  "weekend","limits":["A trip not seen may only have lost its GPS; this is not a cancellation count."]}`;
+  `weekday`/`weekend` are the reliability-file parts (`days`, `planned`, `measured`, `missed`) or
+  `null`, and both `null` gives `not_enough_data`. Other cities give `not_available_in_city`.
 - Claude: Settings > Connectors > Add custom connector, and paste the URL.
 - ChatGPT: turn on developer mode, add a connector (MCP server) and paste the URL.
 

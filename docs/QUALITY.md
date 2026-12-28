@@ -190,6 +190,13 @@ and says «Προχθές» instead of «Χθες». Neither file: no pill.
 
 The app (`athens-transit-app`, v0.4.0, main 2f50c93) shows the same pill on the line card (`lib/ui/quality_pill.dart`: 3-bar meter, a tap opens the day and the last 7 days), a level ring round each bus of the open line and of the starred lines, and a yellow or red halo on slow parts of the open line (`lib/ui/map_screen.dart`, live levels above). The web stats view (`src/lib/ui/StatsView.svelte`) shows trips run, buses on the road, network speed and slowest/fastest lines.
 
+Line reliability is computed once on the backend (2026-12-28, #265–#267): day files carry
+optional `validity` reasons and time `bands`, the `stats` branch has `v1/reliability.json` for
+Athens (latest 28 days, weekday/weekend, a part null under 20 measured trips, bands only from
+20 measured trips), and the MCP tool `line_reliability` returns the line's period, sample and
+the limit «A trip not seen may only have lost its GPS; this is not a cancellation count.»
+Web and app have not been switched on yet.
+
 Agreed design (Harold, 2026-11-13; mockup `athens-transit-map/docs/mockups/quality-v2.html`, refined
 by v3 above: neutral copy, level meter instead of words like «Αραιά»;
 the first, rejected one is `quality-v1-rejected.html`: too much information, unclear words):
