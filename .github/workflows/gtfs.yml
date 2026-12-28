@@ -165,8 +165,7 @@ jobs:
         run: |
           scripts/gtfs-upstream-alert.sh
           if [[ "${{ github.event_name }}" == "push" ]]; then
-            echo 'The docs push cannot deploy while data.gov.gr is blocked.' >&2
-            exit 1
+            echo 'The docs push could not deploy because data.gov.gr is blocked. The alert issue records the skipped deployment.'
           fi
   deploy:
     needs: build
