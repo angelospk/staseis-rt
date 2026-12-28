@@ -67,8 +67,9 @@ type StopArrival struct {
 	AtHigh     *int64  `json:"at_high,omitempty"` // rev 28: latest end of the arrival range
 	Waiting    bool    `json:"waiting,omitempty"` // rev 28: live matched bus waiting at its first stop
 
-	day     time.Time // service day of TripID (/v2 run ids); zero without a trip
-	waiting bool      // at its first stop, not left yet
+	scheduledDep, liveDep int64     // boarding times for matched planner rides
+	day                   time.Time // service day of TripID (/v2 run ids); zero without a trip
+	waiting               bool      // at its first stop, not left yet
 }
 
 type StopResponse struct {
@@ -406,23 +407,33 @@ func liveArrival(f *gtfs.Feed, tab *segspeed.Table, roads *livespeed.Grid, stop 
 	}
 	start, timetable := r.Time, (*gtfs.Trip)(nil)
 	if r.Matched() {
+		st := f.StopTime(t, j)
+
 		row.TripID, row.day = ptr(t.ID), r.Day
-		row.Scheduled = ptr(r.Day.Unix() + int64(f.StopTime(t, j).Arr) + b.shift)
+		row.Scheduled = ptr(r.Day.Unix() + int64(st.Arr) + b.shift)
 		row.DelayS = r.Delay - int(b.shift)
 		timetable = t
 		if p.waiting {
 			dep := r.Day.Add(time.Duration(f.Start(t)) * time.Second)
 			if !leave.IsZero() {
 				dep = leave
-				row.Scheduled, row.DelayS = ptr(leave.Unix()+int64(f.StopTime(t, j).Arr-f.Start(t))), 0
+				row.Scheduled, row.DelayS = ptr(leave.Unix()+int64(st.Arr-f.Start(t))), 0
 			}
 			start = maxTime(dep, now)
 		}
+		row.scheduledDep = *row.Scheduled + int64(st.Dep-st.Arr)
 	} else if p.waiting {
 		return StopArrival{}, false // departure unknown
 	}
 	secs := boardTravel(f, p.g, f.ShapeID(t), tab, roads, now.Unix(), segspeed.Slot(start, gtfs.Athens), timetable, from, p.g.StopAlong[j])
 	row.At = max(start.Unix()+int64(math.Round(secs)), now.Unix())
+	if row.Scheduled != nil {
+		row.liveDep = row.At
+		// For a waiting bus at its origin, start is already the departure.
+		if !p.waiting || j != 0 {
+			row.liveDep += row.scheduledDep - *row.Scheduled
+		}
+	}
 	return row, true
 }
 

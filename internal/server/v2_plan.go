@@ -623,10 +623,16 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		}
 		body.Itineraries = its
 	}
-	a.planFill(&body, body.Itineraries)
 	if engine == "shadow" && a.motis != nil {
 		a.planShadow(pf, pt, after, last, n, dayEnd, modes, body.Itineraries)
 	}
+	if !last {
+		if adjusted, changed := a.planLive(body.Itineraries, after, now); changed {
+			body.Itineraries = adjusted
+			maxAge = min(maxAge, 15)
+		}
+	}
+	a.planFill(&body, body.Itineraries)
 	writeJSON(w, http.StatusOK, maxAge, body)
 }
 
