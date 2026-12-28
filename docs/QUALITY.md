@@ -143,6 +143,9 @@ City facts that change what is possible:
   never load a whole day per city.
 - Disk is not a limit (174 GB free). citybus history is about 11 MB/day, kept 30 days.
   Stats JSON is 2–12 KB per city-day; the #169 blocks add 0.1–5 KB.
+- **Athens GPS archive (#264):** `athens-history-archive.timer` on the mini PC copies closed
+  hours and `.athens-v1/` from `a1` to `~/transit-archive/athens` nightly, privately and never
+  deleting; the server keeps 30 days. Code and install steps: `deploy/history-archive/`.
 - History releases (#175): `atrt-history-release.timer` runs on `vps-atrt` since 2026-12-03
   (05:30 and 11:30 Athens). Its first run uploaded 2026-11-12 to 2026-12-02 as
   `history-citybus-2026-11` and `history-citybus-2026-12`. 2026-11-30 lacks the hours

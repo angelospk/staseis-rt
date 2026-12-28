@@ -1,0 +1,12 @@
+# Daily at 05:10 Athens: the previous day is closed and settled; anything missed is caught by
+# the next run because --ignore-existing copies every closed hour still on the server.
+[Unit]
+Description=athens-transit-rt: private archive of Athens GPS history, daily
+
+[Timer]
+OnCalendar=*-*-* 05:10:00 Europe/Athens
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
