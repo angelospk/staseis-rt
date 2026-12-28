@@ -7,11 +7,13 @@ This private archive keeps every closed hour on the mini PC forever:
   `a1:/var/lib/docker/volumes/atrt-state/_data/history/` with `rsync --ignore-existing` (never
   `--delete`; the server remains the source and prunes its own old hours).
 - `~/transit-archive/athens/.athens-v1/`: the Athens compatibility journal, re-synced in place
-  (it can change; `QUALITY.md`, "Athens fix history").
+  without `--ignore-existing` and without `--delete` (it can change; old journal files are kept;
+  `QUALITY.md`, "Athens fix history").
 - Nothing is uploaded; the archive is private to the mini PC.
 
 About 13 MB/day compressed. `athens-history-archive.sh` checks `gzip -t` over the archive and
-that the local closed-hour count equals the server count. Two consecutive failures send an
+that every closed hour still on the server exists locally (the archive keeps hours the server
+has already pruned, so totals are not compared). Two consecutive failures send an
 `ntfy` push (topic from `~/.config/claude-page/env`, `NTFY_TOPIC`; ignored when unset).
 
 ## Install (mini PC, user `harold`)

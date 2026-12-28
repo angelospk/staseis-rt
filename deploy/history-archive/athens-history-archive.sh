@@ -47,17 +47,21 @@ fail() {
 
 rsync_hours() {
   rsync -az --ignore-existing \
-    --include='*.csv.gz' --include='.athens-v1/' --include='.athens-v1/**' --exclude='*' \
+    --include='*.csv.gz' --exclude='*' \
     --rsync-path="$RSYNC_PATH" -e ssh "$SSH_HOST:$REMOTE/" "$DEST/"
 }
 
+# Journals change in place, so no --ignore-existing here. No --delete either: old journal
+# files are kept as part of the archive.
 rsync_journal() {
   rsync -az --include='.athens-v1/' --include='.athens-v1/**' --exclude='*' \
     --rsync-path="$RSYNC_PATH" -e ssh "$SSH_HOST:$REMOTE/" "$DEST/"
 }
 
+# Basenames of the closed hours still on the server. The server prunes old hours and the
+# archive keeps every hour forever, so counts are not comparable; every remote hour must exist here.
 remote_hours() {
-  ssh -o BatchMode=yes "$SSH_HOST" "sudo -n sh -c 'ls \"$REMOTE\"/*.csv.gz 2>/dev/null | wc -l'" | tr -d ' '
+  ssh -o BatchMode=yes "$SSH_HOST" "sudo -n sh -c 'cd \"$REMOTE\" && ls *.csv.gz 2>/dev/null'" | tr -d '\r'
 }
 
 main() {
@@ -74,15 +78,18 @@ main() {
     fail "gzip integrity check failed"
   fi
 
-  local remote
-  remote=$(remote_hours) || fail "could not count remote closed hours"
-  if [ "$remote" != "$files" ]; then
-    fail "hour count mismatch: remote=$remote local=$files"
-  fi
+  local remote name remote_count
+  remote=$(remote_hours) || fail "could not list remote closed hours"
+  [ -n "$remote" ] || fail "no closed hours on remote"
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    [ -f "$DEST/$name" ] || fail "remote hour missing from local archive: $name"
+  done <<< "$remote"
+  remote_count=$(printf '%s\n' "$remote" | wc -l | tr -d ' ')
   local journal
   journal=$(find "$DEST/.athens-v1" -type f 2>/dev/null | wc -l | tr -d ' ')
 
-  log "ok: hours=$files journal=$journal"
+  log "ok: hours=$files remote=$remote_count journal=$journal"
   echo 0 > "$STATE/consecutive-failures"
 }
 

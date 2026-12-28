@@ -490,7 +490,7 @@ the central line reliability file for Athens (below).
 | `headways` | regularity (headway adherence) of the high-frequency lines of OASA's daily schedule (below); missing when no direction qualifies (every day before the field shipped; Thessaloniki days before 2026-11-13) |
 | `frequency` | citybus.gr cities only: scheduled frequency band of each line and direction (below); missing when no direction has 4 daytime departures |
 | `origin_otp` | citybus.gr cities only: on-time performance at the route origin (below); missing when no run of the day was seen |
-| `validity` | optional (days written since 2026-12-28, #265): `{"valid": bool, "reasons": [...]}` for line reliability. Reasons: `no_trips` (no `trips`), `partial_fixes` (the same gap rule as web/app `gaps()`; see below), `missed_over_25pct` (`trips.missed / (trips.planned - trips.unmeasured) > 0.25`), `no_daily_schedule` (no line planned from `oasa_daily`). `gtfs_expired` is not a reason. Days without the field are read with the same rule |
+| `validity` | optional (days written since 2026-12-28, #265): `{"valid": bool, "reasons": [...]}` for line reliability. Reasons: `no_trips` (no `trips`, no planned trips, or no measurable trips), `partial_fixes` (the same gap rule as web/app `gaps()`; see below), `missed_over_25pct` (`trips.missed / (trips.planned - trips.unmeasured) > 0.25`), `no_daily_schedule` (no line planned from `oasa_daily`). `gtfs_expired` is not a reason. Days without the field are read with the same rule |
 
 Speed in km/h = `dist_m / time_s * 3.6`; `time_s` 0 means no speed. Sums, not averages, so
 several days add up exactly. A speed sample is two consecutive fixes of one vehicle on the

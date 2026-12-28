@@ -22,15 +22,16 @@ type Validity struct {
 // (web gaps(d) and the app's stats.dart).
 func DayValidity(d *Day, citybus bool) (bool, []string) {
 	reasons := []string{}
-	if d.Trips == nil {
-		reasons = append(reasons, ReasonNoTrips)
-	}
 	if partialFixes(d, citybus) {
 		reasons = append(reasons, ReasonPartialFixes)
 	}
-	if d.Trips != nil {
-		measured := d.Trips.Planned - d.Trips.Unmeasured
-		if measured <= 0 || 4*d.Trips.Missed > measured {
+	if d.Trips == nil {
+		reasons = append(reasons, ReasonNoTrips)
+	} else if measured := d.Trips.Planned - d.Trips.Unmeasured; d.Trips.Planned == 0 || measured <= 0 {
+		// No trips planned, or none measurable: nothing to count for reliability.
+		reasons = append(reasons, ReasonNoTrips)
+	} else {
+		if 4*d.Trips.Missed > measured {
 			reasons = append(reasons, ReasonMissedOver25Pct)
 		}
 		if !hasDailySchedule(d.Trips) {

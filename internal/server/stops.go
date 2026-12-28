@@ -272,7 +272,7 @@ func (a *App) setArrivalRange(row *StopArrival, now int64) {
 		return
 	}
 	eta, age := int(row.At-now), int(now-row.PositionAt)
-	if eta > rangeMaxEta || age > rangeMaxAge {
+	if eta < 0 || eta > rangeMaxEta || age > rangeMaxAge {
 		return
 	}
 	half := int64(arrivalRange(eta, age))

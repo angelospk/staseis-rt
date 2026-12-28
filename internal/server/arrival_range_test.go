@@ -203,6 +203,16 @@ func TestStopBoardArrivalRangeGates(t *testing.T) {
 	})
 }
 
+func TestArrivalRangeSkipsOverdueRow(t *testing.T) {
+	a := newRangeApp(t, monday1020)
+	now := monday1020.Unix()
+	row := StopArrival{Line: "L", Vehicle: "v", At: now - 1, EtaS: 0, PositionAt: now - 10, Source: "live", TripID: ptr("T")}
+	a.setArrivalRange(&row, now)
+	if row.AtLow != nil || row.AtHigh != nil || row.Waiting {
+		t.Fatalf("overdue row got range/waiting: %+v", row)
+	}
+}
+
 // /v2 does not carry the range fields even with the flag on.
 func TestV2StopsHasNoArrivalRange(t *testing.T) {
 	a := oasaOnly(newRangeApp(t, monday1020))

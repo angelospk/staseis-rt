@@ -51,6 +51,16 @@ func TestDayValidityReasons(t *testing.T) {
 		{"no trips", func() Day {
 			return completeDay("2026-12-08")
 		}(), false, []string{ReasonNoTrips}},
+		{"empty trips object", func() Day {
+			d := completeDay("2026-12-08")
+			d.Trips = &Trips{GTFS: "g", GTFSExpired: false, ScheduleSource: SourceGTFS}
+			return d
+		}(), false, []string{ReasonNoTrips}},
+		{"all trips unmeasured", func() Day {
+			d := completeDay("2026-12-08")
+			d.Trips = dayTrips(SourceDaily, false, 20, 0, 0, 0, 20, SourceDaily)
+			return d
+		}(), false, []string{ReasonNoTrips}},
 		{"partial fixes: missing hours at day ends", func() Day {
 			d := completeDay("2026-12-28")
 			d.FirstFix = local(2026, 12, 28, 10, 0, 0).Unix()

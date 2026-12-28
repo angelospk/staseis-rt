@@ -266,7 +266,6 @@ func TestLoadDays(t *testing.T) {
 		}
 	}
 	os.WriteFile(filepath.Join(dir, "index.json"), []byte(`{"days":[]}`), 0o644)
-	os.WriteFile(filepath.Join(dir, "2026-12-03.json"), []byte("{bad"), 0o644)
 	days, err := LoadDays(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -274,7 +273,34 @@ func TestLoadDays(t *testing.T) {
 	if len(days) != 2 || days[0].Date != "2026-12-01" || days[1].Date != "2026-12-02" {
 		t.Fatalf("days = %+v", days)
 	}
+	os.WriteFile(filepath.Join(dir, "2026-12-03.json"), []byte("{bad"), 0o644)
+	if _, err := LoadDays(dir); err == nil {
+		t.Fatal("malformed day file accepted")
+	}
+	os.WriteFile(filepath.Join(dir, "2026-12-03.json"), []byte(`{"version":1,"date":"2026-12-04"}`), 0o644)
+	if _, err := LoadDays(dir); err == nil {
+		t.Fatal("date-mismatched day file accepted")
+	}
+	os.WriteFile(filepath.Join(dir, "2026-12-03.json"), []byte(`{"version":2,"date":"2026-12-03"}`), 0o644)
+	if _, err := LoadDays(dir); err == nil {
+		t.Fatal("version-mismatched day file accepted")
+	}
+	os.WriteFile(filepath.Join(dir, "2026-12-03.json"), []byte(`{"version":1,"date":"2026-12-03"}`), 0o644)
+	if _, err := LoadDays(dir); err != nil {
+		t.Fatalf("valid skeleton day rejected: %v", err)
+	}
 	if _, err := LoadDays(filepath.Join(dir, "missing")); err == nil {
 		t.Fatal("missing directory accepted")
+	}
+}
+
+func TestComputeRejectsRowMissedOverMeasured(t *testing.T) {
+	d := dailyDay("2026-12-01", "A", 20, 1, 25)
+	d.Trips.ByLine[0].Partial = 5
+	d.Trips.TripCount = stats.TripCount{Planned: 100, Run: 95, Missed: 2}
+	d.Trips.ByLine[0].Missed = 25
+	f := Compute([]stats.Day{d}, time.Unix(0, 0))
+	if l := lineOf(t, f, "A"); l.Weekday != nil || l.Weekend != nil {
+		t.Fatalf("malformed line row counted: %+v", l)
 	}
 }

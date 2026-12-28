@@ -5,6 +5,7 @@ package reliability
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -126,7 +127,7 @@ func Compute(days []stats.Day, now time.Time) File {
 			}
 			measured := row.Planned - row.Unmeasured
 			total := d.Trips.Planned - d.Trips.Unmeasured
-			if measured <= 0 || total <= 0 || float64(d.Trips.Missed)/float64(total) > 0.25 {
+			if measured <= 0 || row.Missed > measured || total <= 0 || float64(d.Trips.Missed)/float64(total) > 0.25 {
 				continue
 			}
 			agg := aggs[row.Line]
@@ -148,7 +149,7 @@ func Compute(days []stats.Day, now time.Time) File {
 					continue
 				}
 				bm := b.Planned - b.Unmeasured
-				if bm <= 0 {
+				if bm <= 0 || b.Missed > bm {
 					continue
 				}
 				bp := &agg.bands[bi]
@@ -256,8 +257,9 @@ func dayTypeOf(date string) string {
 	return "weekday"
 }
 
-// LoadDays reads the YYYY-MM-DD.json day files of dir, sorted by date. Files that are not day
-// files or are malformed are skipped (web storedDays behaves the same way).
+// LoadDays reads the YYYY-MM-DD.json day files of dir, sorted by date. Other JSON files are
+// ignored; a malformed or mismatched day file is an error so a publish keeps the previous file
+// instead of silently shrinking the window.
 func LoadDays(dir string) ([]stats.Day, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -277,8 +279,11 @@ func LoadDays(dir string) ([]stats.Day, error) {
 			return nil, err
 		}
 		var d stats.Day
-		if json.Unmarshal(b, &d) != nil || d.Date != date {
-			continue
+		if err := json.Unmarshal(b, &d); err != nil {
+			return nil, fmt.Errorf("%s: %w", e.Name(), err)
+		}
+		if d.Date != date || d.Version != stats.Version {
+			return nil, fmt.Errorf("%s: date %q or version %d does not match", e.Name(), d.Date, d.Version)
 		}
 		days = append(days, d)
 	}
