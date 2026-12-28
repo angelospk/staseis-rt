@@ -4,7 +4,7 @@ The single place to learn what we measure about bus service quality, what each c
 what the user sees, and what comes next. **Keep it current.** Any change to stats, quality
 measures or their display updates this file in the same PR or commit (see "How to update").
 
-Last update: 2026-12-28 (arrival range on Athens stop boards #269; private Athens GPS archive #264; day validity flags, time bands and line reliability #265–#267).
+Last update: 2026-12-28 (`segspeed` Greek public holidays → Sunday slot & same-day-type fallback #281; arrival range on Athens stop boards #269; private Athens GPS archive #264; day validity flags, time bands and line reliability #265–#267).
 
 ## Sources
 

@@ -19,6 +19,7 @@ import (
 	"time"
 	_ "time/tzdata" // Europe/Athens without the system zoneinfo (distroless image)
 
+	"github.com/angelospk/athens-transit-rt/internal/calendar"
 	"github.com/angelospk/athens-transit-rt/internal/history"
 )
 
@@ -37,27 +38,34 @@ const (
 	MinCover    = 0.8      // share of a stretch's metres Between needs a speed for
 
 	hourLayout = "2006-01-02T15" // history file names, UTC
-	allHours   = 72              // slot of the all-hours cell
+	daySlots   = 72              // 3 day types x 24 local hours (0..71)
+	dayAllBase = daySlots        // 72..74: whole-day-type fallback (weekday, Saturday, Sunday)
+	allHours   = dayAllBase + 3  // 75: all-hours fallback across every day
 	slots      = allHours + 1    // cells per bin
 )
 
 // Table holds one dense speed grid per shape, indexed bin*slots + slot; -1 is unknown.
-// The all-hours fallback lives in slot 72 of each bin.
+// Whole-day-type fallbacks live in slots 72..74 and the all-hours fallback in slot 75.
 type Table struct {
 	shapes   map[string][]float32
 	feed     string
 	badFiles int
 }
 
-// Slot returns day type (0 weekday, 1 Saturday, 2 Sunday) * 24 + local hour of t in loc.
+// Slot returns day type (0 weekday, 1 Saturday, 2 Sunday/public holiday) * 24 + local hour of t
+// in loc. Uses the local calendar date (not a 04:00 service day).
 func Slot(t time.Time, loc *time.Location) int {
 	lt := t.In(loc)
 	day := 0
-	switch lt.Weekday() {
-	case time.Saturday:
-		day = 1
-	case time.Sunday:
+	if calendar.IsGreekHoliday(time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, time.UTC)) {
 		day = 2
+	} else {
+		switch lt.Weekday() {
+		case time.Saturday:
+			day = 1
+		case time.Sunday:
+			day = 2
+		}
 	}
 	return day*24 + lt.Hour()
 }
@@ -84,10 +92,12 @@ func (s *shapeSums) add(bin, slot int, m, secs float64) {
 
 // pair credits the travel of two consecutive fixes to the bins their path covers.
 func pair(s *shapeSums, p, r prevFix, dt float64, slot int) {
+	dayAll := dayAllBase + slot/24
 	ds := r.s - p.s
 	if ds <= 0 {
 		bin := int(math.Floor(p.s / BinM))
 		s.add(bin, slot, 0, dt)
+		s.add(bin, dayAll, 0, dt)
 		s.add(bin, allHours, 0, dt)
 		return
 	}
@@ -97,6 +107,7 @@ func pair(s *shapeSums, p, r prevFix, dt float64, slot int) {
 			continue
 		}
 		s.add(bin, slot, ov, dt*ov/ds)
+		s.add(bin, dayAll, ov, dt*ov/ds)
 		s.add(bin, allHours, ov, dt*ov/ds)
 	}
 }
@@ -266,21 +277,47 @@ func readFile(path string, loc *time.Location, from, to time.Time, feed history.
 	}
 }
 
-// Speed returns the typical speed of one cell, or of its all-hours cell when the slot has
-// too little data. ok is false for a nil table, an unknown shape, a bad bin or no data.
+// Speed returns the typical speed of one cell. When an hour slot has too little data, it falls
+// back within the same day type (±1 h, ±2 h, then whole day type) before the all-hours cell.
+// ok is false for a nil table, an unknown shape, a bad bin or no data.
 func (t *Table) Speed(shape string, bin, slot int) (float64, bool) {
 	if t == nil || slot < 0 || slot >= slots {
 		return 0, false
 	}
 	cells, ok := t.shapes[shape]
-	if !ok || bin < 0 || bin*slots+slot >= len(cells) {
+	if !ok || bin < 0 {
 		return 0, false
 	}
-	if v := cells[bin*slots+slot]; v >= 0 {
+	base := bin * slots
+	if base+slot >= len(cells) {
+		return 0, false
+	}
+	if v := cells[base+slot]; v >= 0 {
 		return float64(v), true
 	}
-	if slot != allHours {
-		if v := cells[bin*slots+allHours]; v >= 0 {
+	if slot < daySlots {
+		day, hour := slot/24, slot%24
+		dayStart := day * 24
+		for d := 1; d <= 2; d++ {
+			lo := cells[base+dayStart+(hour-d+24)%24]
+			hi := cells[base+dayStart+(hour+d)%24]
+			switch {
+			case lo >= 0 && hi >= 0:
+				return float64(lo+hi) / 2, true
+			case lo >= 0:
+				return float64(lo), true
+			case hi >= 0:
+				return float64(hi), true
+			}
+		}
+		if base+dayAllBase+day < len(cells) {
+			if v := cells[base+dayAllBase+day]; v >= 0 {
+				return float64(v), true
+			}
+		}
+	}
+	if slot != allHours && base+allHours < len(cells) {
+		if v := cells[base+allHours]; v >= 0 {
 			return float64(v), true
 		}
 	}
@@ -288,11 +325,11 @@ func (t *Table) Speed(shape string, bin, slot int) (float64, bool) {
 }
 
 // Between returns the usual speed from a to b along shape in slot: the metres of the bins with a
-// speed in the slot's own cell (no all-hours fallback) over their usual travel time, each bin
-// counting at least MinBinSpeed. ok is false for a nil table, an unknown shape, an empty stretch
-// or when under MinCover of its metres have a speed.
+// speed in the slot's own cell (no fallback) over their usual travel time, each bin counting at
+// least MinBinSpeed. ok is false for a nil table, an unknown shape, an empty stretch or when
+// under MinCover of its metres have a speed.
 func (t *Table) Between(shape string, a, b float64, slot int) (float64, bool) {
-	if t == nil || slot < 0 || slot >= allHours || b <= a || a < 0 {
+	if t == nil || slot < 0 || slot >= daySlots || b <= a || a < 0 {
 		return 0, false
 	}
 	cells, ok := t.shapes[shape]
