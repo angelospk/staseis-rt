@@ -150,10 +150,11 @@ type posKey struct {
 
 // Matcher is not safe for concurrent use.
 type Matcher struct {
-	Feed      *gtfs.Feed
-	Mapper    *RouteMapper
-	Kind      Kind
-	UseShapes bool
+	projection geo.Projection
+	Feed       *gtfs.Feed
+	Mapper     *RouteMapper
+	Kind       Kind
+	UseShapes  bool
 
 	previous   map[string]prevMatch
 	geometry   map[geoKey]*geo.Geometry
@@ -179,6 +180,13 @@ func New(feed *gtfs.Feed, mapper *RouteMapper, kind Kind) *Matcher {
 		commits: map[string]*commit{}, finished: map[string]map[tripDay]time.Time{}}
 }
 
+// AthensArchiveGeometry is a private cache for checking ARM64 archive identities.
+func AthensArchiveGeometry(f *gtfs.Feed) func(*gtfs.Trip) *geo.Geometry {
+	m := New(f, nil, Greedy)
+	m.projection.AthensARM64 = true
+	return m.Geometry
+}
+
 // Geometry returns the (cached) geometry of a trip's stop pattern, or nil when a stop is unknown.
 func (m *Matcher) Geometry(t *gtfs.Trip) *geo.Geometry {
 	k := geoKey{t.Shape, t.Pattern}
@@ -192,7 +200,7 @@ func (m *Matcher) Geometry(t *gtfs.Trip) *geo.Geometry {
 
 func (m *Matcher) stopXY(stop int32) [2]float64 {
 	s := &m.Feed.Stops[stop]
-	return geo.XY(s.Lat, s.Lon)
+	return m.projection.XY(s.Lat, s.Lon)
 }
 
 func (m *Matcher) buildGeometry(t *gtfs.Trip) *geo.Geometry {
@@ -208,7 +216,7 @@ func (m *Matcher) buildGeometry(t *gtfs.Trip) *geo.Geometry {
 			return &geo.Geometry{Line: line, StopAlong: along, FromShape: true}
 		}
 	}
-	line := geo.NewPolyline(stops)
+	line := m.projection.NewPolyline(stops)
 	return &geo.Geometry{Line: line, StopAlong: slices.Clone(line.Cum), FromShape: false}
 }
 
@@ -219,9 +227,9 @@ func (m *Matcher) ShapeLine(shape int32) *geo.Polyline {
 		pts := m.Feed.Shapes[shape].Points
 		xy := make([][2]float64, len(pts))
 		for i, p := range pts {
-			xy[i] = geo.XY(p[0], p[1])
+			xy[i] = m.projection.XY(p[0], p[1])
 		}
-		line = geo.NewPolyline(xy)
+		line = m.projection.NewPolyline(xy)
 		m.shapeLines[shape] = line
 	}
 	return line

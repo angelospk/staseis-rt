@@ -88,17 +88,18 @@ func freshObs(obs []match.Obs, now time.Time, staleAfter time.Duration) []match.
 	return out
 }
 
-// osethRun polls the watched lines for OSETH sightings until ctx ends.
+// Alternate a watched line (all its shapes) with at most one requested stop. Both
+// share one pacer, with no goroutine or backlog of pacer waiters per stop.
 func (a *App) osethRun(ctx context.Context) {
-	for {
-		line, ok := a.osethPick()
-		if !ok {
-			if !sleepCtx(ctx, osethIdle) {
-				return
-			}
-			continue
+	for ctx.Err() == nil {
+		line, due := a.osethPick()
+		if due {
+			a.osethPollLine(ctx, line)
 		}
-		a.osethPollLine(ctx, line)
+		polled := a.osethPollStop(ctx)
+		if !due && !polled && !sleepCtx(ctx, osethIdle) {
+			return
+		}
 	}
 }
 

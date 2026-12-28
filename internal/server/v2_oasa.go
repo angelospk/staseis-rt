@@ -289,6 +289,10 @@ func (o *oasaAdapter) Arrivals(_ context.Context, stopID string, now time.Time) 
 		rows = append(rows, ar)
 	}
 	rows = append(rows, o.predicted(w, i, stopID, now, ours)...)
+	if o.a.oseth != nil {
+		more := o.a.watchOSETHStop(w, w.feed.Stops[i].ID, now)
+		rows = mergeOSETHArrivals(rows, more, now)
+	}
 	sort.SliceStable(rows, func(a, b int) bool { return rows[a].At < rows[b].At })
 	out := []model.Arrival{}
 	per := map[[2]string]int{}

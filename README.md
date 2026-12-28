@@ -14,7 +14,7 @@ adapter only when its live API is of a new kind.
 | City | `--city` | Live sources | Public instance |
 | --- | --- | --- | --- |
 | Athens | `athens` (default) | OASA telematics (buses, trolleys), STASY timetable (metro, tram), railway.gov.gr (Proastiakos) | `https://transit.haroldpoi.dev` |
-| Thessaloniki | `thessaloniki` | OASTH telematics (primary), OSETH (second vehicle source); GTFS from data.gov.gr | `https://transit-thess.haroldpoi.dev` |
+| Thessaloniki | `thessaloniki` | OASTH telematics (primary), OSETH (supplementary vehicles and live stop arrivals); GTFS from data.gov.gr | `https://transit-thess.haroldpoi.dev` |
 | 28 citybus.gr cities | `citybus` (one process, one path per city) | citybus.gr stop boards | not public yet ([#106](https://github.com/angelospk/athens-transit-rt/pull/106)) |
 
 The rest of this page describes the Athens instance, the first and largest one.

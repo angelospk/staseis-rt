@@ -35,17 +35,56 @@ func pymod(a, b float64) float64 {
 	return r
 }
 
+// Projection selects the arithmetic used to build a stop pattern. The zero
+// value uses the current city. AthensARM64 reproduces the v1 archive writer
+// without changing the process-wide origin or the live matcher.
+type Projection struct{ AthensARM64 bool }
+
+func (p Projection) XY(lat, lon float64) [2]float64 {
+	if !p.AthensARM64 {
+		return XY(lat, lon)
+	}
+	return [2]float64{lon * math.Pi / 180 * EarthRadius * archiveCos, lat * math.Pi / 180 * EarthRadius}
+}
+
+// The server calls SetOriginLat with a runtime float64, not a constant
+// expression. Round the product before dividing by 180.
+var archiveCos = func(lat float64) float64 { return math.Cos(lat * math.Pi / 180) }(37.98)
+
+func archiveHypot(a, b float64) float64 {
+	a, b = math.Abs(a), math.Abs(b)
+	if a < b {
+		a, b = b, a
+	}
+	if a == 0 || math.IsInf(a, 1) {
+		return a
+	}
+	r := b / a
+	return a * math.Sqrt(math.FMA(r, r, 1))
+}
+
 type Polyline struct {
+	archive bool
 	XY      [][2]float64
 	Cum     []float64 // distance along the line at each vertex
 	Bearing []float64 // compass bearing of each segment, degrees
 }
 
 func NewPolyline(xy [][2]float64) *Polyline {
-	p := &Polyline{XY: xy, Cum: make([]float64, 1, len(xy))}
+	return Projection{}.NewPolyline(xy)
+}
+
+func (pr Projection) NewPolyline(xy [][2]float64) *Polyline {
+	p := &Polyline{archive: pr.AthensARM64, XY: xy, Cum: make([]float64, 1, len(xy))}
 	for i := 0; i+1 < len(xy); i++ {
 		a, b := xy[i], xy[i+1]
-		p.Cum = append(p.Cum, p.Cum[i]+Dist(a, b))
+		var length float64
+		if p.archive {
+			length = archiveHypot(a[0]-b[0], a[1]-b[1])
+		} else {
+			length = Dist(a, b)
+		}
+		p.Cum = append(p.Cum, p.Cum[i]+length)
 		p.Bearing = append(p.Bearing, pymod(math.Atan2(b[0]-a[0], b[1]-a[1])*180/math.Pi, 360))
 	}
 	return p
@@ -68,18 +107,29 @@ func (p *Polyline) Candidates(x, y, maxDist, heading float64, hasHeading bool) [
 	for i := 0; i+1 < len(p.XY); i++ {
 		ax, ay, bx, by := p.XY[i][0], p.XY[i][1], p.XY[i+1][0], p.XY[i+1][1]
 		dx, dy := bx-ax, by-ay
-		l2 := dx*dx + dy*dy
-		t := 0.0
-		if l2 != 0 {
-			t = max(0, min(1, ((x-ax)*dx+(y-ay)*dy)/l2))
+		var l2, t, d float64
+		if p.archive {
+			l2 = math.FMA(dy, dy, dx*dx)
+			if l2 != 0 {
+				t = max(0, min(1, math.FMA(x-ax, dx, (y-ay)*dy)/l2))
+			}
+			d = archiveHypot(x-math.FMA(t, dx, ax), y-math.FMA(t, dy, ay))
+		} else {
+			l2 = dx*dx + dy*dy
+			if l2 != 0 {
+				t = max(0, min(1, ((x-ax)*dx+(y-ay)*dy)/l2))
+			}
+			d = math.Hypot(x-(ax+t*dx), y-(ay+t*dy))
 		}
-		d := math.Hypot(x-(ax+t*dx), y-(ay+t*dy))
 		if d > maxDist {
 			run = -1
 			continue
 		}
 		wrong := hasHeading && l2 > 0 && math.Abs(pymod(heading-p.Bearing[i]+180, 360)-180) > 90
 		c := Cand{p.Cum[i] + t*(p.Cum[i+1]-p.Cum[i]), d, wrong}
+		if p.archive {
+			c.Along = math.FMA(t, p.Cum[i+1]-p.Cum[i], p.Cum[i])
+		}
 		if run < 0 {
 			run = len(out)
 			out = append(out, c)

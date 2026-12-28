@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/angelospk/athens-transit-rt/internal/geo"
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/match"
 )
@@ -58,7 +59,7 @@ func AthensVersions(dir string, f *gtfs.Feed, public string, record bool) (Versi
 	if err != nil {
 		return exact, err
 	}
-	exact.ambiguous = known && current.ID != id // decide before any early return
+	exact.ambiguous = known && current.ID != id
 	if readErr != nil {
 		return exact, fmt.Errorf("observation journal %s: %w", filepath.Base(path), readErr)
 	}
@@ -75,12 +76,31 @@ func AthensVersions(dir string, f *gtfs.Feed, public string, record bool) (Versi
 			return exact, fmt.Errorf("write observation journal %s: %w", filepath.Base(path), err)
 		}
 	}
+	// The ARM64 writer fused multiply-adds in stop projection. An intact
+	// offline journal may contain either the current stamp or a suspension
+	// alias. An empty recorded ID means a collision and never matches.
+	var alternate string
+	if !record && (!known || current.ID != "") {
+		for _, o := range journal.seen {
+			if o.ID == "" || o.ID == id {
+				continue
+			}
+			alternate, err = geometryIdentity(f, match.AthensArchiveGeometry(f))
+			if err != nil {
+				return exact, err
+			}
+			if current.ID == alternate {
+				exact.ambiguous = false
+			}
+			break
+		}
+	}
 	if exact.ambiguous {
 		return exact, nil
 	}
 	v := Versions{Public: public, aliases: map[string]map[string]bool{}}
 	for stamp, o := range journal.seen {
-		if o.ID == id && stamp != public {
+		if stamp != public && o.ID != "" && (o.ID == id || o.ID == alternate) {
 			v.aliases[stamp] = o.Closed
 		}
 	}
@@ -91,6 +111,10 @@ func AthensVersions(dir string, f *gtfs.Feed, public string, record bool) (Versi
 // fallback lines, not just shape IDs. An interior stop can disappear without
 // changing the line; a terminal change, lost trip or changed source cannot.
 func identity(f *gtfs.Feed) (string, error) {
+	return geometryIdentity(f, match.New(f, nil, match.Greedy).Geometry)
+}
+
+func geometryIdentity(f *gtfs.Feed, geometry func(*gtfs.Trip) *geo.Geometry) (string, error) {
 	h := sha256.New()
 	enc := json.NewEncoder(h)
 	for _, x := range []any{f.Meta.ETag, f.Meta.LastModified, f.Meta.Size, f.Shapes, f.Routes, f.Services, f.Exceptions} {
@@ -98,10 +122,10 @@ func identity(f *gtfs.Feed) (string, error) {
 			return "", err
 		}
 	}
-	m := match.New(f, nil, match.Greedy)
+
 	for i := range f.Trips {
 		t := &f.Trips[i]
-		g := m.Geometry(t)
+		g := geometry(t)
 		if g == nil || len(g.StopAlong) < 2 {
 			return "", fmt.Errorf("no geometry for %q", t.ID)
 		}

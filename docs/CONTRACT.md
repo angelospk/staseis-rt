@@ -707,6 +707,12 @@ and compare them; they never parse them.
   the stop is asked for), `vehicle` and `vehicle_label` set; `scheduled_at`, `delay_s` and `run`
   `null`. A bus both list appears once, with the backend's time. Such a bus may also be the one
   that will run a `timetable` Arrival of the same line: OASA does not say which trip it runs.
+- Thessaloniki: a request for a stop board also queues one OSETH timetable refresh (at most
+  once per 30 s; shared `--oseth-rps` with vehicles, 0 disables both). Only monitored trips
+  with a vehicle and a matching GTFS run at this stop supplement the board. The backend's
+  live rows and OASTH predictions win. OSETH minutes count from the query time, with
+  `delay_s: null` (its delay is not trusted); answers over 60 s old are ignored. The raw
+  `/v1/stops/{stop_id}/arrivals` and MCP predictions still come from getStopArrivals.
 - `vehicle`, `vehicle_label`: `null` when no Vehicle is on the Run yet or none is known. Metro/tram:
   `vehicle` is set only while the Run is under way; `vehicle_label` is always `null`.
 - `platform`: `null` unless the Source gives one (only railway.gov.gr today).
