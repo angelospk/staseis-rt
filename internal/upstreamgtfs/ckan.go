@@ -27,6 +27,11 @@ var sliceName = regexp.MustCompile(`^GTFS (\d{2})/(\d{2})/(\d{4})-(\d{2})/(\d{2}
 
 const maxCKANBody = 8 << 20
 
+const (
+	ckanAttempts   = 3
+	ckanRetryDelay = 500 * time.Millisecond
+)
+
 // ckanPackage is the part of a package_show answer we use.
 type ckanPackage struct {
 	Success bool `json:"success"`
@@ -130,18 +135,37 @@ func FetchCKAN(ctx context.Context, client *http.Client, url string) ([]Slice, e
 
 // getCKAN returns the body (up to maxCKANBody) of a 200 answer at url.
 func getCKAN(ctx context.Context, client *http.Client, url string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, err
+	for attempt := 1; attempt <= ckanAttempts; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", userAgent)
+		resp, err := client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		if resp.StatusCode == http.StatusOK {
+			body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxCKANBody))
+			resp.Body.Close()
+			if readErr != nil {
+				return nil, readErr
+			}
+			return body, nil
+		}
+		resp.Body.Close()
+		if !retryCKANStatus(resp.StatusCode) || attempt == ckanAttempts {
+			return nil, fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(ckanRetryDelay * time.Duration(attempt)):
+		}
 	}
-	req.Header.Set("User-Agent", userAgent)
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
-	}
-	return io.ReadAll(io.LimitReader(resp.Body, maxCKANBody))
+	panic("unreachable")
+}
+
+func retryCKANStatus(status int) bool {
+	return status == http.StatusForbidden || status == http.StatusTooManyRequests || status >= 500
 }
