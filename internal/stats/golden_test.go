@@ -74,6 +74,24 @@ func TestAthensAndThessalonikiDaysUnchanged(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Time bands are additive; for every line they add up to the line's totals.
+		for _, l := range d.Trips.ByLine {
+			if len(l.Bands) == 0 {
+				t.Errorf("%s %s: no bands", c.name, l.Line)
+			}
+			var p, r, part, m, u int
+			for _, b := range l.Bands {
+				p += b.Planned
+				r += b.Run
+				part += b.Partial
+				m += b.Missed
+				u += b.Unmeasured
+			}
+			if p != l.Planned || r != l.Run || part != l.Partial || m != l.Missed || u != l.Unmeasured {
+				t.Errorf("%s %s: bands sum %d/%d/%d/%d/%d != line %+v",
+					c.name, l.Line, p, r, part, m, u, l.TripCount)
+			}
+		}
 		got, err := json.MarshalIndent(d, "", " ")
 		if err != nil {
 			t.Fatal(err)

@@ -481,6 +481,7 @@ the earlier files, but `index.json` and `latest.json` skip them):
 | `headways` | regularity (headway adherence) of the high-frequency lines of OASA's daily schedule (below); missing when no direction qualifies (every day before the field shipped; Thessaloniki days before 2026-11-13) |
 | `frequency` | citybus.gr cities only: scheduled frequency band of each line and direction (below); missing when no direction has 4 daytime departures |
 | `origin_otp` | citybus.gr cities only: on-time performance at the route origin (below); missing when no run of the day was seen |
+| `validity` | optional (days written since 2026-12-28, #265): `{"valid": bool, "reasons": [...]}` for line reliability. Reasons: `no_trips` (no `trips`), `partial_fixes` (the same gap rule as web/app `gaps()`; see below), `missed_over_25pct` (`trips.missed / (trips.planned - trips.unmeasured) > 0.25`), `no_daily_schedule` (no line planned from `oasa_daily`). `gtfs_expired` is not a reason. Days without the field are read with the same rule |
 
 Speed in km/h = `dist_m / time_s * 3.6`; `time_s` 0 means no speed. Sums, not averages, so
 several days add up exactly. A speed sample is two consecutive fixes of one vehicle on the
@@ -502,7 +503,7 @@ hour repeated when clocks go back, both hours are summed into one entry.
 | `min_coverage` | share of a trip's route a vehicle must cover for the trip to count as run (0.5) |
 | `planned`, `run`, `partial`, `missed`, `unmeasured` | trips the day planned, and how they split: covered at least `min_coverage`; seen but covered less; never seen; no usable shape, so not measured (`run + partial + missed + unmeasured = planned`) |
 | `short_turn`, `vanished` | bus runs cut short (contract rev 25; missing on days written before it): left mid-route for the other direction or the start; stopped reporting mid-route. Counted next to the planned trips, not part of their sum |
-| `by_line[]` | every line with a planned trip: `line`, `schedule_source` (`oasa_daily` or `gtfs`), the same five counts, `short_turn`, `vanished`, `missed_trips` (by start time; `null` when none): GTFS `trip_id`s on a `gtfs` line, and `go HH:MM` / `come HH:MM` (local departure time of OASA's Go or Come run) on an `oasa_daily` line |
+| `by_line[]` | every line with a planned trip: `line`, `schedule_source` (`oasa_daily` or `gtfs`), the same five counts, `short_turn`, `vanished`, `missed_trips` (by start time; `null` when none): GTFS `trip_id`s on a `gtfs` line, and `go HH:MM` / `come HH:MM` (local departure time of OASA's Go or Come run) on an `oasa_daily` line; optional `bands` (since 2026-12-28, #265) |
 
 A day plans every trip whose scheduled start falls in it (a trip at 24:10 of Monday's service
 counts for Tuesday). A history row counts for a trip when the matcher assigned the vehicle to
@@ -537,6 +538,17 @@ longer runs counts as missed; with the daily schedule, a late bus can take the r
 cancelled one the same way. Rows of an incompatible GTFS version are ignored; when they
 are most of the day's rows, `trips` is left out. In Athens, verified suspension-only variants
 can count together (see [Quality](QUALITY.md)); the published cache key still changes.
+
+`trips.by_line[].bands` splits a line's planned, run, partial, missed and unmeasured trips by
+their scheduled local start: `early` 00:00-07:00, `am_peak` 07:00-10:00, `midday` 10:00-16:00,
+`pm_peak` 16:00-20:00 and `evening` 20:00-24:00. Each entry is
+`{"band": "am_peak", "planned": 12, "run": 10, "partial": 1, "missed": 1, "unmeasured": 0}`.
+Only bands with planned trips are present; their counts add up exactly to the line's totals.
+The field is absent on days written before 2026-12-28. `validity.reasons` `partial_fixes` uses
+the same rule as the apps: a day is partial when it has no fixes, or an hour before its first fix,
+after its last fix, or (Athens) from 05:00 with no fixes has a gap; citybus.gr cities use their
+own hours (a span under 10 h, or an hour after 05:00 strictly between the first and last fix with
+no fixes).
 
 Cut runs (`short_turn`, `vanished`) are measured on bus runs, not on planned trips. A bus run is
 a vehicle's consecutive matched rows on one direction of a line: a direction of OASA's daily

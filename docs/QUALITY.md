@@ -4,7 +4,7 @@ The single place to learn what we measure about bus service quality, what each c
 what the user sees, and what comes next. **Keep it current.** Any change to stats, quality
 measures or their display updates this file in the same PR or commit (see "How to update").
 
-Last update: 2026-12-17 (Athens history across stop suspensions, #241).
+Last update: 2026-12-28 (day validity flags, time bands and line reliability, #265-#267).
 
 ## Sources
 
@@ -27,6 +27,7 @@ Last update: 2026-12-17 (Athens history across stop suspensions, #241).
 | Origin on-time (OTP) | lines with a timetable and a known scheduled departure | on time = departure 1 min early to 5 min late (`early_s`, `late_s`; rt#178); earlier counts as not on time and is reported apart | `origin_otp` |
 | Start delay | Athens (OASA daily schedule) | delay of each run at its first stop: mean, p90, histogram | `start_delay` |
 | Trips run | Athens, Thessaloniki, citybus | planned trips and how many ran (coverage ≥ 0.5) | `trips` |
+| Line reliability | Athens (OASA daily schedule) | trips not seen (`missed`) out of measured planned trips (`planned - unmeasured`) over complete days with a daily schedule and ≤ 25 % network missed; optional time bands by scheduled start (`early`, `am_peak`, `midday`, `pm_peak`, `evening`) | `reliability.json`; day `trips.by_line[].bands`, `validity` |
 | Live segment level | Athens, Thessaloniki | median speed of the buses of any line that crossed the stop-to-stop segment in the last 15 min, over the usual speed of the segment (`segspeed`, current slot only, bins weighted by travel time, ≥ 80 % of the metres known) | `/v2/lines/{id}/vehicles` `segments` |
 | Live vehicle level | Athens, Thessaloniki | frequent direction: gap to the bus ahead at the last stop passed vs the usual headway there (`usual`); sparse: `delay_s` | `/v2` Vehicle `quality` |
 
@@ -104,6 +105,7 @@ you cite TCQSM.
 | Mid-route / terminal OTP, excess wait | planned: needs a pass at every stop | not checked | blocked by #168 (board GPS lag unmeasured) |
 | Segment delay (now vs usual) | **live** (#173, contract rev 23): `/v2/lines/{id}/vehicles` `segments` | **live** (#173): same code; not replayed (no history here) | not built: board time lag (#168) |
 | Vehicle level (now vs usual) | **live** (#173): `/v2` Vehicle `quality` | **live** (#173): same code | not built: board time lag (#168) |
+| Line reliability | **backend** from 2026-12-28 (#265-#267): `stats/v1/reliability.json`, MCP `line_reliability`; day files carry `validity` and `bands`; web/app not shown yet | not built (GTFS-only days, not validated) | not built |
 
 City facts that change what is possible:
 
