@@ -27,8 +27,33 @@ concurrency:
   group: gtfs
   cancel-in-progress: false
 jobs:
+  preflight-primary:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      reachable: ${{ steps.probe.outputs.reachable }}
+      status: ${{ steps.probe.outputs.status }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: probe
+        run: scripts/gtfs-preflight.sh
+
+  preflight-secondary:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    outputs:
+      status: ${{ steps.probe.outputs.status }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: probe
+        run: scripts/gtfs-preflight.sh
+
   build:
-    runs-on: ubuntu-latest
+    needs: [preflight-primary, preflight-secondary]
+    if: ${{ !cancelled() && needs.preflight-primary.outputs.reachable == 'true' }}
+    runs-on: ubuntu-24.04
     outputs:
       changed: ${{ steps.snap.outputs.changed }}
       pages: ${{ steps.snap.outputs.changed == 'true' || github.event_name == 'push' }}
@@ -40,6 +65,18 @@ jobs:
       - run: go build -o atrt ./cmd/atrt
       - id: snap
         run: ./atrt snapshot --if-changed=${{ inputs.force != true }} --work work --out dist --site site
+      - name: Close resolved upstream block
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title='GTFS: data.gov.gr blocked GitHub runners'
+          numbers=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number")
+          while IFS= read -r number; do
+            [ -z "$number" ] && continue
+            gh issue close "$number" --reason completed --comment "Resolved: the primary GitHub runner reached data.gov.gr and completed the snapshot."
+          done <<< "$numbers"
       - name: Alert when the published GTFS has expired
         if: steps.snap.outputs.expires != ''
         continue-on-error: true
@@ -111,6 +148,23 @@ jobs:
         if: steps.snap.outputs.changed == 'true' || github.event_name == 'push'
         with:
           path: site
+  upstream-blocked:
+    needs: [preflight-primary, preflight-secondary]
+    if: ${{ !cancelled() && needs.preflight-primary.outputs.reachable == 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record upstream block
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PRIMARY_STATUS: ${{ needs.preflight-primary.outputs.status }}
+          SECONDARY_STATUS: ${{ needs.preflight-secondary.outputs.status }}
+        run: scripts/gtfs-upstream-alert.sh
   deploy:
     needs: build
     if: needs.build.outputs.pages == 'true'

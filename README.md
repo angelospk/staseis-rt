@@ -273,7 +273,7 @@ Use it only on a host that can reach OASA. Both listeners are on 127.0.0.1 only.
 | Workflow | When | What |
 |---|---|---|
 | `ci` | push, PR | gofmt, `go vet`, `go test -race`, build; lint the OpenAPI spec |
-| `gtfs` | every 6 h at :17, manual, push to `docs/openapi/` | Check data.gov.gr and OASA stop suspensions. On change (or forced), build the snapshot, upload release assets, deploy Pages; on a docs push, deploy Pages with the same static data |
+| `gtfs` | every 6 h at :17, manual, push to `docs/openapi/` | Probe data.gov.gr from two GitHub runner images first. If the build runner is blocked, skip the build and keep one upstream-block issue open. The second probe shows whether the block is runner-specific. Otherwise check data.gov.gr and OASA stop suspensions. On change (or forced), build the snapshot, upload release assets, deploy Pages; on a docs push, deploy Pages with the same static data |
 | `upstream-watch` | daily | compare `UPSTREAM.md` with upstream `main`; open one issue per new upstream head |
 | `live-check` | daily 08:23 UTC, manual | `scripts/check-openapi-live.py` against the public instance (every endpoint, strict schemas, /v2 data rules); a failure opens or comments on the `live-check` issue, a pass closes it |
 
