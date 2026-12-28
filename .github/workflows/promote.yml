@@ -13,9 +13,16 @@ on:
         required: true
         type: string
       reason:
-        description: Why this manual promotion bypasses the 03:00-04:00 Europe/Athens window
+        description: What happened and why this emergency needs immediate promotion
         required: true
         type: string
+      emergency:
+        description: Emergency type
+        required: true
+        type: choice
+        options:
+          - outage
+          - security
 
 permissions:
   contents: read
@@ -47,6 +54,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PROMOTE_INPUT_SHA: ${{ github.event.inputs.sha }}
           PROMOTE_INPUT_REASON: ${{ github.event.inputs.reason }}
+          PROMOTE_INPUT_EMERGENCY: ${{ github.event.inputs.emergency }}
         run: python3 scripts/release-gate/promote.py plan --output "$GITHUB_OUTPUT"
 
   build:
@@ -107,6 +115,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PROMOTE_INPUT_REASON: ${{ github.event.inputs.reason }}
+          PROMOTE_INPUT_EMERGENCY: ${{ github.event.inputs.emergency }}
           PROMOTE_SHA: ${{ needs.plan.outputs.sha }}
           PROMOTE_DIGEST: ${{ needs.build.outputs.digest }}
           PROMOTE_CI_RUN_ID: ${{ needs.plan.outputs.ci_run_id }}

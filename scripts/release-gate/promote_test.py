@@ -291,7 +291,7 @@ class PromoteTestBase(unittest.TestCase):
         self.summary.write_text("")
 
     def base_env(self, *, event="schedule", ref="refs/heads/main",
-                 input_sha="", input_reason="", docker=None):
+                 input_sha="", input_reason="", input_emergency="", docker=None):
         env = dict(os.environ)
         env.pop("GH_TOKEN", None)
         env.update({
@@ -302,6 +302,7 @@ class PromoteTestBase(unittest.TestCase):
             "GITHUB_REF": ref,
             "PROMOTE_INPUT_SHA": input_sha,
             "PROMOTE_INPUT_REASON": input_reason,
+            "PROMOTE_INPUT_EMERGENCY": input_emergency,
             "GITHUB_STEP_SUMMARY": str(self.summary),
         })
         if docker:
@@ -309,13 +310,13 @@ class PromoteTestBase(unittest.TestCase):
         return env
 
     def run_plan(self, now, *, event="schedule", ref="refs/heads/main",
-                 input_sha="", input_reason="", docker=None, check=True):
+                 input_sha="", input_reason="", input_emergency="outage", docker=None, check=True):
         self.output.write_text("")
         self.summary.write_text("")
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), "plan", "--now", now, "--output", str(self.output)],
             env=self.base_env(event=event, ref=ref, input_sha=input_sha,
-                              input_reason=input_reason, docker=docker),
+                              input_reason=input_reason, input_emergency=input_emergency, docker=docker),
             text=True, capture_output=True)
         if check and proc.returncode != 0:
             self.fail(f"plan failed rc={proc.returncode}\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}")
@@ -330,11 +331,12 @@ class PromoteTestBase(unittest.TestCase):
 
     def run_promote(self, now, *, sha=SHA, digest=DIGEST, ci_run_id=100,
                     ci_attempt=1, ci_number=12, event="schedule",
-                    ref="refs/heads/main", input_reason="", docker=None):
+                    ref="refs/heads/main", input_reason="", input_emergency="outage", docker=None):
         docker = docker or FakeDocker(sha=sha)
         self.addCleanup(docker.close)
         self.action_output.write_text("")
-        env = self.base_env(event=event, ref=ref, input_reason=input_reason, docker=docker)
+        env = self.base_env(event=event, ref=ref, input_reason=input_reason,
+                            input_emergency=input_emergency, docker=docker)
         env["GITHUB_OUTPUT"] = str(self.action_output)
         return subprocess.run(
             [sys.executable, str(SCRIPT), "promote", "--now", now,
@@ -493,6 +495,7 @@ class PlanPolicyTest(PromoteTestBase):
             dict(input_sha="not-a-sha", input_reason="outage fix"),
             dict(input_sha=OLD_SHA, input_reason="old sha"),
             dict(input_sha=SHA, input_reason="   "),
+            dict(input_sha=SHA, input_reason="test run", input_emergency="test"),
             dict(input_sha=SHA, input_reason="outage fix", ref="refs/heads/feature"),
         ):
             with self.subTest(kwargs=kwargs):
