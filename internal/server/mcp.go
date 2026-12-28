@@ -469,23 +469,24 @@ type reliabilityEntry struct {
 }
 
 // reliabilityFile computes line reliability from the server's own day files, cached for an hour.
-func (a *App) reliabilityFile() reliability.File {
+// A load error is returned (not cached) so callers do not mistake it for an empty city.
+func (a *App) reliabilityFile() (reliability.File, error) {
 	now := a.now()
 	reliabilityCache.Lock()
 	e, ok := reliabilityCache.byApp[a]
 	reliabilityCache.Unlock()
 	if ok && now.Sub(e.at) < reliabilityTTL {
-		return e.file
+		return e.file, nil
 	}
 	days, err := reliability.LoadDays(filepath.Join(a.statsDir(), "days"))
 	if err != nil {
-		days = nil
+		return reliability.File{}, err
 	}
 	f := reliability.Compute(days, now)
 	reliabilityCache.Lock()
 	reliabilityCache.byApp[a] = reliabilityEntry{at: now, file: f}
 	reliabilityCache.Unlock()
-	return f
+	return f, nil
 }
 
 type reliabilityPeriod struct {
@@ -512,7 +513,10 @@ func (a *App) toolLineReliability(_ context.Context, in lineIn) *mcp.CallToolRes
 		return toolErr("unknown_line: %s", in.Line)
 	}
 	line := a.canonLine(raw)
-	f := a.reliabilityFile()
+	f, err := a.reliabilityFile()
+	if err != nil {
+		return toolErr("not_enough_data: %v", err)
+	}
 	known := false
 	for _, l := range f.Lines {
 		if l.Line == line {

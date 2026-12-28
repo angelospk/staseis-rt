@@ -499,6 +499,19 @@ func TestMCPLineReliabilityNotEnoughData(t *testing.T) {
 	}
 }
 
+func TestMCPLineReliabilityBadDayFileIsNotUnknownLine(t *testing.T) {
+	a := newApp(t, time.Unix(1_800_000_000, 0))
+	writeReliabilityDays(t, a, reliabilityTestDay("2026-12-17", "L", 24, 23, 1))
+	if err := os.WriteFile(filepath.Join(a.statsDir(), "days", "2026-12-18.json"), []byte("{bad"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cs := mcpSession(t, a)
+	text, isErr := callTool(t, cs, "line_reliability", map[string]any{"line": "L"})
+	if !isErr || !strings.Contains(text, "not_enough_data") || strings.Contains(text, "unknown_line") {
+		t.Fatalf("bad day file: %v %s", isErr, text)
+	}
+}
+
 func TestMCPLineReliabilityOtherCity(t *testing.T) {
 	a := newApp(t, time.Unix(1_800_000_000, 0))
 	a.city, _ = CityByID("thessaloniki")
