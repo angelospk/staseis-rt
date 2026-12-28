@@ -422,7 +422,7 @@ def skip_result(output_path, reason):
     return {"action": "skip", "reason": reason}
 
 
-def plan(gh, now, event, ref, input_sha, input_reason, output_path):
+def plan(gh, now, event, ref, input_sha, input_reason, input_emergency, output_path):
     require(ref == "refs/heads/main", "workflow must run from refs/heads/main")
     require(event in ("schedule", "workflow_dispatch"), "unsupported workflow event")
     window_open, local = release_window_open(now)
@@ -437,6 +437,8 @@ def plan(gh, now, event, ref, input_sha, input_reason, output_path):
                 "manual promotion requires an explicit full 40-character main SHA")
         require(bool((input_reason or "").strip()),
                 "manual promotion requires a non-empty reason")
+        require(input_emergency in ("outage", "security"),
+                "manual promotion requires emergency type outage or security")
     promote_runs = list_promote_runs(gh)
     cache = {}
     if event == "schedule":
@@ -478,7 +480,7 @@ def plan(gh, now, event, ref, input_sha, input_reason, output_path):
     return values
 
 
-def promote(gh, now, event, ref, input_reason, sha, digest,
+def promote(gh, now, event, ref, input_reason, input_emergency, sha, digest,
             ci_run_id, ci_attempt, ci_number):
     require(ref == "refs/heads/main", "workflow must run from refs/heads/main")
     require(event in ("schedule", "workflow_dispatch"), "unsupported workflow event")
@@ -492,6 +494,8 @@ def promote(gh, now, event, ref, input_reason, sha, digest,
     else:
         require(bool((input_reason or "").strip()),
                 "manual promotion requires a non-empty reason")
+        require(input_emergency in ("outage", "security"),
+                "manual promotion requires emergency type outage or security")
     main_sha = fetch_main_sha(gh)
     require(main_sha == sha, "main SHA changed during build")
     ci = fetch_ci(gh, sha)
@@ -556,6 +560,7 @@ def cli_plan(args):
         os.environ.get("GITHUB_REF", ""),
         os.environ.get("PROMOTE_INPUT_SHA", ""),
         os.environ.get("PROMOTE_INPUT_REASON", ""),
+        os.environ.get("PROMOTE_INPUT_EMERGENCY", ""),
         output,
     )
     return 0
@@ -575,6 +580,7 @@ def cli_promote(args):
         os.environ.get("GITHUB_EVENT_NAME", ""),
         os.environ.get("GITHUB_REF", ""),
         os.environ.get("PROMOTE_INPUT_REASON", ""),
+        os.environ.get("PROMOTE_INPUT_EMERGENCY", ""),
         args.sha, args.digest, args.ci_run_id, args.ci_attempt, args.ci_number,
     )
     write_outputs(os.environ.get("GITHUB_OUTPUT", ""), {"action": result["action"]})
