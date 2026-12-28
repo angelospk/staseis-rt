@@ -39,6 +39,12 @@ jobs:
       API_CITYBUS: ${{ vars.STATS_API_CITYBUS || 'https://staseis-rt.haroldpoi.dev' }}
       FIRST_DAY_CITYBUS: "2026-11-12"
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
       - name: Check out the stats branch (or start it)
         run: |
           git init -q pub && cd pub
@@ -110,6 +116,15 @@ jobs:
           else
             echo "::warning::citybus stats skipped: no city list"
           fi
+      - name: Write line reliability (Athens)
+        run: |
+          set -euo pipefail
+          # Computed from the day files just published; on failure keep the previous file.
+          if go run ./cmd/atrt line-reliability --days pub/v1/days --out pub/v1/reliability.json; then
+            echo "wrote v1/reliability.json"
+          else
+            echo "::warning::line reliability failed; keeping the previous v1/reliability.json"
+          fi
       - name: Write README
         working-directory: pub
         run: |
@@ -126,6 +141,8 @@ jobs:
           - `v1/index.json`: all days from 2026-10-30 (earlier files in `v1/days` are kept but
             not listed: their seen/missed trip counts are not reliable)
           - `v1/days/YYYY-MM-DD.json`: one day
+          - `v1/reliability.json`: line reliability for Athens (trips not seen over the latest
+            28 day files, weekday/weekend and time bands; see `docs/API.md` on `main`)
           - `v1/thessaloniki/`: the same files for the OASTH buses of Thessaloniki, from
             2026-11-07 (no `start_delay`: it comes from OASA's daily schedule)
           - `v1/<city>/`: the same files for each citybus.gr city, from 2026-11-12, listed in

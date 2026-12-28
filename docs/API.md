@@ -474,6 +474,8 @@ The same files are on the `stats` branch of this repository; prefer them (its `v
 the earlier files, but `index.json` and `latest.json` skip them):
 `https://raw.githubusercontent.com/angelospk/staseis-rt/stats/v1/latest.json`,
 `.../stats/v1/index.json`, `.../stats/v1/days/{date}.json`.
+The `stats` branch also carries `https://raw.githubusercontent.com/angelospk/staseis-rt/stats/v1/reliability.json`,
+the central line reliability file for Athens (below).
 
 | Field | Meaning |
 |---|---|
@@ -488,6 +490,7 @@ the earlier files, but `index.json` and `latest.json` skip them):
 | `headways` | regularity (headway adherence) of the high-frequency lines of OASA's daily schedule (below); missing when no direction qualifies (every day before the field shipped; Thessaloniki days before 2026-11-13) |
 | `frequency` | citybus.gr cities only: scheduled frequency band of each line and direction (below); missing when no direction has 4 daytime departures |
 | `origin_otp` | citybus.gr cities only: on-time performance at the route origin (below); missing when no run of the day was seen |
+| `validity` | optional (days written since 2026-12-28, #265): `{"valid": bool, "reasons": [...]}` for line reliability. Reasons: `no_trips` (no `trips`), `partial_fixes` (the same gap rule as web/app `gaps()`; see below), `missed_over_25pct` (`trips.missed / (trips.planned - trips.unmeasured) > 0.25`), `no_daily_schedule` (no line planned from `oasa_daily`). `gtfs_expired` is not a reason. Days without the field are read with the same rule |
 
 Speed in km/h = `dist_m / time_s * 3.6`; `time_s` 0 means no speed. Sums, not averages, so
 several days add up exactly. A speed sample is two consecutive fixes of one vehicle on the
@@ -509,7 +512,7 @@ hour repeated when clocks go back, both hours are summed into one entry.
 | `min_coverage` | share of a trip's route a vehicle must cover for the trip to count as run (0.5) |
 | `planned`, `run`, `partial`, `missed`, `unmeasured` | trips the day planned, and how they split: covered at least `min_coverage`; seen but covered less; never seen; no usable shape, so not measured (`run + partial + missed + unmeasured = planned`) |
 | `short_turn`, `vanished` | bus runs cut short (contract rev 25; missing on days written before it): left mid-route for the other direction or the start; stopped reporting mid-route. Counted next to the planned trips, not part of their sum |
-| `by_line[]` | every line with a planned trip: `line`, `schedule_source` (`oasa_daily` or `gtfs`), the same five counts, `short_turn`, `vanished`, `missed_trips` (by start time; `null` when none): GTFS `trip_id`s on a `gtfs` line, and `go HH:MM` / `come HH:MM` (local departure time of OASA's Go or Come run) on an `oasa_daily` line |
+| `by_line[]` | every line with a planned trip: `line`, `schedule_source` (`oasa_daily` or `gtfs`), the same five counts, `short_turn`, `vanished`, `missed_trips` (by start time; `null` when none): GTFS `trip_id`s on a `gtfs` line, and `go HH:MM` / `come HH:MM` (local departure time of OASA's Go or Come run) on an `oasa_daily` line; optional `bands` (since 2026-12-28, #265) |
 
 A day plans every trip whose scheduled start falls in it (a trip at 24:10 of Monday's service
 counts for Tuesday). A history row counts for a trip when the matcher assigned the vehicle to
@@ -545,6 +548,17 @@ cancelled one the same way. Rows of an incompatible GTFS version are ignored; wh
 are most of the day's rows, `trips` is left out. In Athens, verified suspension-only variants
 can count together (see [Quality](QUALITY.md)); the published cache key still changes.
 
+`trips.by_line[].bands` splits a line's planned, run, partial, missed and unmeasured trips by
+their scheduled local start: `early` 00:00-07:00, `am_peak` 07:00-10:00, `midday` 10:00-16:00,
+`pm_peak` 16:00-20:00 and `evening` 20:00-24:00. Each entry is
+`{"band": "am_peak", "planned": 12, "run": 10, "partial": 1, "missed": 1, "unmeasured": 0}`.
+Only bands with planned trips are present; their counts add up exactly to the line's totals.
+The field is absent on days written before 2026-12-28. `validity.reasons` `partial_fixes` uses
+the same rule as the apps: a day is partial when it has no fixes, or an hour before its first fix,
+after its last fix, or (Athens) from 05:00 with no fixes has a gap; citybus.gr cities use their
+own hours (a span under 10 h, or an hour after 05:00 strictly between the first and last fix with
+no fixes).
+
 Cut runs (`short_turn`, `vanished`) are measured on bus runs, not on planned trips. A bus run is
 a vehicle's consecutive matched rows on one direction of a line: a direction of OASA's daily
 schedule on an `oasa_daily` line, the GTFS `direction_id` on a `gtfs` line (so the matcher moving
@@ -560,6 +574,37 @@ which the bus goes on along the same run is no cut. Limits: a server outage of 1
 makes every bus then mid-route `vanished`; a bus that turns back before 10% or after 90% of its
 route, or that drives back to the start of the same direction from less than half of it, is not
 counted; nor is a turn onto a trip that starts on the next day (after midnight).
+
+### Line reliability (`v1/reliability.json`, #266)
+
+`v1/reliability.json` on the `stats` branch is computed by `atrt line-reliability --days DIR --out FILE`
+from the day files. It covers Athens only and the latest 28 listed days. The pure Go package
+`internal/reliability` and the MCP tool `line_reliability` use the same computation.
+
+```json
+{"version":1,"city":"athens","generated_at":1798420000,"timezone":"Europe/Athens",
+ "window":{"from":"2026-11-29","to":"2026-12-26","listed_days":28,"used_days":24},
+ "min_measured":20,
+ "days":[{"date":"2026-12-16","day_type":"weekday","valid":false,"reasons":["missed_over_25pct"]}],
+ "lines":[{"line":"040",
+   "weekday":{"days":18,"planned":1240,"measured":1240,"missed":87},
+   "weekend":{"days":6,"planned":300,"measured":300,"missed":31},
+   "bands":null}]}
+```
+
+- `window`: `from`/`to` are the first and last days of the latest 28 day files (dates, `listed_days`
+  their count); `used_days` counts the days valid for reliability.
+- `days[]`: every listed day with `day_type` (`weekday` or `weekend`), `valid`, and `reasons`:
+  `no_trips`, `partial_fixes`, `missed_over_25pct`, `no_daily_schedule` (the day's `validity`
+  reasons; `gtfs_expired` is not a reason). Empty for a valid day.
+- `lines[]`: sorted by line id, every line with a planned trip in the window. A line-day counts
+  only on a valid day with `schedule_source: oasa_daily`, `unmeasured: 0`, `run + partial > 0`
+  and measured `planned - unmeasured` > 0, exactly like web `lineReliability()`. `weekday` and
+  `weekend` are `null` below `min_measured` measured trips; when present they add `days`, `planned`,
+  `measured` and `missed` (units are trips; clients divide). `bands` aggregates the day-file time
+  bands over the same valid line-days; it is `null` until at least one band has 20 measured trips,
+  and then has the keys `early`, `am_peak`, `midday`, `pm_peak`, `evening`, each a part or `null`.
+- Version 1 is additive: clients reject another `version` and fall back to their own calculation.
 
 ### Start delays (`start_delay`)
 
@@ -753,9 +798,15 @@ stateless, no authentication, read-only). Names are Greek, times are Europe/Athe
 | `find_stops` | stops whose name contains the text, with id and position, up to 15 |
 | `stop_arrivals` | OASA's own predictions at a stop (minutes, line, vehicle), cached 30 s |
 | `network_day` | statistics of a day: speed, trips run and missed, slowest and most-missed lines |
+| `line_reliability` | trips not seen on a line over the latest 28 days (Athens only): period, weekday/weekend counts and limits; errors `unknown_line`, `not_enough_data`, `not_available_in_city` |
 | `suburban_departures` | next Proastiakos trains at a station, live |
 | `metro_departures` | next metro and tram departures at a station (STASY timetable) |
 
+- `line_reliability` takes `{"line":"040"}` and reads the server's own day files with a 1 h cache
+  (not GitHub). It returns `{"line","period":{"from","to","used_days","excluded_days"},"weekday",
+  "weekend","limits":["A trip not seen may only have lost its GPS; this is not a cancellation count."]}`;
+  `weekday`/`weekend` are the reliability-file parts (`days`, `planned`, `measured`, `missed`) or
+  `null`, and both `null` gives `not_enough_data`. Other cities give `not_available_in_city`.
 - Claude: Settings > Connectors > Add custom connector, and paste the URL.
 - ChatGPT: turn on developer mode, add a connector (MCP server) and paste the URL.
 
