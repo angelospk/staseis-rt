@@ -126,10 +126,11 @@ func TestFetchCKANDoesNotRetryPermanentHTTPStatus(t *testing.T) {
 
 func TestFetchCKANDoesNotReadTransientErrorBody(t *testing.T) {
 	attempts := 0
+	var reads int
 	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 		attempts++
 		if attempts == 1 {
-			return &http.Response{StatusCode: http.StatusForbidden, Body: errorReadCloser{}}, nil
+			return &http.Response{StatusCode: http.StatusForbidden, Body: errorReadCloser{reads: &reads}}, nil
 		}
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(ckanBody))}, nil
 	})}
@@ -140,13 +141,21 @@ func TestFetchCKANDoesNotReadTransientErrorBody(t *testing.T) {
 	if attempts != 2 {
 		t.Fatalf("got %d requests, want 2", attempts)
 	}
+	if reads != 0 {
+		t.Fatalf("transient error body was read %d times", reads)
+	}
 }
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-type errorReadCloser struct{}
+type errorReadCloser struct {
+	reads *int
+}
 
-func (errorReadCloser) Read([]byte) (int, error) { return 0, errors.New("body must not be read") }
-func (errorReadCloser) Close() error             { return nil }
+func (r errorReadCloser) Read([]byte) (int, error) {
+	*r.reads++
+	return 0, errors.New("body must not be read")
+}
+func (errorReadCloser) Close() error { return nil }
