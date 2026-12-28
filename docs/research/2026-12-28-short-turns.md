@@ -27,12 +27,19 @@ my rates for those 10 lines match its approximations (855 .31, 909 .24, 20 .26, 
   `https://raw.githubusercontent.com/angelospk/staseis-rt/stats/v1/index.json` and
   `.../days/2026-12-01.json`..`days/2026-12-26.json` into `/tmp` for inspection. All ranking
   numbers come from these files.
-- **Code rules read:** `internal/stats/trips.go` (`cutRun`, `cut`, `endRun`: `CutLow=0.1`,
-  `CutHigh=0.9`, `RunBack=0.5`, `TripSlack=30 min`, `VanishGap=15 min`; a run is a vehicle's
-  consecutive matched fixes on one line direction; short-turn = next matched fix within 15 min on
-  the same line, other direction or back more than `RunBack`; vanished = next row 15 min later or
-  never), and `internal/server/dailyarchive.go` / `starts.go` (`shapesOf`, `endMatches`,
-  `lineShapes`, `DailyPlan`). `docs/QUALITY.md` reviewed for current wording/roadmap.
+- **Code rules read:** `internal/stats/trips.go` (`cutRun`, `cut`, `fix`, `endRun`) and
+  `internal/stats/cuts_test.go`, plus `internal/server/dailyarchive.go` / `starts.go`
+  (`shapesOf`, `endMatches`, `lineShapes`, `DailyPlan`). Exact run/cut semantics:
+  `CutLow=0.1`, `CutHigh=0.9`, `RunBack=0.5`, `TripSlack=30 min`, `VanishGap=15 min`. A run is a
+  vehicle's fixes on one line/direction key and continues while `t - r.last < TripSlack` (30 min,
+  not 15) and not `back`; `back` is `share < r.at-RunBack`, or for a shape-span change on the same
+  key `metres < r.m-RunBack*max(span lengths)`. Any row of the vehicle — matched or not, any line
+  — calls `fix()` and sets `r.after` to the first time after `r.last`; it does not close the run.
+  `endRun` requires `fixes >= 2`, `r.at >= CutLow`, `r.hi < CutHigh`, and `r.first` inside the
+  day, then sets `heard = r.after` when nonzero, else the next matched fix time (0 if none):
+  `heard == 0 || heard-r.last >= VanishGap` counts `vanished`; otherwise `short_turn` only if
+  `turned` (same line and another direction key, or `back`). `docs/QUALITY.md` reviewed for
+  current wording/roadmap.
 - **Shape/stop geometry for tracing:** feed snapshot from the rolling release
   `gtfs-snapshot/manifest.json` + `snapshot.bin` (`2026-11-18-closed-400507`; 111,556 trips,
   704 shapes, 8,322 stops), decoded with the repo's `internal/gtfs` / `internal/stats.SpanOf`.
@@ -46,9 +53,13 @@ my rates for those 10 lines match its approximations (855 .31, 909 .24, 20 .26, 
   `sum(short_turn) / (sum(run) + sum(partial))` over valid days, lines with ≥ 100 measured runs.
 - **Detector validation:** a Python port of `cutRun` over archive rows (including all rows of the
   tracked vehicles found in every line, since `fix()`/`cut()` are per vehicle, not per line)
-  reproduced the day-file `short_turn`/`vanished` counts within 0–2 events per line-day and
-  undercounted 33 of 2,819 valid-day short turns (1.2%, mostly 862 in the old-feed days and old
-  837 shapes). Ranking uses the authoritative day files, not the port.
+  used these exact semantics: 30 min continuation (`SLACK=1800` s), `fix()` updating `after` from
+  any row before version/trip filters, the share/metres `back` rule across variant spans, and
+  `heard = r.after` else next matched fix in `endRun`. No classifications changed after this
+  check. It reproduced the day-file `short_turn`/`vanished` counts within 0–2 events per line-day
+  and undercounted 33 of 2,819 valid-day short turns (1.2%); this residual is from other-line
+  rows assumed to have valid cut keys and from the three missing old-feed shapes/spans, not from
+  the run/cut semantics above. Ranking uses the authoritative day files, not the port.
 - **Sampling:** deterministic `random.Random(268)`; 20 events per line (200 total), stratified by
   `turn_share_of_route` bins (`<0.5`, `0.5–0.7`, `0.7–0.85`, `0.85–<0.9`), with forced inclusion
   of rare variant-shape events for 805 (shape 3849), 819 (shape 5150) and 503 (shape 4273).
@@ -62,7 +73,8 @@ my rates for those 10 lines match its approximations (855 .31, 909 .24, 20 .26, 
     fix < 90% because no fix arrived in the final segment, next matched fix on the opposite
     direction at/after the terminal: normal run completion), a **direction switch** (next matched
     fix lies ahead along the same route shape, but the matcher re-assigned it to the overlapping
-    opposite-direction shape), or the 817 plan/direction-assignment defect below.
+    opposite-direction shape), or the 817 plan/direction-assignment defect below. Two
+    inconclusive cases are kept under `matcher` and labelled `matcher (inconclusive)` in the CSV.
   - `loop`: circular line (`126`, `837`; both marked `Circular`, one daily direction) — run
     completes the loop and the next matched fix is on the same shape at the next lap; unmatched
     rows often show the remaining loop.
@@ -74,11 +86,11 @@ my rates for those 10 lines match its approximations (855 .31, 909 .24, 20 .26, 
 
 ## Ranking: top 10 by rate (valid days, 1–26 Dec)
 
-| Rank | Line | short_turn | run | partial | run+partial | Rate | vanished | planned | valid days | Sample verdicts (20 each) |
+| Rank | Line | short_turn | run | partial | run+partial | Rate | vanished | planned | valid days with line | Sample verdicts (20 each) |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | 1 | 560 | 416 | 667 | 41 | 708 | **0.588** (58.8%) | 27 | 779 | 23 | 20 matcher (20 terminal) |
-| 2 | 862 | 440 | 786 | 82 | 868 | **0.507** (50.7%) | 20 | 987 | 23 | 20 matcher (19 terminal, 1 ambiguous) |
-| 3 | 307 | 439 | 833 | 67 | 900 | **0.488** (48.8%) | 32 | 1055 | 23 | 20 matcher (13 terminal, 6 direction switch, 1 ambiguous) |
+| 2 | 862 | 440 | 786 | 82 | 868 | **0.507** (50.7%) | 20 | 987 | 23 | 20 matcher (19 terminal, 1 inconclusive) |
+| 3 | 307 | 439 | 833 | 67 | 900 | **0.488** (48.8%) | 32 | 1055 | 23 | 20 matcher (13 terminal, 6 direction switch, 1 inconclusive) |
 | 4 | Β15 | 79 | 161 | 7 | 168 | **0.470** (47.0%) | 8 | 224 | 18 | 19 matcher (terminal), 1 real candidate |
 | 5 | 126 | 354 | 652 | 119 | 771 | **0.459** (45.9%) | 14 | 819 | 23 | 20 loop |
 | 6 | 805 | 182 | 402 | 13 | 415 | **0.439** (43.9%) | 6 | 517 | 23 | 18 matcher (terminal), 2 scheduled_variant |
@@ -93,14 +105,20 @@ Opus low's lines ranked by absolute count and their rates: 855 543 st (.308), 90
 863 364 (.208), 046 355 (.276). Seven of the rate top-10 lines (Β15, 126, 805, 819, 837, 817,
 503) were absent from Opus's count-ranked list; only 560, 862 and 307 overlap.
 
+`valid days with line` is the number of the 23 valid days on which the line appears in
+`trips.by_line` (including days with `planned > 0` and 0 measured runs). It is 23 for every top
+line except Β15 (18): Β15 is absent from the day file on 5 valid days (12, 13, 19, 20 and 26 Dec)
+and has planned 16 / run 0 on 5–6 Dec; its totals (planned 224, short_turn 79) are across the 18
+present line-days.
+
 ## Cause breakdown (200 sampled events)
 
 | Cause | n | Share | Notes |
 |---|---:|---:|---|
 | matcher — terminal boundary | 120 | 60.0% | Last matched fix at 70–89% of route, no fix in final 1–3 km, next fix on opposite direction after terminal. |
 | matcher — direction switch | 10 | 5.0% | Next fix projects 1–4.5 km **ahead** on the same route shape, but was matched to the overlapping opposite shape (307 6×, 503 3×, 819 1×). |
-| matcher — 817 plan/direction assignment | 20 | 10.0% | Shape 3041 `ΜΑΝΔΡΑ- ΕΛΥΣΙΝΑ` matches both directions, is unmeasured into `dailyOf=-1`; 5716 runs end below `CutHigh` and next matched fix is on 3041. |
-| matcher — ambiguous | 2 | 1.0% | 862 2026-12-24 veh 93849; 307 2026-12-26 veh 98910 (s_m jump/GPS inconsistency). |
+| matcher — 817 plan/direction assignment | 20 | 10.0% | Shape 3041 `ΜΑΝΔΡΑ- ΕΛΥΣΙΝΑ` matches both directions, is unmeasured into `dailyOf=-1`; runs on shape 5716 end below `CutHigh` and next matched fix is on 3041. |
+| matcher — inconclusive (kept under matcher) | 2 | 1.0% | 862 2026-12-24 veh 93849; 307 2026-12-26 veh 98910 (`s_m` jump/GPS inconsistency); CSV notes say `matcher (inconclusive)`. |
 | loop | 40 | 20.0% | 126 and 837 circular lines (same-shape new lap; unmatched rows continue around loop). |
 | scheduled_variant | 7 | 3.5% | 805 shape 3849 (2), 819 shape 5150 (2), 503 shape 4273 (3). |
 | real | 1 | 0.5% | Β15 2026-12-07 veh 71438, 40% outbound, next fix 1.5 km behind on opposite shape; single 295 s gap, GPS jump not fully excluded. |
@@ -131,16 +149,18 @@ Opus low's lines ranked by absolute count and their rates: 855 543 st (.308), 90
 - **862 (50.7%, 20/20 matcher):** same terminal-boundary pattern at Παραλία / Ανώ Ελευσίνα
   (19/20; next fix at or just past the opposite terminal, 5–11 min gap, run reaches the terminal
   when projected onto its own shape). One event (2026-12-24, veh 93849, share 0.21, two fixes
-  with `s_m` 2020→1676 then next on opposite shape near the terminal) is ambiguous between a
-  very short out-and-back near the terminal, GPS jitter and a matcher trip switch; recorded as
-  matcher/inconclusive. Nothing supports the 51% rate as real cuts.
+  with `s_m` 2020→1676 then next on opposite shape near the terminal) is inconclusive between a
+  very short out-and-back near the terminal, GPS jitter and a matcher trip switch; it is kept
+  under `matcher` and labelled `matcher (inconclusive)` in the CSV note. Nothing supports the
+  51% rate as real cuts.
 - **307 (48.8%, 20/20 matcher):** two artifacts. 13/20 are the same terminal-boundary gap at
   Κορωπί / Πλακεντίας. 6/20 have low shares (0.16–0.66) because the bus continued forward along
   its route (2513/5069) but the next fix was matched to the overlapping opposite-direction shape
   (3984/5071) — next coordinates project 1.2–7.6 km **ahead** along the last shape, often with
   offset 0–20 m, including the Γλυκά Νέρα shared corridor. One event (2026-12-26, veh 98910)
   has an inconsistent 5.3 km `s_m` jump and unmatched fixes that project backwards/ahead
-  around the shared corridor; recorded as ambiguous matcher/GPS, not a confirmed turn.
+  around the shared corridor; kept under `matcher` and labelled `matcher (inconclusive)` in the
+  CSV note, not a confirmed turn.
 
 Other line-specific findings:
 
@@ -151,11 +171,32 @@ Other line-specific findings:
 - **817:** shape `3041` has headsign `ΜΑΝΔΡΑ- ΕΛΥΣΙΝΑ` (no spaces around the hyphen). In
   `endMatches`, the end-of-headsign token contains both terminus names, so 3041 matches both
   daily directions; its trips get `dailyOf = -1` and the direction is unmeasurable. Day files
-  show 880 unmeasured runs over 23 valid days (~38/day, 41/79 on 2026-12-10) and the remaining
-  5716 runs falsely cut below `CutHigh` when 3041 rows take over.
+  over the 23 valid days report planned 1,706, run 678, partial 89, unmeasured 880 (~38/day;
+  41/79 on 2026-12-10) and short_turn 259. Those 259 are short_turn events on shape 5716 (5716 is
+  a shape ID, not a count) whose
+  last matched fix is below `CutHigh`; rows on the excluded shape 3041 still update `r.after`
+  through `fix()` but do not close the run through `cut()`, so the next 5716 lap closes the old
+  run as turned (`back` at the start) and counts it as `short_turn` when `r.after` is under
+  15 min later.
 - **805, 819, 503:** mostly terminal-boundary gaps, plus scheduled variants (805 short shape
   3849; 819 Sunday alternative 5150; 503 Monday-market 4273). 503 also has 3/20 direction-switch
   events on the shared opposite-direction road; 307-like pattern.
+
+### Existing tests vs the production path
+
+- **Loops:** `TestNoCutOnALoopLine` exists, but its test run reaches 3900/4000 m (97.5% >=
+  `CutHigh`) before the next lap starts at 30 m, so `hi >= CutHigh` rejects the cut. Production
+  loop runs (126/837) often have their last matched fix below `CutHigh` (0.51–0.89), unmatched
+  rows continue around the loop, and the next matched fix is the next lap at ~0 on the same
+  shape; `back`/turned is then true and the run is counted. The existing loop test does not
+  cover a loop whose last matched fix is below `CutHigh` (no `Circular` awareness in `cutRun`).
+- **Variants:** `TestNoShortTurnWhenTheVariantChangesLength` exists, but it covers two
+  same-direction shapes of different lengths while the bus **continues forward** (the metres
+  comparison stops a false `back`). Production scheduled variants (805 `3849`, 819 `5150`,
+  503 `4273`) end at their own terminus below `CutHigh`, and the next matched fix is the
+  **opposite-direction** trip, so the direction key changes and `turned` is true. The existing
+  variant test does not cover a variant shape finishing below `CutHigh` followed by an opposite
+  direction start.
 
 ## One recommendation per line
 
@@ -165,12 +206,12 @@ Other line-specific findings:
 | 862 | **Do not publish the short-turn rate.** Same terminal-boundary fix and matcher trip-switch check; also compare old (2026-07-08) vs current shape geometry for 1–9 Dec traces. |
 | 307 | **Do not publish the short-turn rate.** Fix the matcher so a bus cannot switch to the opposite direction on the shared corridor while continuing forward (keep direction/trip identity across overlapping shapes; verify against next-fix projection); then apply the terminal-boundary cut fix. |
 | Β15 | **Do not publish yet.** Apply the terminal-boundary fix (19/20 are normal terminal completions); the single 1/20 candidate (2026-12-07 veh 71438, 40% outbound, 1.5 km reversal) needs a separate check of neighbouring fixes/other days before any real rate is claimed. |
-| 126 | **Do not publish; exclude circular lines from short-turn stats.** Mark `Circular` lines as loops (same-direction restart at loop start is never a cut; handle single-direction loop shapes explicitly). |
-| 805 | **Do not publish; exclude scheduled variant shapes.** Treat shape 3849 trips as scheduled short-working variants, not cuts; apply the terminal-boundary fix for the remaining 4603/4935 runs. |
-| 819 | **Do not publish; exclude scheduled alternate shapes.** Treat 5150 as a scheduled Sunday variant, not a cut; apply the terminal-boundary fix for 4000/4023 runs, and the direction-switch guard for shared roads. |
-| 837 | **Do not publish; exclude circular lines from short-turn stats.** Mark 837 as loop/circular; also load/keep old shape geometry (3582/4526) if archived days are ever re-scored. |
-| 817 | **Do not publish; fix direction/shape matching first.** Correct `endMatches` / headsign parsing (or map shapes by geometry/endpoints) so `3041` maps only to the Come direction and is measured; then rerun the cut detector after the terminal-boundary fix. |
-| 503 | **Do not publish; exclude scheduled Monday variant shape 4273 and fix the matcher direction-switch + terminal-boundary rules.** The 3/20 low-share events (e.g. 2026-12-10 veh 98974) show buses continuing forward while re-matched to the opposite shape; require a real reversal before counting. |
+| 126 | **Do not publish; exclude circular lines from short-turn stats.** Keep `TestNoCutOnALoopLine`, but add the missing production case: a loop run whose last matched fix is below `CutHigh` (< 90%) followed by the next lap at 0 on the same shape (e.g. 51% then unseen loop closure then sm 0); guard loop restarts (pass `Circular`/loop identity to `cutRun` or require a mid-route turn) rather than relying on `hi >= CutHigh`. |
+| 805 | **Do not publish; exclude scheduled short-working shape 3849 from cuts.** Keep `TestNoShortTurnWhenTheVariantChangesLength`, but add the missing case: variant shape 3849 ends at its own terminus below `CutHigh` and the next matched fix starts opposite direction 4935 (`key` changes → `turned`); apply the terminal-boundary fix to the run's own shape end for 4603/4935 as well. |
+| 819 | **Do not publish; exclude scheduled alternate shape 5150 from cuts.** Add the missing variant-terminus → opposite-direction case to the existing length-change test; apply the terminal-boundary fix to 4000/4023 and the matcher direction-switch guard for shared roads. |
+| 837 | **Do not publish; exclude circular lines from short-turn stats.** Keep the loop test and add the below-`CutHigh` loop-restart case for 837's circular/variant shapes (6019/6028/6031/5824); also load/keep old shape geometry (3582/4526) if archived days are ever re-scored. |
+| 817 | **Do not publish; fix direction/shape matching first.** Correct `endMatches` / headsign parsing (or map shapes by geometry/endpoints) so `3041` (`ΜΑΝΔΡΑ- ΕΛΥΣΙΝΑ`) maps only to the Come/ΕΛΥΣΙΝΑ direction and is measured; add a no-space-hyphen headsign regression test; then rerun the cut detector after the terminal-boundary fix. |
+| 503 | **Do not publish; exclude scheduled Monday variant shape 4273 from cuts and fix the matcher direction-switch + terminal-boundary rules.** Keep the length-change test, add the variant-terminus → opposite-direction case, and require an actual mid-route reversal for the 3/20 low-share events (e.g. 2026-12-10 veh 98974 continues forward while re-matched to opposite shape 4470). |
 
 ## What should NOT be published yet
 
@@ -180,8 +221,9 @@ Other line-specific findings:
 - Do not fold `short_turn` into the reliability or arrival-range work, and do not show a
   "short turns" badge to riders. Keep the existing day-file fields internal/debug-only.
 - Do not claim an "after fix" rate from this sample: 200 cases establish causes, not a corrected
-  per-line rate (only 1 real candidate, 2 ambiguous matcher cases, and old-feed geometry gaps
-  1–9 Dec). Recompute the full archive with a fixed matcher/cut rule before any publication.
+  per-line rate (only 1 real candidate, 2 inconclusive cases kept under matcher, and old-feed
+  geometry gaps 1–9 Dec). Recompute the full archive with a fixed matcher/cut rule before any
+  publication.
 
 ## Caveats and reproducibility
 
@@ -192,6 +234,7 @@ Other line-specific findings:
   used as a fallback and three old shapes (`126:5333`, `837:3582`, `837:4526`) have approximate
   observed spans. That affects exact `turn_share_of_route` on some old-feed rows and the old
   shape projection for 837, not the classification pattern.
-- Two events are explicitly recorded as ambiguous in the CSV notes (862 2026-12-24 veh 93849;
-  307 2026-12-26 veh 98910) and one `real` case (Β15 2026-12-07 veh 71438) has only one gap
-  between fixes; all three should be rechecked if the archive is re-audited with a fixed matcher.
+- Two events are kept under `matcher` and labelled `matcher (inconclusive)` in the CSV notes
+  (862 2026-12-24 veh 93849; 307 2026-12-26 veh 98910); one `real` case (Β15 2026-12-07
+  veh 71438) has only one gap between fixes. All three should be rechecked if the archive is
+  re-audited with a fixed matcher.
