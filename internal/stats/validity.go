@@ -58,7 +58,7 @@ func hasDailySchedule(t *Trips) bool {
 // between its first and last fixes after 05:00.
 func partialFixes(d *Day, citybus bool) bool {
 	if d.Fixes == 0 {
-		return len(d.Hours) > 0
+		return true
 	}
 	loc, err := time.LoadLocation(d.TZ)
 	if d.TZ == "" || err != nil {

@@ -467,6 +467,8 @@ The same files are on the `stats` branch of this repository; prefer them (its `v
 the earlier files, but `index.json` and `latest.json` skip them):
 `https://raw.githubusercontent.com/angelospk/staseis-rt/stats/v1/latest.json`,
 `.../stats/v1/index.json`, `.../stats/v1/days/{date}.json`.
+The `stats` branch also carries `https://raw.githubusercontent.com/angelospk/staseis-rt/stats/v1/reliability.json`,
+the central line reliability file for Athens (below).
 
 | Field | Meaning |
 |---|---|
@@ -565,6 +567,37 @@ which the bus goes on along the same run is no cut. Limits: a server outage of 1
 makes every bus then mid-route `vanished`; a bus that turns back before 10% or after 90% of its
 route, or that drives back to the start of the same direction from less than half of it, is not
 counted; nor is a turn onto a trip that starts on the next day (after midnight).
+
+### Line reliability (`v1/reliability.json`, #266)
+
+`v1/reliability.json` on the `stats` branch is computed by `atrt line-reliability --days DIR --out FILE`
+from the day files. It covers Athens only and the latest 28 listed days. The pure Go package
+`internal/reliability` and the MCP tool `line_reliability` use the same computation.
+
+```json
+{"version":1,"city":"athens","generated_at":1798420000,"timezone":"Europe/Athens",
+ "window":{"from":"2026-11-29","to":"2026-12-26","listed_days":28,"used_days":24},
+ "min_measured":20,
+ "days":[{"date":"2026-12-16","day_type":"weekday","valid":false,"reasons":["missed_over_25pct"]}],
+ "lines":[{"line":"040",
+   "weekday":{"days":18,"planned":1240,"measured":1240,"missed":87},
+   "weekend":{"days":6,"planned":300,"measured":300,"missed":31},
+   "bands":null}]}
+```
+
+- `window`: `from`/`to` are the first and last days of the latest 28 day files (dates, `listed_days`
+  their count); `used_days` counts the days valid for reliability.
+- `days[]`: every listed day with `day_type` (`weekday` or `weekend`), `valid`, and `reasons`:
+  `no_trips`, `partial_fixes`, `missed_over_25pct`, `no_daily_schedule` (the day's `validity`
+  reasons; `gtfs_expired` is not a reason). Empty for a valid day.
+- `lines[]`: sorted by line id, every line with a planned trip in the window. A line-day counts
+  only on a valid day with `schedule_source: oasa_daily`, `unmeasured: 0`, `run + partial > 0`
+  and measured `planned - unmeasured` > 0, exactly like web `lineReliability()`. `weekday` and
+  `weekend` are `null` below `min_measured` measured trips; when present they add `days`, `planned`,
+  `measured` and `missed` (units are trips; clients divide). `bands` aggregates the day-file time
+  bands over the same valid line-days; it is `null` until at least one band has 20 measured trips,
+  and then has the keys `early`, `am_peak`, `midday`, `pm_peak`, `evening`, each a part or `null`.
+- Version 1 is additive: clients reject another `version` and fall back to their own calculation.
 
 ### Start delays (`start_delay`)
 

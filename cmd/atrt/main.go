@@ -6,6 +6,7 @@
 //	atrt record    record GPS fixes, matches and OASA ETAs to SQLite
 //	atrt replay    score the matchers on a recording (--blocks: check GTFS vehicle blocks)
 //	atrt stats     sum the fix history into daily statistics, once
+//	atrt line-reliability  write the line reliability file from the day files, once
 //	atrt history-release  upload the finished days of the citybus.gr fix history to GitHub Releases, once
 package main
 
@@ -15,18 +16,19 @@ import (
 )
 
 var commands = map[string]func(args []string) error{
-	"serve":           serve,
-	"snapshot":        snapshot,
-	"compare":         compare,
-	"record":          record,
-	"replay":          replay,
-	"stats":           statsCmd,
-	"history-release": historyReleaseCmd,
-	"quality-replay":  qualityReplay,
+	"serve":            serve,
+	"snapshot":         snapshot,
+	"compare":          compare,
+	"record":           record,
+	"replay":           replay,
+	"stats":            statsCmd,
+	"line-reliability": lineReliabilityCmd,
+	"history-release":  historyReleaseCmd,
+	"quality-replay":   qualityReplay,
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: atrt serve|snapshot|compare|record|replay|stats|history-release|quality-replay [flags]   (atrt <command> -h for flags)")
+	fmt.Fprintln(os.Stderr, "usage: atrt serve|snapshot|compare|record|replay|stats|line-reliability|history-release|quality-replay [flags]   (atrt <command> -h for flags)")
 }
 
 func main() {
