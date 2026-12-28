@@ -9,6 +9,8 @@ vehicles and travel speed per hour and per line, and how many scheduled trips ra
 - `v1/index.json`: all days from 2026-10-30 (earlier files in `v1/days` are kept but
   not listed: their seen/missed trip counts are not reliable)
 - `v1/days/YYYY-MM-DD.json`: one day
+- `v1/reliability.json`: line reliability for Athens (trips not seen over the latest
+  28 day files, weekday/weekend and time bands; see `docs/API.md` on `main`)
 - `v1/thessaloniki/`: the same files for the OASTH buses of Thessaloniki, from
   2026-11-07 (no `start_delay`: it comes from OASA's daily schedule)
 - `v1/<city>/`: the same files for each citybus.gr city, from 2026-11-12, listed in
