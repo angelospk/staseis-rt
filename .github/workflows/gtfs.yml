@@ -27,18 +27,6 @@ concurrency:
   group: gtfs
   cancel-in-progress: false
 jobs:
-  preflight-primary:
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    outputs:
-      reachable: ${{ steps.probe.outputs.reachable }}
-      status: ${{ steps.probe.outputs.status }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: probe
-        run: scripts/gtfs-preflight.sh
-
   preflight-secondary:
     runs-on: ubuntu-22.04
     permissions:
@@ -51,22 +39,33 @@ jobs:
         run: scripts/gtfs-preflight.sh
 
   build:
-    needs: [preflight-primary, preflight-secondary]
-    if: ${{ !cancelled() && needs.preflight-primary.outputs.reachable == 'true' }}
     runs-on: ubuntu-24.04
     outputs:
       changed: ${{ steps.snap.outputs.changed }}
-      pages: ${{ steps.snap.outputs.changed == 'true' || github.event_name == 'push' }}
+      pages: ${{ steps.preflight.outputs.reachable == 'true' && (steps.snap.outputs.changed == 'true' || github.event_name == 'push') }}
+      reachable: ${{ steps.preflight.outputs.reachable }}
+      status: ${{ steps.preflight.outputs.status }}
+      retryable: ${{ steps.preflight.outputs.retryable }}
     steps:
       - uses: actions/checkout@v4
+      - id: preflight
+        run: scripts/gtfs-preflight.sh
+      - name: Fail on a permanent upstream response
+        if: steps.preflight.outputs.reachable != 'true' && steps.preflight.outputs.retryable != 'true'
+        run: |
+          echo "data.gov.gr returned a permanent preflight response: ${{ steps.preflight.outputs.status }}" >&2
+          exit 1
       - uses: actions/setup-go@v5
+        if: steps.preflight.outputs.reachable == 'true'
         with:
           go-version-file: go.mod
       - run: go build -o atrt ./cmd/atrt
+        if: steps.preflight.outputs.reachable == 'true'
       - id: snap
+        if: steps.preflight.outputs.reachable == 'true'
         run: ./atrt snapshot --if-changed=${{ inputs.force != true }} --work work --out dist --site site
       - name: Close resolved upstream block
-        if: success()
+        if: steps.preflight.outputs.reachable == 'true' && success()
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,7 +77,7 @@ jobs:
             gh issue close "$number" --reason completed --comment "Resolved: the primary GitHub runner reached data.gov.gr and completed the snapshot."
           done <<< "$numbers"
       - name: Alert when the published GTFS has expired
-        if: steps.snap.outputs.expires != ''
+        if: steps.preflight.outputs.reachable == 'true' && steps.snap.outputs.expires != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,7 +94,7 @@ jobs:
             fi
           fi
       - name: Close resolved GTFS expiry alerts
-        if: steps.snap.outputs.expires != ''
+        if: steps.preflight.outputs.reachable == 'true' && steps.snap.outputs.expires != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,7 +111,7 @@ jobs:
             gh issue close "$number" --reason completed --comment "Resolved automatically: the published OASA GTFS now expires on $EXPIRES (checked $today)."
           done <<< "$numbers"
       - name: Publish release assets
-        if: steps.snap.outputs.changed == 'true'
+        if: steps.preflight.outputs.reachable == 'true' && steps.snap.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -123,7 +122,7 @@ jobs:
           gh release upload gtfs-snapshot dist/manifest.json --clobber
           cat dist/manifest.json
       - name: Rebuild static data for a docs-only deployment
-        if: steps.snap.outputs.changed != 'true' && github.event_name == 'push'
+        if: steps.preflight.outputs.reachable == 'true' && steps.snap.outputs.changed != 'true' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -137,20 +136,20 @@ jobs:
           # Publish the release's manifest, not the rebuilt one (other built_at and checksum).
           cp release/manifest.json dist/manifest.json
       - name: Prepare Pages
-        if: steps.snap.outputs.changed == 'true' || github.event_name == 'push'
+        if: steps.preflight.outputs.reachable == 'true' && (steps.snap.outputs.changed == 'true' || github.event_name == 'push')
         run: |
           cp dist/manifest.json site/static/v1/manifest.json
           cp docs/openapi/index.html docs/openapi/openapi.yaml site/
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
-        if: steps.snap.outputs.changed == 'true' || github.event_name == 'push'
+        if: steps.preflight.outputs.reachable == 'true' && (steps.snap.outputs.changed == 'true' || github.event_name == 'push')
       - uses: actions/upload-pages-artifact@v3
-        if: steps.snap.outputs.changed == 'true' || github.event_name == 'push'
+        if: steps.preflight.outputs.reachable == 'true' && (steps.snap.outputs.changed == 'true' || github.event_name == 'push')
         with:
           path: site
   upstream-blocked:
-    needs: [preflight-primary, preflight-secondary]
-    if: ${{ !cancelled() && needs.preflight-primary.outputs.reachable == 'false' }}
+    needs: [build, preflight-secondary]
+    if: ${{ !cancelled() && needs.build.outputs.reachable == 'false' && needs.build.outputs.retryable == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -158,13 +157,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Record upstream block
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          PRIMARY_STATUS: ${{ needs.preflight-primary.outputs.status }}
+          PRIMARY_STATUS: ${{ needs.build.outputs.status }}
           SECONDARY_STATUS: ${{ needs.preflight-secondary.outputs.status }}
-        run: scripts/gtfs-upstream-alert.sh
+        run: |
+          scripts/gtfs-upstream-alert.sh
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo 'The docs push cannot deploy while data.gov.gr is blocked.' >&2
+            exit 1
+          fi
   deploy:
     needs: build
     if: needs.build.outputs.pages == 'true'

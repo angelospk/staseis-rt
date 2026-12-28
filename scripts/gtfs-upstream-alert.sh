@@ -24,7 +24,7 @@ if [[ -n "$existing" ]]; then
   mapfile -t numbers <<< "$existing"
 fi
 if ((${#numbers[@]} > 0)); then
-  # Keep one quiet issue open. The run URL and statuses remain in the job log.
+  gh issue edit "${numbers[0]}" --body "$body"
   for duplicate in "${numbers[@]:1}"; do
     gh issue close "$duplicate" --reason completed --comment "Closed duplicate upstream-block alert."
   done
