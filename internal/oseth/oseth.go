@@ -104,6 +104,10 @@ func (f *flex) UnmarshalJSON(b []byte) error {
 		*f = flex(v)
 		return nil
 	}
+	if _, err := strconv.ParseUint(string(b), 10, 64); err != nil {
+		*f = "" // an object or boolean isn't an id
+		return nil
+	}
 	*f = flex(b)
 	return nil
 }
@@ -125,7 +129,7 @@ func (n *num) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-type routeInfo struct {
+type envelope struct {
 	Data       json.RawMessage `json:"data"`
 	Error      string          `json:"error"`
 	StatusCode int             `json:"status_code"`
@@ -133,12 +137,19 @@ type routeInfo struct {
 
 // RouteVehicles returns the vehicles OSETH reports on one route and shape.
 func (c *Client) RouteVehicles(ctx context.Context, routeID, shapeID string) ([]Vehicle, error) {
+	return paced(ctx, c, func() ([]Vehicle, error) {
+		return c.routeVehicles(ctx, routeID, shapeID)
+	})
+}
+
+// Both endpoints consume the same slots, backoff and counters. A cancelled wait isn't a call.
+func paced[T any](ctx context.Context, c *Client, fetch func() ([]T, error)) ([]T, error) {
 	if err := c.Pacer.Wait(ctx); err != nil {
 		return nil, err
 	}
 	c.requests.Add(1)
 	start := time.Now()
-	vs, err := c.routeVehicles(ctx, routeID, shapeID)
+	vs, err := fetch()
 	c.Pacer.Report(time.Since(start), err)
 	if err != nil {
 		c.errors.Add(1)
@@ -148,9 +159,8 @@ func (c *Client) RouteVehicles(ctx context.Context, routeID, shapeID string) ([]
 	return vs, err
 }
 
-func (c *Client) routeVehicles(ctx context.Context, routeID, shapeID string) ([]Vehicle, error) {
-	q := url.Values{"shapeId": {shapeID}, "language": {"el"}}
-	u := c.BaseURL + "/route/" + url.PathEscape(routeID) + "/info?" + q.Encode()
+func (c *Client) data(ctx context.Context, kind, id, u string) ([]byte, error) {
+	label := kind + " " + id
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
@@ -158,30 +168,43 @@ func (c *Client) routeVehicles(ctx context.Context, routeID, shapeID string) ([]
 	req.Header.Set("User-Agent", telematics.UserAgent)
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("route %s: %w", routeID, err)
+		return nil, fmt.Errorf("%s: %w", label, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("route %s: HTTP %d", routeID, resp.StatusCode)
+		return nil, &telematics.HTTPError{Act: label, Status: resp.StatusCode}
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
-		return nil, fmt.Errorf("route %s: %w", routeID, err)
+		return nil, fmt.Errorf("%s: %w", label, err)
 	}
-	var ri routeInfo
+	var ri envelope
 	if err := json.Unmarshal(body, &ri); err != nil {
-		return nil, fmt.Errorf("route %s: %w", routeID, err)
+		return nil, fmt.Errorf("%s: %w", label, err)
 	}
-	if ri.StatusCode != http.StatusOK {
+	if ri.StatusCode == http.StatusForbidden || ri.StatusCode == http.StatusTooManyRequests {
+		return nil, &telematics.HTTPError{Act: label, Status: ri.StatusCode}
+	}
+	if ri.StatusCode != http.StatusOK || kind == "stop" && ri.Error != "" {
 		// TM100002: no trip for this route and shape now. A normal empty answer, not a failure (#123).
-		if strings.Contains(ri.Error, `"TM100002"`) {
+		if kind == "route" && strings.Contains(ri.Error, `"TM100002"`) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("route %s: status %d %s", routeID, ri.StatusCode, ri.Error)
+		return nil, fmt.Errorf("%s: status %d %s", label, ri.StatusCode, ri.Error)
 	}
 	data := bytes.TrimSpace(ri.Data)
 	if len(data) == 0 || data[0] != '{' {
-		return nil, fmt.Errorf("route %s: data is not an object", routeID)
+		return nil, fmt.Errorf("%s: data is not an object", label)
+	}
+	return data, nil
+}
+
+func (c *Client) routeVehicles(ctx context.Context, routeID, shapeID string) ([]Vehicle, error) {
+	q := url.Values{"shapeId": {shapeID}, "language": {"el"}}
+	u := c.BaseURL + "/route/" + url.PathEscape(routeID) + "/info?" + q.Encode()
+	data, err := c.data(ctx, "route", routeID, u)
+	if err != nil || data == nil {
+		return nil, err
 	}
 	var d struct {
 		Vehicles []struct {

@@ -84,6 +84,8 @@ type world struct {
 	mapper    *match.RouteMapper
 	stopLines map[int32][]string // stop index -> the lines calling there
 
+	osethStops map[string]*osethStop // watched stop boards of this feed only; guarded by App.osethMu
+
 	modesOnce sync.Once
 	modes     map[string]string // line -> mode (/v2), built on first use
 	dirsOnce  sync.Once
