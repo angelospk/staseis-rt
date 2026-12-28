@@ -94,14 +94,14 @@ func TestSlot(t *testing.T) {
 		want int
 	}{
 		{mon0800, 8},
-		{time.Date(2026, 10, 17, 9, 0, 0, 0, time.UTC), 24 + 12},   // Saturday 12:00
-		{time.Date(2026, 10, 18, 9, 0, 0, 0, time.UTC), 2*24 + 12}, // Sunday 12:00
-		{time.Date(2026, 10, 18, 21, 30, 0, 0, time.UTC), 0},       // Monday 00:30 local
-		{time.Date(2026, 10, 26, 6, 0, 0, 0, time.UTC), 8},         // after the DST change: UTC+2
-		{time.Date(2026, 10, 28, 7, 0, 0, 0, time.UTC), 2*24 + 9},  // Ohi Day (Wed) -> Sunday 09:00
-		{time.Date(2026, 12, 25, 8, 0, 0, 0, time.UTC), 2*24 + 10}, // Christmas Day (Fri) -> Sunday 10:00
-		{time.Date(2026, 12, 26, 8, 0, 0, 0, time.UTC), 2*24 + 10}, // Dec 26 (Sat) -> Sunday 10:00
-		{time.Date(2026, 4, 13, 6, 0, 0, 0, time.UTC), 2*24 + 9},   // Easter Monday -> Sunday 09:00
+		{time.Date(2026, 10, 17, 9, 0, 0, 0, time.UTC), 24 + 12},    // Saturday 12:00
+		{time.Date(2026, 10, 18, 9, 0, 0, 0, time.UTC), 2*24 + 12},  // Sunday 12:00
+		{time.Date(2026, 10, 18, 21, 30, 0, 0, time.UTC), 0},        // Monday 00:30 local
+		{time.Date(2026, 10, 26, 6, 0, 0, 0, time.UTC), 8},          // after the DST change: UTC+2
+		{time.Date(2026, 10, 28, 7, 0, 0, 0, time.UTC), 2*24 + 9},   // Ohi Day (Wed) -> Sunday 09:00
+		{time.Date(2026, 12, 25, 8, 0, 0, 0, time.UTC), 2*24 + 10},  // Christmas Day (Fri) -> Sunday 10:00
+		{time.Date(2026, 12, 26, 8, 0, 0, 0, time.UTC), 2*24 + 10},  // Dec 26 (Sat) -> Sunday 10:00
+		{time.Date(2026, 4, 13, 6, 0, 0, 0, time.UTC), 2*24 + 9},    // Easter Monday -> Sunday 09:00
 		{time.Date(2026, 12, 25, 22, 30, 0, 0, time.UTC), 2*24 + 0}, // Sat Dec 26 00:30 local -> Sunday 00:00 (calendar date, not 04:00 service day)
 		{time.Date(2026, 12, 26, 22, 30, 0, 0, time.UTC), 2*24 + 0}, // Sun Dec 27 00:30 local -> Sunday 00:00
 		{time.Date(2026, 12, 27, 22, 30, 0, 0, time.UTC), 0},        // Mon Dec 28 00:30 local -> Weekday 00:00
