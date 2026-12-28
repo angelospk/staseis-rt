@@ -47,6 +47,7 @@ func serve(args []string) error {
 	motisURL := fs.String("motis-url", "", "MOTIS 2 base URL for /v2/plan, e.g. http://127.0.0.1:8080 (empty = off)")
 	planEngine := fs.String("plan-engine", "raptor", "athens, thessaloniki: planner of /v2/plan: raptor, shadow (raptor answers, MOTIS compared in the log) or motis (needs --motis-url)")
 	motisTimeout := fs.Duration("motis-timeout", motis.DefaultTimeout, "how long a plan waits for MOTIS")
+	arrivalRange := fs.Bool("arrival-range", true, "add at_low, at_high and waiting to live Athens stop-board rows (/v1/stops/{id})")
 	fs.Parse(args)
 	if *motisTimeout <= 0 {
 		return fmt.Errorf("--motis-timeout must be positive")
@@ -111,7 +112,8 @@ func serve(args []string) error {
 		ReleaseURL: *releaseURL, GTFSZip: *gtfsZip, GTFSCKANURL: *gtfsCKAN, TelematicsURL: *telURL, OSETHRPS: *osethRPS, City: city.ID, OASTHSalt: salt, Proxy: *proxy, ReleaseCheck: *check, ExportToken: exportToken, HistoryMaxBytes: histBytes,
 		STASYURL: *stasyURL, SuburbanURL: *suburbanURL, MPassURL: *mpassURL,
 		MotisURL: *motisURL, PlanEngine: *planEngine, MotisTimeout: *motisTimeout,
-		Sched: sched.DefaultConfig(), HistoryKeep: histKeep}, log)
+		ArrivalRange: *arrivalRange,
+		Sched:        sched.DefaultConfig(), HistoryKeep: histKeep}, log)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	err = app.Run(ctx)

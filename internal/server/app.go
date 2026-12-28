@@ -65,6 +65,7 @@ type Config struct {
 	Proxy         string        // proxy URL for OASA requests, e.g. socks5h://127.0.0.1:40001 ("" = direct)
 	ReleaseCheck  time.Duration // how often to look for a new snapshot
 	ExportToken   string        // bearer token of /internal/plan-gtfs.zip ("" = the endpoint is 404); never logged
+	ArrivalRange  bool          // add at_low, at_high and waiting to live Athens stop-board rows (--arrival-range, default on in serve)
 	Sched         sched.Config
 	// Fix history (docs/superpowers/specs/2026-10-06-fix-history.md): off when HistoryMaxBytes is 0.
 	HistoryMaxBytes int64
