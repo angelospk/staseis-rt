@@ -4,7 +4,7 @@ The single place to learn what we measure about bus service quality, what each c
 what the user sees, and what comes next. **Keep it current.** Any change to stats, quality
 measures or their display updates this file in the same PR or commit (see "How to update").
 
-Last update: 2026-12-17 (Athens history across stop suspensions, #241).
+Last update: 2026-12-28 (arrival range on Athens stop boards #269; private Athens GPS archive #264).
 
 ## Sources
 
@@ -195,6 +195,11 @@ Agreed design (Harold, 2026-11-13; mockup `athens-transit-map/docs/mockups/quali
 by v3 above: neutral copy, level meter instead of words like «Αραιά»;
 the first, rejected one is `quality-v1-rejected.html`: too much information, unclear words):
 
+- **Arrival range (Athens, contract rev 28, #269)**: live `GET /v1/stops/{id}` rows of OASA buses
+  carry `at_low`/`at_high`, where `half = round(35 + 0.14*eta + 0.35*max(0, age-90))`,
+  `at_low = max(now, at-half)` and `at_high = at+half`; only matched buses not waiting at their
+  first stop, fix age <= 120 s, eta <= 20 min. A bus waiting at its first stop carries
+  `waiting: true` only. Clients show 3–10′ as a range and 11′+ or waiting as `~N′`.
 - **One scale, three levels, the same meaning everywhere**: green = normal, yellow = a little
   worse, red = much worse; grey = unknown. Always compared with the **usual** for the same
   hour and day type.

@@ -140,7 +140,8 @@ A map view at MapLibre zoom 13 needs 2-15 tiles of 1-8 KB (gzip) instead of the 
 stop sign, since rev 21, missing when the stop has none), the `lines` that call
 there and `arrivals`, soonest first, up to 60 min ahead, at most 3 per line and variant. Each has
 `line`, `headsign`, `variant`, `vehicle`, `eta_s`, `at`, `delay_s`, `position_at`, `source`,
-`trip_id`, `scheduled`, `stops_away` and `distance_m`.
+`trip_id`, `scheduled`, `stops_away` and `distance_m` (and, rev 28, optional `at_low`, `at_high`
+and `waiting`).
 
 - `source: live`: a bus of those lines that still has the stop ahead, from a fix of the last
   5 minutes. `at` is its fix plus the driving time to the stop (typical speeds per 200 m of the
@@ -149,6 +150,12 @@ there and `arrivals`, soonest first, up to 60 min ahead, at most 3 per line and 
   `trip_id`. A bus not past the stop by its last fix is never overdue: late, it is due now.
 - `source: schedule`: a trip that has not left yet and has no bus (`vehicle` is `""`). None
   while the static GTFS is expired.
+- `at_low`, `at_high` (rev 28, optional): the arrival range of a live matched Athens OASA bus row in
+  Unix seconds (`now <= at_low <= at <= at_high`), sent only while the fix age is at most 120 s and
+  the arrival is at most 20 min ahead. `waiting: true` marks a live matched bus waiting at its first
+  stop and omits the range. Absent on schedule rows, other cities, `/v2`, MCP and when
+  `--arrival-range` is off. The formula is in [`QUALITY.md`](QUALITY.md) and
+  [`CONTRACT.md`](CONTRACT.md#get-v1stopsstop_id-rev-8).
 
 The request raises the polling priority of the stop's lines that have a live bus in
 `arrivals`; a line with none keeps its usual rate. No OASA request of its own. Cached 15 s.
