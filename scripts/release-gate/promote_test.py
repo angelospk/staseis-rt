@@ -159,6 +159,9 @@ class State:
         self.jobs = {}
         self.compare = {}
         self.requests = []
+        self.ci_polls = 0
+        self.complete_ci_after = None
+        self.advance_main_after = None
 
     def add_ci_run(self, sha=SHA, *, run_id=100, number=12, attempt=1,
                    status="completed", conclusion="success", event="push",
@@ -204,6 +207,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == f"/repos/{REPO}/commits/main":
             return self.send_json(200, {"sha": state.main_sha})
         if path == f"/repos/{REPO}/actions/workflows/ci.yml/runs":
+            state.ci_polls += 1
+            if state.complete_ci_after is not None and state.ci_polls > state.complete_ci_after:
+                for run in state.ci_runs:
+                    run["status"] = "completed"
+                    run["conclusion"] = "success"
+            if state.advance_main_after is not None and state.ci_polls > state.advance_main_after:
+                state.main_sha = NEW_SHA
             runs = state.ci_runs[start:start + per_page]
             return self.send_json(200, {"total_count": len(state.ci_runs), "workflow_runs": runs})
         if path == f"/repos/{REPO}/actions/workflows/promote.yml/runs":
@@ -304,6 +314,8 @@ class PromoteTestBase(unittest.TestCase):
             "PROMOTE_INPUT_REASON": input_reason,
             "PROMOTE_INPUT_EMERGENCY": input_emergency,
             "GITHUB_STEP_SUMMARY": str(self.summary),
+            "PROMOTE_CI_WAIT_SECONDS": "0",
+            "PROMOTE_CI_POLL_INTERVAL_SECONDS": "0",
         })
         if docker:
             env.update(docker.env)
@@ -437,6 +449,33 @@ class WindowAndScheduleTest(PromoteTestBase):
 
 
 class PlanPolicyTest(PromoteTestBase):
+    def test_in_progress_ci_is_rechecked_until_success(self):
+        self.gh.state.add_ci_run(sha=SHA, status="in_progress", conclusion=None)
+        self.gh.state.complete_ci_after = 1
+        env = self.base_env()
+        env["PROMOTE_CI_WAIT_SECONDS"] = "1"
+        env["PROMOTE_CI_POLL_INTERVAL_SECONDS"] = "0"
+        self.output.write_text("")
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "plan", "--now", "2026-12-18T01:07:00Z",
+             "--output", str(self.output)], env=env, text=True, capture_output=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(parse_output(self.output).get("action"), "build")
+        self.assertEqual(self.gh.state.ci_polls, 2)
+
+    def test_main_advance_during_ci_wait_is_rejected(self):
+        self.gh.state.add_ci_run(sha=SHA, status="in_progress", conclusion=None)
+        self.gh.state.complete_ci_after = 1
+        self.gh.state.advance_main_after = 1
+        env = self.base_env()
+        env["PROMOTE_CI_WAIT_SECONDS"] = "1"
+        env["PROMOTE_CI_POLL_INTERVAL_SECONDS"] = "0"
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "plan", "--now", "2026-12-18T01:07:00Z",
+             "--output", str(self.output)], env=env, text=True, capture_output=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("changed while waiting", proc.stderr)
+
     def test_missing_failed_or_in_progress_ci_rejects(self):
         for label, kwargs in (
             ("failed", dict(conclusion="failure")),

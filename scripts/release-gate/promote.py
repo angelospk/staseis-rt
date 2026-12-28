@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -33,6 +34,8 @@ ATHENS = zoneinfo.ZoneInfo("Europe/Athens")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 LOCAL_IMAGE_ID_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+CI_WAIT_SECONDS = float(os.environ.get("PROMOTE_CI_WAIT_SECONDS", "300"))
+CI_POLL_INTERVAL_SECONDS = float(os.environ.get("PROMOTE_CI_POLL_INTERVAL_SECONDS", "5"))
 
 
 class PolicyError(RuntimeError):
@@ -175,44 +178,51 @@ def validate_workflow_run(run, gh, workflow, event, branch, sha=None):
     return run
 
 
-def fetch_ci(gh, sha):
-    data = gh.get(
-        f"/repos/{gh.repository}/actions/workflows/ci.yml/runs",
-        {"head_sha": sha, "branch": "main", "event": "push", "per_page": 100},
-    )
-    require(isinstance(data, dict) and isinstance(data.get("workflow_runs"), list),
-            "invalid CI runs response")
-    runs = [run for run in data["workflow_runs"]
-            if isinstance(run, dict) and run.get("path") == CI_WORKFLOW]
-    require(runs, f"no ci.yml run found for {sha}")
-    latest = max(runs, key=lambda run: (
-        run.get("run_number") if type(run.get("run_number")) is int else -1,
-        run.get("id") if type(run.get("id")) is int else -1,
-    ))
-    validate_workflow_run(latest, gh, CI_WORKFLOW, "push", "main", sha)
-    jobs = fetch_jobs(gh, latest["id"], latest["run_attempt"])
-    results = {}
-    for job in jobs:
-        if not isinstance(job, dict):
-            raise PolicyError("invalid CI job")
-        name = job.get("name")
-        if name not in REQUIRED_JOBS:
-            continue
-        if job.get("run_attempt") is not None:
-            require(job.get("run_attempt") == latest["run_attempt"],
-                    "CI job belongs to another attempt")
-        require(job.get("status") == "completed" and job.get("conclusion") == "success",
-                f"required CI job {name} did not succeed")
-        results[name] = "success"
-    missing = [name for name in REQUIRED_JOBS if name not in results]
-    require(not missing, f"required CI job missing: {', '.join(missing)}")
-    return {
-        "id": latest["id"],
-        "attempt": latest["run_attempt"],
-        "number": latest["run_number"],
-        "sha": sha,
-        "jobs": results,
-    }
+def fetch_ci(gh, sha, *, wait=True):
+    deadline = time.monotonic() + (CI_WAIT_SECONDS if wait else 0)
+    while True:
+        data = gh.get(
+            f"/repos/{gh.repository}/actions/workflows/ci.yml/runs",
+            {"head_sha": sha, "branch": "main", "event": "push", "per_page": 100},
+        )
+        require(isinstance(data, dict) and isinstance(data.get("workflow_runs"), list),
+                "invalid CI runs response")
+        runs = [run for run in data["workflow_runs"]
+                if isinstance(run, dict) and run.get("path") == CI_WORKFLOW]
+        require(runs, f"no ci.yml run found for {sha}")
+        latest = max(runs, key=lambda run: (
+            run.get("run_number") if type(run.get("run_number")) is int else -1,
+            run.get("id") if type(run.get("id")) is int else -1,
+        ))
+        if latest.get("status") == "completed":
+            validate_workflow_run(latest, gh, CI_WORKFLOW, "push", "main", sha)
+            jobs = fetch_jobs(gh, latest["id"], latest["run_attempt"])
+            results = {}
+            for job in jobs:
+                if not isinstance(job, dict):
+                    raise PolicyError("invalid CI job")
+                name = job.get("name")
+                if name not in REQUIRED_JOBS:
+                    continue
+                if job.get("run_attempt") is not None:
+                    require(job.get("run_attempt") == latest["run_attempt"],
+                            "CI job belongs to another attempt")
+                require(job.get("status") == "completed" and
+                        job.get("conclusion") == "success",
+                        f"required CI job {name} did not succeed")
+                results[name] = "success"
+            missing = [name for name in REQUIRED_JOBS if name not in results]
+            require(not missing, f"required CI job missing: {', '.join(missing)}")
+            return {
+                "id": latest["id"],
+                "attempt": latest["run_attempt"],
+                "number": latest["run_number"],
+                "sha": sha,
+                "jobs": results,
+            }
+        if time.monotonic() >= deadline:
+            validate_workflow_run(latest, gh, CI_WORKFLOW, "push", "main", sha)
+        time.sleep(CI_POLL_INTERVAL_SECONDS)
 
 
 def list_promote_runs(gh):
@@ -464,6 +474,7 @@ def plan(gh, now, event, ref, input_sha, input_reason, input_emergency, output_p
         )
     ensure_candidate_newer(gh, latest, sha)
     ci = fetch_ci(gh, sha)
+    require(fetch_main_sha(gh) == sha, "main SHA changed while waiting for CI")
     write_summary(
         f"plan: build {sha} from ci run {ci['id']} attempt {ci['attempt']} "
         f"(number {ci['number']})"
@@ -498,7 +509,7 @@ def promote(gh, now, event, ref, input_reason, input_emergency, sha, digest,
                 "manual promotion requires emergency type outage or security")
     main_sha = fetch_main_sha(gh)
     require(main_sha == sha, "main SHA changed during build")
-    ci = fetch_ci(gh, sha)
+    ci = fetch_ci(gh, sha, wait=False)
     require((ci["id"], ci["attempt"], ci["number"]) ==
             (ci_run_id, ci_attempt, ci_number),
             "CI run/attempt changed during build")
