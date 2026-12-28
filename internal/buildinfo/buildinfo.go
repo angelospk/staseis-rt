@@ -5,7 +5,7 @@ package buildinfo
 import "runtime/debug"
 
 // ContractRev is the contract revision the server implements (docs/CONTRACT.md).
-const ContractRev = 28
+const ContractRev = 29
 
 // Revision is the git commit of the build. The image build sets it:
 // -ldflags "-X github.com/angelospk/athens-transit-rt/internal/buildinfo.Revision=<sha>".

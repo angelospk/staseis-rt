@@ -186,7 +186,7 @@ Full field rules: [`CONTRACT.md`](CONTRACT.md#unified-api-v2-rev-8); terms:
 | `GET /v2/vehicles/suburban` | suburban trains (opens the railway.gov.gr stream) | 5 s with trains, else 15 s |
 | `GET /v2/runs/{id}` | one Run (a trip of one day) with every stop and its time | 15 s |
 | `GET /v2/alerts` | service disruptions (rev 13): OASA notices and strikes | 5 min |
-| `GET /v2/plan` | trips from a point to a point with transfers, from the timetables (rev 16) | 1 min |
+| `GET /v2/plan` | trips from a point to a point with transfers, with tracked Athens buses (rev 29) | 15 s live, otherwise 1 min |
 | `GET /v2/municipal` | municipal bus routes and stops from OpenStreetMap (rev 18), no times | 1 day |
 
 - **Ids** are `<source>:<native>` and must be percent-encoded in a URL: `oasa:040`,
@@ -270,12 +270,12 @@ curl -s https://transit.haroldpoi.dev/v2/alerts \
 
 `GET /v2/plan?from=<lat,lon>&to=<lat,lon>[&after=<unix>][&last=true][&n=1-5]` plans trips inside
 Attica: a walk to a Stop, one to four rides of any mode with walks between them, and a walk to
-the end. It reads the timetables only (`source: timetable`; open a ride's `run` with
-`/v2/runs/{id}` for its live state). `last=true` gives the last `n` options of the service day
-(03:00 to 03:00 Athens time), else the first `n` within 3 h of `after` (default now). An option
+the end. A matched Athens bus can use its live departure (`source: live`) with the planned
+ride duration. Other rides keep `source: timetable`. `last=true` gives the last `n` options of the service day
+(03:00 to 03:00 Athens time), otherwise up to `n` ranked options from `after` (default now). An option
 is left out when another leaves no earlier, arrives no later and has no more transfers. Walks are
 the straight line × 1.3 at 1.2 m/s (+120 s at a metro or suburban Stop), up to 1000 m at the ends
-and 500 m between rides, with at least 60 s of waiting before each later ride. `walk_only` is the
+and 500 m between rides, with up to 60 s of protected transfer time depending on the planned gap. `walk_only` is the
 walk when the points are at most 1000 m apart. Every leg has a `shape` for a route map. Errors:
 `modes=bus,metro,tram,suburban` (any of them; `bus` covers trolleys) keeps only rides of those modes; without it, all.
 

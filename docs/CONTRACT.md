@@ -14,7 +14,8 @@ Source of truth: `athens-transit-rt/docs/CONTRACT.md`. The frontend keeps a copy
   frontend repo by whoever made it (backend thread opens the copy as a commit or
   issue on the frontend repo).
 
-Revision: 28 (2026-12-28): live matched Athens OASA bus rows of `GET /v1/stops/{stop_id}` get
+Revision: 29 (2026-12-28): Athens bus rides in `/v2/plan` can carry live departures (§9).
+rev 28 (2026-12-28): live matched Athens OASA bus rows of `GET /v1/stops/{stop_id}` get
 `at_low` and `at_high` (the arrival range, Unix seconds) and `waiting` (`true` while the bus waits
 at its first stop; no range); absent when not known or when `--arrival-range` is off
 ([below](#get-v1stopsstop_id-rev-8));
@@ -1126,8 +1127,15 @@ Rules:
   Modes of the rides, in ride order, without repeats.
 - **Ride leg**: `line`, `mode`, `headsign` as in the Line and Run; `run` is the Run id
   (§3), so the client can open `/v2/runs/{id}` for its live state; `hops` is the number of
-  stops the ride moves past, the last one included. `source` is always `timetable` in rev 16:
-  times are the timetable's, never live. A bus on an expired GTFS has the times of OASA's
+  stops the ride moves past, the last one included. The default `source` is `timetable`.
+  Since rev 29, after selecting options, both engines use `live` for an Athens bus ride
+  with one tracked vehicle on that trip, service day, line, headsign and boarding stop.
+  The scheduled departures must differ by less than a minute. Live departures include
+  the scheduled dwell at the boarding stop. The ride keeps its planned duration and run id. The adjacent walks move with
+  the ride (only the following walk at a transfer). All tracked departures are applied together.
+  Options with an unreachable first ride or missed transfer are removed, even if none
+  remain. The planner keeps the original ranking among surviving options. Last departures (`last=true`) stay on the timetable.
+  Live responses cache for at most 15 seconds. A bus on an expired GTFS has the times of OASA's
   daily schedule (departure from the first stop plus the stop's offset in the GTFS trip that
   stands for it, as `/v2/stops/{id}` timetable Arrivals have).
 - **Walk leg**: `distance_m` is the straight line × 1.3, whole metres; the walk takes
@@ -1137,17 +1145,16 @@ Rules:
   Stops up to 500 m apart. A change at the same Stop is a walk of 0 m that takes 0 s, or 120 s
   at a metro or suburban Stop (to another platform; the 120 s is counted once).
 - **Leg times**: a walk's `arrive_at` is its `depart_at` plus its time. A ride's `depart_at`
-  and `arrive_at` are the timetable's. A walk after a ride starts at the ride's `arrive_at`.
-  The gap between a walk's `arrive_at` and the next ride's `depart_at` is waiting: at least
-  60 s at a transfer (the transfer buffer), and 0 s before the first ride (the first walk
-  starts as late as it can).
+  and `arrive_at` include any live shift. A walk after a ride starts at the ride's `arrive_at`.
+  The gap between a walk's `arrive_at` and the next ride's `depart_at` is waiting. At transfers, preserve 60 s
+  or the original gap if shorter (MOTIS may include change time in the walk). The first
+  walk starts as late as it can.
 - **Which options**: at most 3 transfers (4 rides). An option is left out when another leaves
   `from` at the same time or later, arrives at `to` at the same time or earlier, and has no
   more transfers. At equal times and transfers only one is returned; which one is not fixed.
   `last=true` gives the `n` options that leave latest (some may arrive after 03:00);
-  `last=false` the `n` options that leave first, looking at most 3 h past `after`. The `n` are
-  picked first (ties: earlier arrival, then fewer transfers); the list is then sorted by
-  `depart_at`, then `arrive_at`, then `transfers`. Fewer than `n` (or none) when
+  those options are sorted by departure, arrival and transfers. With `last=false` the
+  planner ranks options by duration, waiting and transfer penalties before live updates. Fewer than `n` (or none) when
   fewer exist: `200` with `itineraries: []` after the last run of the day.
 - **`shape`** (every leg, for the route map): `[[lat, lon], …]`, 5 decimals, at least 2 points.
   A ride: its Pattern `shape` cut from the board Stop to the alight Stop (the stops' nearest
@@ -1155,7 +1162,7 @@ Rules:
   A walk: in rev 16 the straight line from its start to its end (clients draw it dotted); a
   later rev may give the path along streets with the same key. The first and last point of a
   leg are its `from` and `to` points.
-- **Live state and Plan B (client rules)**: the plan is timetable only. For the first ride the
+- **Live state and Plan B (client rules)**: for a first ride still on the timetable, the
   client reads `/v2/stops/{from.stop}` and takes the Arrival with the ride's `run` (else the
   first one of the same `line` and `headsign` at or after the ride's `depart_at`); "leave in X"
   is that Arrival's `at` − the first walk's time − now. When the user would miss it, the next
@@ -1173,7 +1180,7 @@ Rules:
   - a walk's `shape` follows the streets (still 5 decimals, first and last point on the leg's
     `from` and `to`), and `distance_m` is the street length, not the straight line × 1.3.
   - walks and rides honour the same 2 min change time at a metro or suburban Stop (the §9
-    transfer rules); a ride's `source` is still `timetable`.
+    transfer rules).
   - a ride that starts or ends at a metro Stop counts the walk to or from the platform: the
     first walk starts, and the last one ends, that many seconds earlier or later (when the
     server knows them; else the times are MOTIS's).
