@@ -31,6 +31,7 @@ type planPlace struct {
 }
 
 type planLeg struct {
+	Source    string       `json:"source"`
 	Kind      string       `json:"kind"`
 	Line      string       `json:"line"`
 	Mode      string       `json:"mode"`

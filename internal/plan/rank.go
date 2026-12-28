@@ -191,3 +191,26 @@ func RankAndGroup(its []Itinerary, n int) []Itinerary {
 	}
 	return out
 }
+
+// NonDominated keeps the first option for ties and removes options
+// beaten on departure, arrival or transfers without a trade-off.
+func NonDominated(in []Itinerary) []Itinerary {
+	keep := in[:0:0]
+	for i, a := range in {
+		dominated := false
+		for j, b := range in {
+			if i == j || b.DepartAt < a.DepartAt || b.ArriveAt > a.ArriveAt || b.Transfers > a.Transfers {
+				continue
+			}
+			same := b.DepartAt == a.DepartAt && b.ArriveAt == a.ArriveAt && b.Transfers == a.Transfers
+			if !same || j < i {
+				dominated = true
+				break
+			}
+		}
+		if !dominated {
+			keep = append(keep, a)
+		}
+	}
+	return keep
+}

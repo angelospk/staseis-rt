@@ -382,6 +382,7 @@ type Step struct {
 
 // Leg is a walk or a ride (contract §9); MarshalJSON writes the keys of its kind only.
 type Leg struct {
+	Live      bool // departure from a matched vehicle
 	Kind      string
 	From, To  Place
 	DepartAt  int64
@@ -413,6 +414,10 @@ func (l Leg) MarshalJSON() ([]byte, error) {
 			Steps     []Step       `json:"steps,omitempty"`
 		}{l.Kind, l.From, l.To, l.DepartAt, l.ArriveAt, l.DistanceM, l.Shape, l.Steps})
 	}
+	source := "timetable"
+	if l.Live {
+		source = "live"
+	}
 	return json.Marshal(struct {
 		Kind     string       `json:"kind"`
 		Line     string       `json:"line"`
@@ -427,7 +432,7 @@ func (l Leg) MarshalJSON() ([]byte, error) {
 		Hops     int          `json:"hops"`
 		Source   string       `json:"source"`
 		Shape    [][2]float64 `json:"shape"`
-	}{l.Kind, l.Line, l.AltLines, l.Mode, l.Headsign, l.Run, l.From, l.To, l.DepartAt, l.ArriveAt, l.Hops, "timetable", l.Shape})
+	}{l.Kind, l.Line, l.AltLines, l.Mode, l.Headsign, l.Run, l.From, l.To, l.DepartAt, l.ArriveAt, l.Hops, source, l.Shape})
 }
 
 // Itinerary is one option from `from` to `to`.
