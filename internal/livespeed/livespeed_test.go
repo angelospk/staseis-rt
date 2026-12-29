@@ -1,10 +1,13 @@
 package livespeed
 
 import (
+	"fmt"
 	"math"
+	"sync"
 	"testing"
 
 	"github.com/angelospk/athens-transit-rt/internal/geo"
+	"github.com/angelospk/athens-transit-rt/internal/segspeed"
 )
 
 // A straight 2 km road eastwards.
@@ -142,8 +145,235 @@ func TestNilGridKnowsNoTraffic(t *testing.T) {
 	if got := g.Blend([]*float64{&five}, east, 0, 0); len(got) != 1 || got[0] != &five {
 		t.Fatalf("%v", got)
 	}
+	if _, ok := g.Over(east, 0, 100, &five, 0); ok {
+		t.Fatal("nil grid returned live speed from Over")
+	}
+	g.Pass("a", east, 0, 100, 0, 20)
 	g.Prune(0)
 	if g.Cells() != 0 {
 		t.Fatal("cells in a nil grid")
 	}
+}
+
+func TestShortAndNilPolylineGuards(t *testing.T) {
+	g := New()
+	five := 5.0
+	typical := []*float64{&five}
+	for _, line := range []*geo.Polyline{
+		nil,
+		{},
+		geo.NewPolyline([][2]float64{{10, 20}}),
+	} {
+		g.Pass("a", line, 0, 100, 0, 20)
+		if g.Cells() != 0 {
+			t.Fatalf("short/nil polyline added cells")
+		}
+		if got := g.Blend(typical, line, 0, 100); len(got) != 1 || got[0] != &five {
+			t.Fatalf("Blend modified typical on short/nil polyline: %v", got)
+		}
+		if _, ok := g.Over(line, 0, 100, &five, 100); ok {
+			t.Fatal("Over returned ok on short/nil polyline")
+		}
+	}
+}
+
+// referenceStepSpeed computes stepSpeed directly via Polyline.At for parity testing.
+func referenceStepSpeed(g *Grid, line *geo.Polyline, from, to float64, typical *float64, now int64) (float64, bool) {
+	m, secs, live := 0.0, 0.0, false
+	for a := from; a < to; a += pieceM {
+		b := math.Min(a+pieceM, to)
+		mid := (a + b) / 2
+		p0, p1 := line.At(mid-5), line.At(mid+5)
+		k := cellOf(line.At(mid), sector(p1[0]-p0[0], p1[1]-p0[1]))
+		v, ok := g.speedAt(k, now)
+		switch {
+		case ok && typical != nil:
+			v = LiveWeight*v + (1-LiveWeight)**typical
+		case typical != nil:
+			v = *typical
+		case !ok:
+			continue
+		}
+		live = live || ok
+		m += b - a
+		secs += (b - a) / math.Max(v, segspeed.MinBinSpeed)
+	}
+	if !live || secs == 0 {
+		return 0, false
+	}
+	return m / secs, true
+}
+
+func referenceBlend(g *Grid, typical []*float64, line *geo.Polyline, s float64, now int64) []*float64 {
+	if g == nil || line == nil || len(line.XY) < 2 {
+		return typical
+	}
+	length := line.Length()
+	var out []*float64
+	seen := false
+	for k := 0; k < segspeed.NSteps; k++ {
+		start := s + float64(k)*segspeed.StepM
+		if start >= length {
+			break
+		}
+		var v *float64
+		if k < len(typical) {
+			v = typical[k]
+		}
+		if b, ok := referenceStepSpeed(g, line, start, math.Min(start+segspeed.StepM, length), v, now); ok {
+			b = math.Max(segspeed.MinBinSpeed, math.Round(b*10)/10)
+			v = &b
+		}
+		seen = seen || v != nil
+		out = append(out, v)
+	}
+	if !seen {
+		return nil
+	}
+	return out
+}
+
+func TestPolyCursorParity(t *testing.T) {
+	// Multi-vertex polyline with turns and duplicate zero-span vertices at start, middle, and end.
+	line := geo.NewPolyline([][2]float64{
+		{0, 0},
+		{0, 0},
+		{120, 0},
+		{120, 0},
+		{120, 260},
+		{310, 450},
+		{310, 450},
+		{500, 450},
+		{500, 450},
+	})
+	length := line.Length()
+
+	// Monotonic sweep from below 0 to past length.
+	cur := newPolyCursor(line, -20)
+	for d := -20.0; d <= length+30; d += 3.5 {
+		got := cur.at(d)
+		want := line.At(d)
+		if got != want {
+			t.Fatalf("at(%.2f): got %v want %v", d, got, want)
+		}
+	}
+
+	// Exact vertex distances and non-monotonic queries.
+	queries := []float64{-5, 0, 120, 0, length, length + 10, 120, 120.0001, 380, 10, length}
+	cur = newPolyCursor(line, 250)
+	for _, d := range queries {
+		got := cur.at(d)
+		want := line.At(d)
+		if got != want {
+			t.Fatalf("non-monotonic at(%.4f): got %v want %v", d, got, want)
+		}
+	}
+}
+
+func TestBlendAndOverParityMultiVertex(t *testing.T) {
+	// Route with 90° and 45° turns plus duplicate zero-span vertices.
+	route := geo.NewPolyline([][2]float64{
+		{0, 0},
+		{0, 0},
+		{250, 0},
+		{250, 0},
+		{250, 300},
+		{550, 600},
+		{550, 600},
+		{900, 600},
+		{900, 200},
+		{1200, 200},
+	})
+	g := New()
+	// Populate partial and overlapping passes at different speeds along the route.
+	pass(g, "v1", route, 0, 600, 6, 1000)
+	pass(g, "v2", route, 0, 600, 9, 1020)
+	pass(g, "v3", route, 500, 1300, 12, 1040)
+	pass(g, "v4", route, 500, 1300, 4, 1060)
+	// Also a short pass (< pieceM) near the end to exercise endpoint clamping.
+	length := route.Length()
+	g.Pass("v5", route, length-12, length, 1000, 1020)
+	g.Pass("v6", route, length-12, length, 1010, 1030)
+
+	six := 6.0
+	eight := 8.0
+	typical := []*float64{&six, nil, &eight, &six, nil, &eight}
+
+	for _, start := range []float64{-10, 0, 15, 240, 510, length - 40, length, length + 20} {
+		for _, typ := range [][]*float64{nil, typical} {
+			got := g.Blend(typ, route, start, 1060)
+			want := referenceBlend(g, typ, route, start, 1060)
+			if len(got) != len(want) {
+				t.Fatalf("Blend(start=%.1f) len=%d want=%d", start, len(got), len(want))
+			}
+			for i := range got {
+				if (got[i] == nil) != (want[i] == nil) {
+					t.Fatalf("Blend(start=%.1f)[%d] nil mismatch: got=%v want=%v", start, i, got[i], want[i])
+				}
+				if got[i] != nil && *got[i] != *want[i] {
+					t.Fatalf("Blend(start=%.1f)[%d]=%.6f want=%.6f", start, i, *got[i], *want[i])
+				}
+			}
+		}
+	}
+
+	ranges := [][2]float64{
+		{0, 100},
+		{0, length},
+		{15, 480},
+		{230, 820},
+		{length - 50, length + 20},
+		{length + 5, length + 25},
+	}
+	for _, r := range ranges {
+		for _, typ := range []*float64{nil, &six} {
+			gotV, gotOK := g.Over(route, r[0], r[1], typ, 1060)
+			wantV, wantOK := referenceStepSpeed(g, route, r[0], r[1], typ, 1060)
+			if gotOK != wantOK || (gotOK && math.Abs(gotV-wantV) > 1e-12) {
+				t.Fatalf("Over(%.1f..%.1f, typ=%v) = (%.12f, %v), want (%.12f, %v)", r[0], r[1], typ != nil, gotV, gotOK, wantV, wantOK)
+			}
+		}
+	}
+}
+
+func TestConcurrentReadWrite(t *testing.T) {
+	g := New()
+	route := geo.NewPolyline([][2]float64{
+		{0, 0}, {500, 0}, {500, 500}, {1000, 500}, {1000, 1000},
+	})
+	five := 5.0
+	typical := []*float64{&five, nil, &five}
+
+	var wg sync.WaitGroup
+	// Writers: Pass and Prune.
+	for w := 0; w < 4; w++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for i := 0; i < 100; i++ {
+				tEnd := int64(1000 + i*10)
+				s0 := float64((id*130 + i*17) % 1500)
+				g.Pass(fmt.Sprintf("v-%d-%d", id, i%5), route, s0, s0+200, tEnd-20, tEnd)
+				if i%25 == 0 {
+					g.Prune(tEnd)
+				}
+			}
+		}(w)
+	}
+	// Readers: Blend, Over, Speed, Cells.
+	for r := 0; r < 8; r++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for i := 0; i < 150; i++ {
+				now := int64(1000 + i*10)
+				s := float64((id*90 + i*13) % 1500)
+				_ = g.Blend(typical, route, s, now)
+				_, _ = g.Over(route, s, s+400, &five, now)
+				_, _ = g.Speed([2]float64{250, 0}, 0, now)
+				_ = g.Cells()
+			}
+		}(r)
+	}
+	wg.Wait()
 }
