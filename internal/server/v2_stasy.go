@@ -105,6 +105,14 @@ func (s *stasyAdapter) index() (*stasyIndex, error) {
 	return s.idx, nil
 }
 
+func (s *stasyAdapter) stopsVersion() any {
+	if s.a == nil || s.a.stasy == nil {
+		return (*rail.STASY)(nil)
+	}
+	f, _ := s.a.stasy.Feed()
+	return f
+}
+
 func stasyMode(r rail.STASYRoute) string {
 	if r.Type == 0 || r.Type < 0 && strings.HasPrefix(r.Short, "T") {
 		return model.Tram

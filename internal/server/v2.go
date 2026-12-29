@@ -107,6 +107,12 @@ type lineStater interface {
 	StateOf(now time.Time, lines []string) model.SourceState
 }
 
+// stopsVersioner is an Adapter whose Stops catalog only changes when its version token changes.
+// The returned token must be comparable with ==.
+type stopsVersioner interface {
+	stopsVersion() any
+}
+
 // statesOf is states for one adapter, with the lines of the request.
 func (a *App) statesOf(now time.Time, ad Adapter, lines []string) []model.SourceState {
 	if ls, ok := ad.(lineStater); ok {
@@ -250,19 +256,59 @@ func (a *App) writeV2LineVehicles(w http.ResponseWriter, r *http.Request, ad Ada
 		"next_update_at": lv.NextUpdateAt, "vehicles": lv.Vehicles, "segments": lv.Segments, "sources": src})
 }
 
-// v2StopsBody is the /v2/stops body, marshalled and gzipped once (758 KB raw for ~9000 stops)
-// and reused while key holds.
-type v2StopsBody struct {
-	key string
-	enc *encoded
+// v2SourceKey is the cache-relevant part of a model.SourceState for /v2/stops: updated_at is
+// omitted unless the Source is stale (where it no longer moves with every poll).
+type v2SourceKey struct {
+	id        string
+	state     string
+	updatedAt int64
+	hasUpd    bool
 }
 
-// handleV2Stops serves the stop index from bytes built once and reused until the stops or a
-// Source's state change. The updated_at of an ok or indicative Source moves with every poll
-// and changes no stop, so it is left out of that key: the strong ETag (and 304) holds while
-// the index stays the same, and the body carries the updated_at of its build. A stale
-// Source's updated_at no longer moves, so it is in the key.
-func (a *App) handleV2Stops(w http.ResponseWriter, r *http.Request) {
+func v2StopsSourceKeys(src []model.SourceState) []v2SourceKey {
+	keys := make([]v2SourceKey, len(src))
+	for i, s := range src {
+		k := v2SourceKey{id: s.ID, state: s.State}
+		if s.State == model.Stale && s.UpdatedAt != nil {
+			k.updatedAt = *s.UpdatedAt
+			k.hasUpd = true
+		}
+		keys[i] = k
+	}
+	return keys
+}
+
+func v2StopsSourcesMatch(cached []v2SourceKey, src []model.SourceState) bool {
+	if len(cached) != len(src) {
+		return false
+	}
+	for i, s := range src {
+		c := cached[i]
+		if c.id != s.ID || c.state != s.State {
+			return false
+		}
+		if s.State == model.Stale && s.UpdatedAt != nil {
+			if !c.hasUpd || c.updatedAt != *s.UpdatedAt {
+				return false
+			}
+		} else if c.hasUpd {
+			return false
+		}
+	}
+	return true
+}
+
+// v2StopsBody is the /v2/stops body, marshalled and gzipped once (758 KB raw for ~9000 stops)
+// and reused while its version tokens (or fallback payload hash key) and Source states hold.
+type v2StopsBody struct {
+	versioned bool
+	versions  []any
+	sources   []v2SourceKey
+	key       string
+	enc       *encoded
+}
+
+func (a *App) marshalV2Stops() ([]byte, error) {
 	out := []model.IndexEntry{}
 	for _, ad := range a.adapters {
 		if ss, err := ad.Stops(); err == nil {
@@ -271,34 +317,90 @@ func (a *App) handleV2Stops(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	return json.Marshal(out)
+}
+
+// handleV2Stops serves the stop index from bytes built once and reused until the stops or a
+// Source's state change. The updated_at of an ok or indicative Source moves with every poll
+// and changes no stop, so it is left out of that key: the strong ETag (and 304) holds while
+// the index stays the same, and the body carries the updated_at of its build. A stale
+// Source's updated_at no longer moves, so it is in the key.
+func (a *App) handleV2Stops(w http.ResponseWriter, r *http.Request) {
 	src := a.states(a.now(), a.adapters...)
-	stops, err := json.Marshal(out)
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
-		return
+
+	var verBuf [8]any
+	var versions []any
+	if len(a.adapters) <= len(verBuf) {
+		versions = verBuf[:0]
+	} else {
+		versions = make([]any, 0, len(a.adapters))
 	}
-	sum := sha256.New()
-	sum.Write(stops)
-	for _, s := range src {
-		fmt.Fprintf(sum, "|%s=%s", s.ID, s.State)
-		if s.State == model.Stale && s.UpdatedAt != nil {
-			fmt.Fprintf(sum, "@%d", *s.UpdatedAt)
+	allVersioned := true
+	for _, ad := range a.adapters {
+		sv, ok := ad.(stopsVersioner)
+		if !ok {
+			allVersioned = false
+			break
 		}
+		versions = append(versions, sv.stopsVersion())
 	}
-	key := hex.EncodeToString(sum.Sum(nil))
-	a.v2StopsMu.Lock()
-	b := a.v2Stops
-	if b == nil || b.key != key {
-		enc, err := encode(gzip.NewWriter(nil), map[string]any{"stops": json.RawMessage(stops), "sources": src})
+
+	var b *v2StopsBody
+	if allVersioned {
+		a.v2StopsMu.Lock()
+		b = a.v2Stops
+		if b == nil || !b.versioned || !slices.Equal(b.versions, versions) || !v2StopsSourcesMatch(b.sources, src) {
+			stops, err := a.marshalV2Stops()
+			if err != nil {
+				a.v2StopsMu.Unlock()
+				writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
+				return
+			}
+			enc, err := encode(gzip.NewWriter(nil), map[string]any{"stops": json.RawMessage(stops), "sources": src})
+			if err != nil {
+				a.v2StopsMu.Unlock()
+				writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
+				return
+			}
+			b = &v2StopsBody{
+				versioned: true,
+				versions:  slices.Clone(versions),
+				sources:   v2StopsSourceKeys(src),
+				enc:       enc,
+			}
+			a.v2Stops = b
+		}
+		a.v2StopsMu.Unlock()
+	} else {
+		stops, err := a.marshalV2Stops()
 		if err != nil {
-			a.v2StopsMu.Unlock()
 			writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
 			return
 		}
-		b = &v2StopsBody{key, enc}
-		a.v2Stops = b
+		sum := sha256.New()
+		sum.Write(stops)
+		for _, s := range src {
+			fmt.Fprintf(sum, "|%s=%s", s.ID, s.State)
+			if s.State == model.Stale && s.UpdatedAt != nil {
+				fmt.Fprintf(sum, "@%d", *s.UpdatedAt)
+			}
+		}
+		key := hex.EncodeToString(sum.Sum(nil))
+		a.v2StopsMu.Lock()
+		b = a.v2Stops
+		if b == nil || b.versioned || b.key != key {
+			enc, err := encode(gzip.NewWriter(nil), map[string]any{"stops": json.RawMessage(stops), "sources": src})
+			if err != nil {
+				a.v2StopsMu.Unlock()
+				writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
+				return
+			}
+			b = &v2StopsBody{key: key, enc: enc}
+			a.v2Stops = b
+		}
+		a.v2StopsMu.Unlock()
 	}
-	a.v2StopsMu.Unlock()
+
 	if !model.Complete(src) {
 		serveEncoded(w, r, b.enc, v2IncompleteAge, false)
 		return

@@ -88,6 +88,8 @@ func (s *proastiakosAdapter) index() *subIndex {
 	return s.x
 }
 
+func (s *proastiakosAdapter) stopsVersion() any { return subNS }
+
 func buildSubIndex() *subIndex {
 	corrs, stations := railgeo.Suburban()
 	x := &subIndex{corrs: corrs, lineOf: map[string]int{}, byID: map[string]int{},

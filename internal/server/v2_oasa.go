@@ -221,6 +221,15 @@ func (o *oasaAdapter) stopModel(w *world, i int32) model.Stop {
 	return out
 }
 
+type oasaStopsVersion struct {
+	w  *world
+	ns string
+}
+
+func (o *oasaAdapter) stopsVersion() any {
+	return oasaStopsVersion{w: o.a.world(), ns: o.a.busNS()}
+}
+
 // Stops are the stops some line calls at.
 func (o *oasaAdapter) Stops() ([]model.Stop, error) {
 	w := o.a.world()
