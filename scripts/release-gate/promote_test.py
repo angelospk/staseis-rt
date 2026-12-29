@@ -766,7 +766,7 @@ class WorkflowContractTest(unittest.TestCase):
 
     def test_ci_checkouts_drop_persisted_credentials(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
-        checkouts = re.findall(r"^( *)- uses: actions/checkout@v4\n((?:\1  .*\n)*)", ci, re.M)
+        checkouts = re.findall(r"^( *)- uses: actions/checkout@[^\n]+\n((?:\1  .*\n)*)", ci, re.M)
         self.assertGreaterEqual(len(checkouts), 3)
         for _, block in checkouts:
             self.assertIn("persist-credentials: false", block)
