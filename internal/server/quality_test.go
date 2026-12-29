@@ -3,6 +3,8 @@ package server
 import (
 	"math"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -116,4 +118,108 @@ func TestLiveQuality(t *testing.T) {
 			t.Errorf("no table: %s", asJSON(s))
 		}
 	}
+}
+
+// TestOnLineDoesNotHoldLocksDuringUsualQuery verifies that App.onLine releases a.matchMu
+// before calling a.usualHeadway and that usualCache never holds c.mu across st.Query.
+func TestOnLineDoesNotHoldLocksDuringUsualQuery(t *testing.T) {
+	now := monday1020.Add(-4 * time.Minute)
+	a := newAppWith(t, sched.DefaultConfig(), func() time.Time { return now })
+	a.usual.Store(usualEvery10(t))
+
+	var queryCalls atomic.Int32
+	a.usualQuery = func(st *usual.Store, stop string, qNow time.Time) []usual.Row {
+		queryCalls.Add(1)
+		if !a.matchMu.TryLock() {
+			t.Errorf("a.matchMu is held while usualHeadway queries usual.Store")
+		} else {
+			a.matchMu.Unlock()
+		}
+		if !a.usualRows.mu.TryLock() {
+			t.Errorf("usualCache.mu is held while usualHeadway queries usual.Store")
+		} else {
+			a.usualRows.mu.Unlock()
+		}
+		return st.Query(stop, qNow)
+	}
+
+	t01 := monday1020.Add(-10 * time.Minute)
+	for ; !now.After(monday1020.Add(12 * time.Minute)); now = now.Add(30 * time.Second) {
+		fix := now.Add(-5 * time.Second)
+		a.onLine(sched.LinePoll{Line: "L", Started: now, Done: now, Routes: 1, Obs: []match.Obs{
+			{Vehicle: telematics.Vehicle{VehNo: "a", RouteCode: "SH", Lat: 37.98, Lon: onSchedule(t01, fix), Heading: 90, Time: fix}, LineCode: "R1"},
+			{Vehicle: telematics.Vehicle{VehNo: "b", RouteCode: "SH", Lat: 37.98, Lon: onSchedule(monday1020, fix), Heading: 90, Time: fix}, LineCode: "R1"},
+		}})
+	}
+	if queryCalls.Load() == 0 {
+		t.Fatal("expected usualQuery hook to be invoked during onLine")
+	}
+}
+
+// TestConcurrentOnLineStopBoardsAndUsualReload exercises concurrent onLine polls,
+// /v1/stops and /v2/stops requests, and usual.Store reloads under -race.
+func TestConcurrentOnLineStopBoardsAndUsualReload(t *testing.T) {
+	now := monday1020
+	a := newAppWith(t, sched.DefaultConfig(), func() time.Time { return now })
+	st := usualEvery10(t)
+	a.usual.Store(st)
+
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+
+	// Concurrent onLine polls.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		t01 := monday1020.Add(-10 * time.Minute)
+		for i := 0; i < 30; i++ {
+			cur := monday1020.Add(time.Duration(i*15) * time.Second)
+			fix := cur.Add(-5 * time.Second)
+			a.onLine(sched.LinePoll{Line: "L", Started: cur, Done: cur, Routes: 1, Obs: []match.Obs{
+				{Vehicle: telematics.Vehicle{VehNo: "a", RouteCode: "SH", Lat: 37.98, Lon: onSchedule(t01, fix), Heading: 90, Time: fix}, LineCode: "R1"},
+				{Vehicle: telematics.Vehicle{VehNo: "b", RouteCode: "SH", Lat: 37.98, Lon: onSchedule(monday1020, fix), Heading: 90, Time: fix}, LineCode: "R1"},
+			}})
+		}
+		close(stop)
+	}()
+
+	// Concurrent HTTP stop-board readers.
+	for r := 0; r < 2; r++ {
+		wg.Add(1)
+		go func(v2 bool) {
+			defer wg.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				if v2 {
+					var s v2StopUsual
+					v2get(t, a, "/v2/stops/"+esc("oasa:S3"), &s)
+				} else {
+					res, _ := get(t, a, "/v1/stops/S3")
+					if res.StatusCode != 200 {
+						t.Errorf("v1 status %d", res.StatusCode)
+					}
+				}
+			}
+		}(r == 0)
+	}
+
+	// Concurrent usual.Store reload.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+			}
+			_ = st.Load(date(2026, 9, 28))
+		}
+	}()
+
+	wg.Wait()
 }

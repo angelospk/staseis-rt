@@ -3,6 +3,7 @@ package usual
 import (
 	"bufio"
 	"bytes"
+	"container/list"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -10,26 +11,31 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 )
 
 // The estimate (spec "Estimator"; thresholds from the study).
 const (
-	TrainDays  = 28            // a query learns from the days of its day type this far back
-	MaxWaitS   = 3 * 3600      // a "next pass" further away is no pass
-	MinDays    = 3             // a time needs this many days with a pass,
-	MaxSpreadS = 180           // whose waits differ by at most this much (IQR),
-	MinGaps    = 6             // and a headway needs this many gaps in the hour
-	fileExt    = ".pass"       // day files: YYYYMMDD.pass
-	magic      = "ATRTPASS1\n" // file format version
-	dateLayout = "20060102"    // day file names
-	maxHeader  = 8 << 20       // a larger header is a damaged file (real ones: ~0.2 MB)
-	maxBlock   = 1 << 20       // so is a larger stop block (real ones: ≤ ~20 KB)
-	hourS      = 3600          // seconds per hour
-	minHeadway = 1             // minutes; a shorter median gap shows as 1
+	TrainDays           = 28            // a query learns from the days of its day type this far back
+	MaxWaitS            = 3 * 3600      // a "next pass" further away is no pass
+	MinDays             = 3             // a time needs this many days with a pass,
+	MaxSpreadS          = 180           // whose waits differ by at most this much (IQR),
+	MinGaps             = 6             // and a headway needs this many gaps in the hour
+	fileExt             = ".pass"       // day files: YYYYMMDD.pass
+	magic               = "ATRTPASS1\n" // file format version
+	dateLayout          = "20060102"    // day file names
+	maxHeader           = 8 << 20       // a larger header is a damaged file (real ones: ~0.2 MB)
+	maxBlock            = 1 << 20       // so is a larger stop block (real ones: ≤ ~20 KB)
+	hourS               = 3600          // seconds per hour
+	minHeadway          = 1             // minutes; a shorter median gap shows as 1
+	defaultSpanCacheCap = 512           // bounded LRU cap for decoded per-stop training-day spans
 )
 
 // Row is the usual service of one line and headsign at a stop now. Days is the number of
@@ -134,13 +140,21 @@ func appendString(b []byte, s string) []byte {
 	return append(b, s...)
 }
 
-// Store serves queries from the day files of a directory. Only each file's index is in memory.
+// Store serves queries from the day files of a directory. Only each file's index and a bounded
+// cache of decoded per-stop training-day spans are kept in memory.
 type Store struct {
 	dir string
 
 	mu     sync.RWMutex
 	days   map[time.Time]*dayFile // by service date
 	intern map[string]string      // shares line, headsign and stop strings between days
+	gen    atomic.Uint64          // bumped on Load, Prune, Close; invalidates cached spans
+
+	cache *spanCache // bounded LRU cache of decoded per-stop spans
+
+	// Counters and hooks for benchmarks and regression tests.
+	diskReads   atomic.Int64 // number of dayFile.f.ReadAt calls
+	onReadIndex func()       // optional test hook called off-lock before readIndex
 }
 
 type dayFile struct {
@@ -151,6 +165,105 @@ type dayFile struct {
 	keys    []Key
 	stops   []string // sorted
 	offs    []int64  // block offset of stops[i] in f; offs[len(stops)] = end
+	refs    atomic.Int32
+}
+
+func (d *dayFile) acquire() {
+	d.refs.Add(1)
+}
+
+func (d *dayFile) release() {
+	if d.refs.Add(-1) == 0 {
+		d.f.Close()
+	}
+}
+
+type spanCacheKey struct {
+	stop string
+	date time.Time
+	gen  uint64
+}
+
+type spanCacheEntry struct {
+	key spanCacheKey
+	val *stopSpans
+}
+
+type spanCache struct {
+	mu    sync.Mutex
+	cap   int
+	items map[spanCacheKey]*list.Element
+	order *list.List
+}
+
+func newSpanCache(cap int) *spanCache {
+	return &spanCache{
+		cap:   cap,
+		items: make(map[spanCacheKey]*list.Element),
+		order: list.New(),
+	}
+}
+
+func (c *spanCache) get(k spanCacheKey) (*stopSpans, bool) {
+	c.mu.Lock()
+	el, ok := c.items[k]
+	if ok {
+		c.order.MoveToFront(el)
+		val := el.Value.(*spanCacheEntry).val
+		c.mu.Unlock()
+		return val, true
+	}
+	c.mu.Unlock()
+	return nil, false
+}
+
+func (c *spanCache) put(k spanCacheKey, v *stopSpans) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.cap <= 0 {
+		return
+	}
+	if el, ok := c.items[k]; ok {
+		el.Value.(*spanCacheEntry).val = v
+		c.order.MoveToFront(el)
+		return
+	}
+	el := c.order.PushFront(&spanCacheEntry{key: k, val: v})
+	c.items[k] = el
+	if c.order.Len() > c.cap {
+		back := c.order.Back()
+		if back != nil {
+			c.order.Remove(back)
+			delete(c.items, back.Value.(*spanCacheEntry).key)
+		}
+	}
+}
+
+func (c *spanCache) pruneBefore(gen uint64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for el := c.order.Front(); el != nil; {
+		next := el.Next()
+		ent := el.Value.(*spanCacheEntry)
+		if ent.key.gen < gen {
+			c.order.Remove(el)
+			delete(c.items, ent.key)
+		}
+		el = next
+	}
+}
+
+func (c *spanCache) clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.items = make(map[spanCacheKey]*list.Element)
+	c.order.Init()
+}
+
+func (c *spanCache) len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.items)
 }
 
 // OpenStore loads the index of every day file in dir (created if needed). Damaged files are
@@ -159,7 +272,12 @@ func OpenStore(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	s := &Store{dir: dir, days: map[time.Time]*dayFile{}, intern: map[string]string{}}
+	s := &Store{
+		dir:    dir,
+		days:   map[time.Time]*dayFile{},
+		intern: map[string]string{},
+		cache:  newSpanCache(defaultSpanCacheCap),
+	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
@@ -210,24 +328,45 @@ func (s *Store) TrainingDays(now time.Time) int {
 	return n
 }
 
-// Load (re)loads the day file of date.
+// Load (re)loads the day file of date. Disk reads, header parsing, and Stat run outside s.mu.
 func (s *Store) Load(date time.Time) error {
 	f, err := os.Open(filepath.Join(s.dir, date.Format(dateLayout)+fileExt))
 	if err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	d, err := s.readIndex(f, date)
+	if s.onReadIndex != nil {
+		s.onReadIndex()
+	}
+	d, err := readIndex(f, date)
 	if err != nil {
 		f.Close()
 		return fmt.Errorf("%s: %w", f.Name(), err)
 	}
-	if old := s.days[date]; old != nil {
-		old.f.Close()
+	old, gen := s.installDay(date, d)
+	if old != nil {
+		old.release()
 	}
-	s.days[date] = d
+	if s.cache != nil {
+		s.cache.pruneBefore(gen)
+	}
 	return nil
+}
+
+// installDay interns d's strings and swaps it into s.days under s.mu.Lock().
+func (s *Store) installDay(date time.Time, d *dayFile) (old *dayFile, gen uint64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range d.keys {
+		d.keys[i].Line = s.str(d.keys[i].Line)
+		d.keys[i].Headsign = s.str(d.keys[i].Headsign)
+	}
+	for i := range d.stops {
+		d.stops[i] = s.str(d.stops[i])
+	}
+	old = s.days[date]
+	s.days[date] = d
+	gen = s.gen.Add(1)
+	return old, gen
 }
 
 func (s *Store) str(v string) string {
@@ -240,7 +379,7 @@ func (s *Store) str(v string) string {
 
 var errBad = errors.New("damaged day file")
 
-func (s *Store) readIndex(f *os.File, date time.Time) (*dayFile, error) {
+func readIndex(f *os.File, date time.Time) (*dayFile, error) {
 	br := bufio.NewReader(f)
 	m := make([]byte, len(magic))
 	if _, err := io.ReadFull(br, m); err != nil || string(m) != magic {
@@ -257,17 +396,27 @@ func (s *Store) readIndex(f *os.File, date time.Time) (*dayFile, error) {
 	r := &reader{b: h}
 	d := &dayFile{date: date, f: f, start: int64(r.uv())}
 	n := r.uv()
+	if n > 0 && n <= uint64(len(r.b)) {
+		d.outages = make([][2]int64, 0, n)
+	}
 	for i := uint64(0); i < n && r.ok(); i++ {
 		d.outages = append(d.outages, [2]int64{int64(r.uv()), int64(r.uv())})
 	}
 	n = r.uv()
+	if n > 0 && n <= uint64(len(r.b)) {
+		d.keys = make([]Key, 0, n)
+	}
 	for i := uint64(0); i < n && r.ok(); i++ {
-		d.keys = append(d.keys, Key{s.str(r.str()), s.str(r.str())})
+		d.keys = append(d.keys, Key{r.str(), r.str()})
 	}
 	n = r.uv()
+	if n > 0 && n <= uint64(len(r.b)) {
+		d.stops = make([]string, 0, n)
+		d.offs = make([]int64, 0, n+1)
+	}
 	off := int64(len(magic) + len(binary.AppendUvarint(nil, hl)) + len(h))
 	for i := uint64(0); i < n && r.ok(); i++ {
-		d.stops = append(d.stops, s.str(r.str()))
+		d.stops = append(d.stops, r.str())
 		d.offs = append(d.offs, off)
 		off += int64(r.uv())
 	}
@@ -278,6 +427,7 @@ func (s *Store) readIndex(f *os.File, date time.Time) (*dayFile, error) {
 	if st, err := f.Stat(); err != nil || st.Size() != off {
 		return nil, errBad
 	}
+	d.refs.Store(1)
 	return d, nil
 }
 
@@ -316,28 +466,47 @@ func (r *reader) str() string {
 // Prune drops the days before date, from memory and from disk.
 func (s *Store) Prune(date time.Time) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	var removed []*dayFile
 	for d, df := range s.days {
 		if d.Before(date) {
-			df.f.Close()
-			os.Remove(df.f.Name())
+			removed = append(removed, df)
 			delete(s.days, d)
 		}
+	}
+	var gen uint64
+	if len(removed) > 0 {
+		gen = s.gen.Add(1)
+	}
+	s.mu.Unlock()
+	for _, df := range removed {
+		os.Remove(df.f.Name())
+		df.release()
+	}
+	if gen != 0 && s.cache != nil {
+		s.cache.pruneBefore(gen)
 	}
 }
 
 func (s *Store) Close() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	removed := make([]*dayFile, 0, len(s.days))
 	for d, df := range s.days {
-		df.f.Close()
+		removed = append(removed, df)
 		delete(s.days, d)
+	}
+	s.gen.Add(1)
+	s.mu.Unlock()
+	for _, df := range removed {
+		df.release()
+	}
+	if s.cache != nil {
+		s.cache.clear()
 	}
 }
 
 // passes reads one stop's passes of a day, by key: empty for a stop with none that day, ok
 // false when its block cannot be read.
-func (d *dayFile) passes(stop string) (map[Key][]int64, bool) {
+func (d *dayFile) passes(stop string, diskReads *atomic.Int64) (map[Key][]int64, bool) {
 	out := map[Key][]int64{}
 	i := sort.SearchStrings(d.stops, stop)
 	if i == len(d.stops) || d.stops[i] != stop {
@@ -348,6 +517,9 @@ func (d *dayFile) passes(stop string) (map[Key][]int64, bool) {
 		return nil, false
 	}
 	b := make([]byte, n)
+	if diskReads != nil {
+		diskReads.Add(1)
+	}
 	if _, err := d.f.ReadAt(b, d.offs[i]); err != nil {
 		return nil, false
 	}
@@ -382,21 +554,48 @@ type span struct {
 	until   int64
 }
 
-// spanOf reads the span of day d at stop; ok false when d's block cannot be read. Call with
-// s.mu held.
-func (s *Store) spanOf(d *dayFile, stop string) (*span, bool) {
-	ps, ok := d.passes(stop)
+// cachedSpan is the immutable, indexed form of span stored in Store.cache.
+type cachedSpan struct {
+	date    time.Time
+	hours   [30]int64 // wallClock(date, h*hourS).Unix() for h in [DayStartH, 29]
+	series  [][]int64 // parallel to stopSpans.keys; nil when key absent on this span
+	outages [][2]int64
+	until   int64
+}
+
+type stopSpans struct {
+	keys  []Key // sorted by Line, then Headsign
+	spans []*cachedSpan
+}
+
+// dayPair holds refcounted references to a training day and its optional next day.
+type dayPair struct {
+	df   *dayFile
+	next *dayFile
+}
+
+func (p dayPair) release() {
+	p.df.release()
+	if p.next != nil {
+		p.next.release()
+	}
+}
+
+// spanOf reads the span of day df (continued by next if non-nil) at stop; ok false when df's
+// block cannot be read. Safe to call without s.mu held when df and next are refcounted.
+func spanOf(df, next *dayFile, stop string, diskReads *atomic.Int64) (*span, bool) {
+	ps, ok := df.passes(stop, diskReads)
 	if !ok {
 		return nil, false
 	}
-	_, end := dayBounds(d.date)
-	sp := &span{date: d.date, ps: ps, outages: d.outages, until: end}
-	if next := s.days[d.date.AddDate(0, 0, 1)]; next != nil {
-		if nps, ok := next.passes(stop); ok {
+	_, end := dayBounds(df.date)
+	sp := &span{date: df.date, ps: ps, outages: df.outages, until: end}
+	if next != nil {
+		if nps, ok := next.passes(stop, diskReads); ok {
 			for k, ts := range nps {
 				sp.ps[k] = append(sp.ps[k], ts...)
 			}
-			sp.outages = append(append([][2]int64(nil), d.outages...), next.outages...)
+			sp.outages = append(append([][2]int64(nil), df.outages...), next.outages...)
 			_, sp.until = dayBounds(next.date)
 		}
 	}
@@ -404,7 +603,7 @@ func (s *Store) spanOf(d *dayFile, stop string) (*span, bool) {
 }
 
 // blind reports whether [from, to] is not fully seen: an outage, or past the known files.
-func (sp *span) blind(from, to int64) bool {
+func (sp *cachedSpan) blind(from, to int64) bool {
 	if to > sp.until {
 		return true
 	}
@@ -416,72 +615,161 @@ func (sp *span) blind(from, to int64) bool {
 	return false
 }
 
-// keyStats gathers one key's observations over the training days.
-type keyStats struct {
-	usable     int     // days whose lookup was not hit by an outage
-	waits      []int64 // seconds to the next pass, days with one
-	gaps, next []int64 // gaps in this hour and the next one
+func buildStopSpans(raw []*span) *stopSpans {
+	keySet := make(map[Key]struct{})
+	for _, sp := range raw {
+		for k := range sp.ps {
+			keySet[k] = struct{}{}
+		}
+	}
+	keys := make([]Key, 0, len(keySet))
+	for k := range keySet {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].Line != keys[j].Line {
+			return keys[i].Line < keys[j].Line
+		}
+		return keys[i].Headsign < keys[j].Headsign
+	})
+	spans := make([]*cachedSpan, len(raw))
+	for i, sp := range raw {
+		cs := &cachedSpan{
+			date:    sp.date,
+			series:  make([][]int64, len(keys)),
+			outages: sp.outages,
+			until:   sp.until,
+		}
+		for h := DayStartH; h < len(cs.hours); h++ {
+			cs.hours[h] = wallClock(sp.date, h*hourS).Unix()
+		}
+		for ki, k := range keys {
+			cs.series[ki] = sp.ps[k]
+		}
+		spans[i] = cs
+	}
+	return &stopSpans{keys: keys, spans: spans}
+}
+
+// snapshotDays acquires refcounted references to all training days matching (sd, typ) and
+// their next-day continuation files under a brief s.mu.RLock().
+func (s *Store) snapshotDays(sd time.Time, typ string) ([]dayPair, uint64) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	gen := s.gen.Load()
+	cutoff := sd.AddDate(0, 0, -TrainDays)
+	var pairs []dayPair
+	for d, df := range s.days {
+		if d.Before(sd) && !d.Before(cutoff) && DayType(d) == typ {
+			df.acquire()
+			next := s.days[d.AddDate(0, 0, 1)]
+			if next != nil {
+				next.acquire()
+			}
+			pairs = append(pairs, dayPair{df: df, next: next})
+		}
+	}
+	return pairs, gen
+}
+
+func (s *Store) decodeStopSpans(pairs []dayPair, stop string) *stopSpans {
+	var raw []*span
+	for _, p := range pairs {
+		sp, ok := spanOf(p.df, p.next, stop, &s.diskReads)
+		p.release()
+		if !ok {
+			continue // unreadable: not a day without buses
+		}
+		raw = append(raw, sp)
+	}
+	return buildStopSpans(raw)
 }
 
 // Query is the usual service at a stop at now, from the earlier days of the same day type
 // (TrainDays back). Only lines with a headway or a next time are listed, by line and headsign.
 func (s *Store) Query(stop string, now time.Time) []Row {
+	lt := now.In(gtfs.Athens)
+	sd := time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, time.UTC)
+	qs := lt.Hour()*3600 + lt.Minute()*60 + lt.Second()
+	if lt.Hour() < DayStartH {
+		sd = sd.AddDate(0, 0, -1)
+		qs += 24 * 3600
+	}
+	typ := DayType(sd)
+	hour := qs / hourS
+
+	var entry *stopSpans
+	if s.cache != nil {
+		key := spanCacheKey{stop: stop, date: sd, gen: s.gen.Load()}
+		entry, _ = s.cache.get(key)
+	}
+	if entry == nil {
+		pairs, gen := s.snapshotDays(sd, typ)
+		entry = s.decodeStopSpans(pairs, stop)
+		if s.cache != nil && s.gen.Load() == gen {
+			s.cache.put(spanCacheKey{stop: stop, date: sd, gen: gen}, entry)
+		}
+	}
+	return queryFromSpans(entry, typ, now, qs, hour)
+}
+
+// queryUncached decodes spans directly from disk without reading or writing s.cache.
+// Used by tests to verify byte-for-byte equivalence with cached Query results.
+func (s *Store) queryUncached(stop string, now time.Time) []Row {
 	sd := ServiceDate(now)
 	typ := DayType(sd)
 	qs := wallSecs(now)
 	hour := qs / hourS
-	s.mu.RLock()
-	var days []*dayFile
-	for d, df := range s.days {
-		if d.Before(sd) && !d.Before(sd.AddDate(0, 0, -TrainDays)) && DayType(d) == typ {
-			days = append(days, df)
-		}
+	pairs, _ := s.snapshotDays(sd, typ)
+	entry := s.decodeStopSpans(pairs, stop)
+	return queryFromSpans(entry, typ, now, qs, hour)
+}
+
+func queryFromSpans(entry *stopSpans, typ string, now time.Time, qs, hour int) []Row {
+	if len(entry.keys) == 0 {
+		return nil
 	}
-	var spans []*span
-	keys := map[Key]bool{}
-	for _, df := range days {
-		sp, ok := s.spanOf(df, stop)
-		if !ok {
-			continue // unreadable: not a day without buses
-		}
-		for k := range sp.ps {
-			keys[k] = true
-		}
-		spans = append(spans, sp)
-	}
-	s.mu.RUnlock()
-	stats := map[Key]*keyStats{}
-	for k := range keys {
-		stats[k] = &keyStats{}
-	}
-	for _, sp := range spans {
-		q := wallClock(sp.date, qs).Unix()
-		h0 := wallClock(sp.date, hour*hourS).Unix()
-		h1 := wallClock(sp.date, (hour+1)*hourS).Unix()
-		h2 := wallClock(sp.date, (hour+2)*hourS).Unix()
-		for k, st := range stats {
-			ts := sp.ps[k]
-			i := sort.Search(len(ts), func(i int) bool { return ts[i] >= q })
+	rem := int64(qs - hour*hourS)
+	var out []Row
+	var waitsArr [32]int64
+	var curArr [128]int64
+	var nextArr [128]int64
+	waits := waitsArr[:0]
+	curGaps := curArr[:0]
+	nextGaps := nextArr[:0]
+	for ki, k := range entry.keys {
+		usable := 0
+		waits = waits[:0]
+		curGaps = curGaps[:0]
+		nextGaps = nextGaps[:0]
+		for _, sp := range entry.spans {
+			h0, h1, h2 := sp.hours[hour], sp.hours[hour+1], sp.hours[hour+2]
+			q := h0 + rem
+			ts := sp.series[ki]
+			i := lowerBound(ts, q)
 			if i < len(ts) && ts[i]-q <= MaxWaitS {
 				if !sp.blind(q, ts[i]) {
-					st.usable++
-					st.waits = append(st.waits, ts[i]-q)
+					usable++
+					waits = append(waits, ts[i]-q)
 				}
 			} else if !sp.blind(q, q+MaxWaitS) {
-				st.usable++
+				usable++
 			}
-			st.gaps = append(st.gaps, gaps(sp, ts, h0, h1)...)
-			st.next = append(st.next, gaps(sp, ts, h1, h2)...)
+			curGaps = appendGaps(curGaps, sp, ts, h0, h1)
+			nextGaps = appendGaps(nextGaps, sp, ts, h1, h2)
 		}
-	}
-	var out []Row
-	for k, st := range stats {
-		r := Row{Line: k.Line, Headsign: k.Headsign, DayType: typ, Days: len(st.waits),
-			HeadwayMin: headway(st.gaps), NextHourHeadwayMin: headway(st.next)}
-		if len(st.waits) >= MinDays && 2*len(st.waits) > st.usable {
-			w := floats(st.waits)
-			if spread := quantile(w, 0.75) - quantile(w, 0.25); spread <= MaxSpreadS {
-				at := now.Unix() + int64(math.Round(quantile(w, 0.5)))
+		r := Row{
+			Line:               k.Line,
+			Headsign:           k.Headsign,
+			DayType:            typ,
+			Days:               len(waits),
+			HeadwayMin:         headwayInt64(curGaps),
+			NextHourHeadwayMin: headwayInt64(nextGaps),
+		}
+		if len(waits) >= MinDays && 2*len(waits) > usable {
+			slices.Sort(waits)
+			if spread := quantileInt64(waits, 0.75) - quantileInt64(waits, 0.25); spread <= MaxSpreadS {
+				at := now.Unix() + int64(math.Round(quantileInt64(waits, 0.5)))
 				sp := int(math.Round(spread))
 				r.NextAt, r.SpreadS = &at, &sp
 			}
@@ -490,19 +778,26 @@ func (s *Store) Query(stop string, now time.Time) []Row {
 			out = append(out, r)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Line != out[j].Line {
-			return out[i].Line < out[j].Line
-		}
-		return out[i].Headsign < out[j].Headsign
-	})
 	return out
 }
 
-// gaps are the gaps after each pass in [from, to) of one span, up to MaxWaitS, outages left out.
-func gaps(sp *span, ts []int64, from, to int64) []int64 {
-	var out []int64
-	for i := sort.Search(len(ts), func(i int) bool { return ts[i] >= from }); i+1 < len(ts) && ts[i] < to; i++ {
+func lowerBound(ts []int64, target int64) int {
+	lo, hi := 0, len(ts)
+	for lo < hi {
+		mid := int(uint(lo+hi) >> 1)
+		if ts[mid] < target {
+			lo = mid + 1
+		} else {
+			hi = mid
+		}
+	}
+	return lo
+}
+
+// appendGaps appends the gaps after each pass in [from, to) of one span, up to MaxWaitS,
+// outages left out.
+func appendGaps(out []int64, sp *cachedSpan, ts []int64, from, to int64) []int64 {
+	for i := lowerBound(ts, from); i+1 < len(ts) && ts[i] < to; i++ {
 		if g := ts[i+1] - ts[i]; g <= MaxWaitS && !sp.blind(ts[i], ts[i+1]) {
 			out = append(out, g)
 		}
@@ -510,29 +805,21 @@ func gaps(sp *span, ts []int64, from, to int64) []int64 {
 	return out
 }
 
-func headway(gaps []int64) *int {
+func headwayInt64(gaps []int64) *int {
 	if len(gaps) < MinGaps {
 		return nil
 	}
-	m := max(int(math.Round(quantile(floats(gaps), 0.5)/60)), minHeadway)
+	slices.Sort(gaps)
+	m := max(int(math.Round(quantileInt64(gaps, 0.5)/60)), minHeadway)
 	return &m
 }
 
-func floats(v []int64) []float64 {
-	out := make([]float64, len(v))
-	for i, x := range v {
-		out[i] = float64(x)
-	}
-	sort.Float64s(out)
-	return out
-}
-
-// quantile of sorted values, linear between ranks (as numpy's default).
-func quantile(v []float64, p float64) float64 {
+// quantileInt64 of sorted values, linear between ranks (as numpy's default).
+func quantileInt64(v []int64, p float64) float64 {
 	pos := p * float64(len(v)-1)
 	lo := int(math.Floor(pos))
 	if lo+1 >= len(v) {
-		return v[len(v)-1]
+		return float64(v[len(v)-1])
 	}
-	return v[lo] + (pos-float64(lo))*(v[lo+1]-v[lo])
+	return float64(v[lo]) + (pos-float64(lo))*float64(v[lo+1]-v[lo])
 }
