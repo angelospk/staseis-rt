@@ -36,3 +36,58 @@ func BenchmarkRound1500(b *testing.B) {
 	}
 	b.ReportMetric(float64(g.Cells()), "cells")
 }
+
+// multiVertexRoute builds a realistic 10 km route polyline with ~500 vertices and periodic turns.
+func multiVertexRoute() *geo.Polyline {
+	const nVerts = 500
+	pts := make([][2]float64, nVerts)
+	x, y := 0.0, 0.0
+	for i := 0; i < nVerts; i++ {
+		pts[i] = [2]float64{x, y}
+		switch (i / 25) % 4 {
+		case 0:
+			x += 20
+		case 1:
+			y += 20
+		case 2:
+			x += 14.142135623730951
+			y += 14.142135623730951
+		case 3:
+			x += 20
+		}
+	}
+	return geo.NewPolyline(pts)
+}
+
+func BenchmarkMultiVertexOver(b *testing.B) {
+	g := New()
+	route := multiVertexRoute()
+	for v := 0; v < 4; v++ {
+		for s := 0.0; s < 9000; s += 300 {
+			g.Pass(fmt.Sprint(v), route, s, s+300, 1000, 1030)
+		}
+	}
+	typical := 7.5
+	b.ResetTimer()
+	for n := 0; n < b.N; n++ {
+		from := float64((n * 137) % 4000)
+		_, _ = g.Over(route, from, from+5000, &typical, 1030)
+	}
+}
+
+func BenchmarkMultiVertexBlend(b *testing.B) {
+	g := New()
+	route := multiVertexRoute()
+	for v := 0; v < 4; v++ {
+		for s := 0.0; s < 9000; s += 300 {
+			g.Pass(fmt.Sprint(v), route, s, s+300, 1000, 1030)
+		}
+	}
+	typical := 7.5
+	typ := []*float64{&typical, &typical, &typical, &typical, &typical, &typical, &typical, &typical}
+	b.ResetTimer()
+	for n := 0; n < b.N; n++ {
+		s := float64((n * 137) % 7500)
+		_ = g.Blend(typ, route, s, 1030)
+	}
+}

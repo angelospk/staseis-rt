@@ -7,6 +7,7 @@ package livespeed
 
 import (
 	"math"
+	"sort"
 	"sync"
 	"time"
 
@@ -40,7 +41,7 @@ type sample struct {
 
 // Grid is safe for concurrent use; a nil Grid knows no traffic (Blend, Prune, Cells).
 type Grid struct {
-	mu    sync.Mutex
+	mu    sync.RWMutex
 	cells map[key][]sample // in arrival order: vehicles are polled at different times
 }
 
@@ -55,10 +56,56 @@ func cellOf(p [2]float64, dir uint8) key {
 	return key{int32(math.Floor(p[0] / CellM)), int32(math.Floor(p[1] / CellM)), dir}
 }
 
-// heading is the direction of line around along.
-func heading(line *geo.Polyline, along float64) uint8 {
-	a, b := line.At(along-5), line.At(along+5)
-	return sector(b[0]-a[0], b[1]-a[1])
+// polyCursor walks a Polyline in monotonically increasing distance order,
+// binary-searching Cum once at construction and advancing linearly thereafter.
+type polyCursor struct {
+	line *geo.Polyline
+	i    int
+}
+
+func newPolyCursor(line *geo.Polyline, start float64) polyCursor {
+	i := 1
+	if start > 0 {
+		i = sort.SearchFloat64s(line.Cum, start)
+		if i < 1 {
+			i = 1
+		}
+	}
+	return polyCursor{line: line, i: i}
+}
+
+// at returns the point at distance along (clamped to the line), matching geo.Polyline.At.
+func (c *polyCursor) at(along float64) [2]float64 {
+	if along <= 0 || len(c.line.XY) == 1 {
+		return c.line.XY[0]
+	}
+	cum := c.line.Cum
+	if c.i > 1 && cum[c.i-1] >= along {
+		for c.i > 1 && cum[c.i-1] >= along {
+			c.i--
+		}
+	}
+	for c.i < len(cum) && cum[c.i] < along {
+		c.i++
+	}
+	if c.i >= len(cum) {
+		return c.line.XY[len(c.line.XY)-1]
+	}
+	a, b := c.line.XY[c.i-1], c.line.XY[c.i]
+	span := cum[c.i] - cum[c.i-1]
+	if span == 0 {
+		return b
+	}
+	t := (along - cum[c.i-1]) / span
+	return [2]float64{a[0] + t*(b[0]-a[0]), a[1] + t*(b[1]-a[1])}
+}
+
+// cell returns the grid cell key at distance mid and its heading sector from [mid-5, mid+5].
+func (c *polyCursor) cell(mid float64) key {
+	a := c.at(mid - 5)
+	p := c.at(mid)
+	b := c.at(mid + 5)
+	return cellOf(p, sector(b[0]-a[0], b[1]-a[1]))
 }
 
 // Pass records that a vehicle went from s0 (time t0) to s1 (time t1) along line, at an even
@@ -67,22 +114,24 @@ func heading(line *geo.Polyline, along float64) uint8 {
 func (g *Grid) Pass(vehicle string, line *geo.Polyline, s0, s1 float64, t0, t1 int64) {
 	dt := float64(t1 - t0)
 	ds := s1 - s0
-	if dt < minGapS || dt > maxGapS || ds < -backM || ds > maxSpeed*dt || line == nil || len(line.XY) < 2 {
+	if g == nil || dt < minGapS || dt > maxGapS || ds < -backM || ds > maxSpeed*dt || line == nil || len(line.XY) < 2 {
 		return
 	}
 	ds = math.Max(ds, 0)
 	add := map[key][2]float64{}
 	if ds < pieceM {
 		mid := (s0 + s0 + ds) / 2
-		k := cellOf(line.At(mid), heading(line, mid))
+		cur := newPolyCursor(line, mid-5)
+		k := cur.cell(mid)
 		add[k] = [2]float64{ds, dt}
 	} else {
 		n := math.Ceil(ds / pieceM)
 		step := ds / n
+		cur := newPolyCursor(line, s0+step/2-5)
 		for i := 0.0; i < n; i++ {
 			a := s0 + i*step
 			mid := a + step/2
-			k := cellOf(line.At(mid), heading(line, mid))
+			k := cur.cell(mid)
 			v := add[k]
 			add[k] = [2]float64{v[0] + step, v[1] + dt*step/ds}
 		}
@@ -109,8 +158,12 @@ func (g *Grid) Speed(p [2]float64, h float64, now int64) (float64, bool) {
 }
 
 func (g *Grid) speedAt(k key, now int64) (float64, bool) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return g.speedAtLocked(k, now)
+}
+
+func (g *Grid) speedAtLocked(k key, now int64) (float64, bool) {
 	old := now - int64(Window.Seconds())
 	m, secs := 0.0, 0.0
 	first, two := "", false // MinVehicles is 2: one other vehicle is enough to know
@@ -160,8 +213,8 @@ func (g *Grid) Cells() int {
 	if g == nil {
 		return 0
 	}
-	g.mu.Lock()
-	defer g.mu.Unlock()
+	g.mu.RLock()
+	defer g.mu.RUnlock()
 	return len(g.cells)
 }
 
@@ -174,6 +227,12 @@ func (g *Grid) Blend(typical []*float64, line *geo.Polyline, s float64, now int6
 		return typical
 	}
 	length := line.Length()
+	if s >= length {
+		return nil
+	}
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	cur := newPolyCursor(line, s-5)
 	var out []*float64
 	seen := false
 	for k := 0; k < segspeed.NSteps; k++ {
@@ -185,7 +244,7 @@ func (g *Grid) Blend(typical []*float64, line *geo.Polyline, s float64, now int6
 		if k < len(typical) {
 			v = typical[k]
 		}
-		if b, ok := g.stepSpeed(line, start, math.Min(start+segspeed.StepM, length), v, now); ok {
+		if b, ok := g.stepSpeed(&cur, start, math.Min(start+segspeed.StepM, length), v, now); ok {
 			b = math.Max(segspeed.MinBinSpeed, math.Round(b*10)/10)
 			v = &b
 		}
@@ -205,19 +264,34 @@ func (g *Grid) Over(line *geo.Polyline, from, to float64, typical *float64, now 
 	if g == nil || line == nil || len(line.XY) < 2 || to <= from {
 		return 0, false
 	}
-	return g.stepSpeed(line, from, to, typical, now)
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	cur := newPolyCursor(line, from-5)
+	return g.stepSpeed(&cur, from, to, typical, now)
 }
 
 // stepSpeed is the speed over [from, to] of line, time-weighted over its pieces: a piece with a
 // live speed at LiveWeight of it and the rest of typical (live alone without typical), a piece
 // without at typical. ok is false when no piece has a live speed. Without typical the pieces
 // with no live speed are left out: nothing is known there.
-func (g *Grid) stepSpeed(line *geo.Polyline, from, to float64, typical *float64, now int64) (float64, bool) {
+// Caller must hold g.mu (at least for reading).
+func (g *Grid) stepSpeed(cur *polyCursor, from, to float64, typical *float64, now int64) (float64, bool) {
 	m, secs, live := 0.0, 0.0, false
+	var lastKey key
+	var lastV float64
+	var lastOK, hasLast bool
 	for a := from; a < to; a += pieceM {
 		b := math.Min(a+pieceM, to)
 		mid := (a + b) / 2
-		v, ok := g.speedAt(cellOf(line.At(mid), heading(line, mid)), now)
+		k := cur.cell(mid)
+		var v float64
+		var ok bool
+		if hasLast && k == lastKey {
+			v, ok = lastV, lastOK
+		} else {
+			v, ok = g.speedAtLocked(k, now)
+			lastKey, lastV, lastOK, hasLast = k, v, ok, true
+		}
 		switch {
 		case ok && typical != nil:
 			v = LiveWeight*v + (1-LiveWeight)**typical
