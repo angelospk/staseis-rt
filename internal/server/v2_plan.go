@@ -550,14 +550,20 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	after := now.Unix()
+	requestedNoon := planNoon(now)
 	if s := q.Get("after"); s != "" {
 		v, err := strconv.ParseInt(s, 10, 64)
-		start, end := planBounds(planNoon(now))
-		if err != nil || v >= end.Unix() || v < start.Unix() && v < now.Add(-planPastAfter).Unix() {
+		start, _ := planBounds(requestedNoon)
+		// A future request may cross the 03:00 service-day boundary. Keep it
+		// inside the next service day, so MOTIS can answer tomorrow morning
+		// without allowing an unbounded timestamp.
+		_, nextEnd := planBounds(requestedNoon.AddDate(0, 0, 1))
+		if err != nil || v >= nextEnd.Unix() || v < start.Unix() && v < now.Add(-planPastAfter).Unix() {
 			planError(w, "bad_after")
 			return
 		}
 		after = v
+		requestedNoon = planNoon(time.Unix(v, 0))
 	}
 	n := 3
 	if s := q.Get("n"); s != "" {
@@ -594,7 +600,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	pf, pt := plan.LatLon{Lat: from.Lat, Lon: from.Lon}, plan.LatLon{Lat: to.Lat, Lon: to.Lon}
 	body.WalkOnly = plan.Walk(pf, pt)
-	motisNoon := planNoon(now) // MOTIS: the service day of now, even while RAPTOR rebuilds
+	motisNoon := requestedNoon // MOTIS: the service day requested by the rider
 	_, dayEnd := planBounds(motisNoon)
 	engine := a.cfg.PlanEngine
 	body.Planner = "raptor"

@@ -50,6 +50,24 @@ func TestRankAndGroup_LaterDeparturePaysWait(t *testing.T) {
 	}
 }
 
+func TestRankAndGroup_PrefersShorterWalkWhenTimeIsClose(t *testing.T) {
+	from := Place{Stop: strPtr("oasa:a"), Lat: 37.98, Lon: 23.73}
+	to := Place{Stop: strPtr("oasa:b"), Lat: 37.96, Lon: 23.72}
+	mk := func(line string, duration int64, walk int, destination string) Itinerary {
+		return Itinerary{
+			DepartAt: 1000, ArriveAt: 1000 + duration, DurationS: duration, WalkM: walk,
+			Legs: []Leg{{Kind: KindRide, Line: line, Mode: "bus", Hops: 5, From: from, To: Place{Stop: strPtr(destination), Lat: to.Lat, Lon: to.Lon}}},
+		}
+	}
+	got := RankAndGroup([]Itinerary{
+		mk("oasa:long-walk", 30*60, 1400, "oasa:b"),
+		mk("oasa:short-walk", 32*60, 650, "oasa:c"),
+	}, 2)
+	if len(got) != 2 || got[0].Legs[0].Line != "oasa:short-walk" {
+		t.Fatalf("first option = %q, want shorter walk", got[0].Legs[0].Line)
+	}
+}
+
 func TestRankAndGroup_CorridorGroupingFreesSlotsForMetro(t *testing.T) {
 	from := Place{Stop: strPtr("oasa:syn"), Lat: 37.975, Lon: 23.735}
 	to := Place{Stop: strPtr("oasa:fix"), Lat: 37.964, Lon: 23.726}
