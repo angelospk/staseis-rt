@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -638,4 +640,213 @@ func TestTrainingDays(t *testing.T) {
 	if n := nilStore.TrainingDays(query); n != 0 {
 		t.Errorf("nil store: %d", n)
 	}
+}
+
+func TestQueryCacheEquivalenceAndInvalidation(t *testing.T) {
+	dir := t.TempDir()
+	// Four weekdays with two lines, an outage on one day, and next-day continuations.
+	for i, d := range weekdays() {
+		day := NewDay(d)
+		series(day, d, "08:00:00", "08:10:00", "08:20:00", "08:30:00", "08:40:00", "08:50:00",
+			"09:00:00", "09:15:00", "09:30:00", "09:45:00", "27:30:00")
+		day.Add("A", "608", "Γαλάτσι", wallClock(d, 8*3600+12*60+i*15).Unix())
+		day.Add("A", "608", "Γαλάτσι", wallClock(d, 8*3600+27*60+i*15).Unix())
+		if i == 0 {
+			day.Outages = [][2]int64{{at(d, 9, 0).Unix(), at(d, 9, 20).Unix()}}
+		}
+		if err := WriteDay(dir, day); err != nil {
+			t.Fatal(err)
+		}
+		next := NewDay(d.AddDate(0, 0, 1))
+		series(next, d.AddDate(0, 0, 1), "04:10:00", "04:20:00")
+		if err := WriteDay(dir, next); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	// Multiple distinct wall-clock timestamps within the same hour must match uncached disk
+	// queries byte-for-byte, and warm hits must execute zero ReadAt syscalls.
+	timestamps := []time.Time{
+		at(date(2026, 11, 4), 8, 0),
+		at(date(2026, 11, 4), 8, 5).Add(17 * time.Second),
+		at(date(2026, 11, 4), 8, 10),
+		at(date(2026, 11, 4), 8, 23).Add(45 * time.Second),
+		at(date(2026, 11, 4), 8, 59).Add(59 * time.Second),
+		at(date(2026, 11, 5), 3, 50), // near day boundary (same service date 2026-11-04)
+	}
+	for idx, ts := range timestamps {
+		beforeReads := s.diskReads.Load()
+		got := s.Query("A", ts)
+		afterReads := s.diskReads.Load()
+		if idx == 0 && afterReads <= beforeReads {
+			t.Fatalf("first query should read from disk; reads %d -> %d", beforeReads, afterReads)
+		}
+		if idx > 0 && afterReads != beforeReads {
+			t.Fatalf("warm query %d at %s performed %d ReadAt syscalls, want 0", idx, ts, afterReads-beforeReads)
+		}
+		want := s.queryUncached("A", ts)
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("query at %s mismatch:\n got %+v\nwant %+v", ts, got, want)
+		}
+	}
+
+	// Updating a day via Load must invalidate the cache immediately.
+	newDay := NewDay(date(2026, 11, 3))
+	series(newDay, date(2026, 11, 3), "08:05:00", "08:15:00", "08:25:00", "08:35:00", "08:45:00", "08:55:00")
+	if err := WriteDay(dir, newDay); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Load(date(2026, 11, 3)); err != nil {
+		t.Fatal(err)
+	}
+	gotAfterLoad := s.Query("A", timestamps[0])
+	wantAfterLoad := s.queryUncached("A", timestamps[0])
+	if !reflect.DeepEqual(gotAfterLoad, wantAfterLoad) {
+		t.Fatalf("after Load mismatch:\n got %+v\nwant %+v", gotAfterLoad, wantAfterLoad)
+	}
+	if len(gotAfterLoad) == 0 || gotAfterLoad[0].Days != 5 {
+		t.Fatalf("after Load expected 5 training days, got %+v", gotAfterLoad)
+	}
+
+	// Pruning older days must also invalidate the cache immediately.
+	s.Prune(date(2026, 11, 3))
+	gotAfterPrune := s.Query("A", timestamps[0])
+	wantAfterPrune := s.queryUncached("A", timestamps[0])
+	if !reflect.DeepEqual(gotAfterPrune, wantAfterPrune) {
+		t.Fatalf("after Prune mismatch:\n got %+v\nwant %+v", gotAfterPrune, wantAfterPrune)
+	}
+	if len(gotAfterPrune) != 0 {
+		t.Fatalf("after Prune expected 0 rows with 1 day left, got %+v", gotAfterPrune)
+	}
+}
+
+func TestQueryCacheBounded(t *testing.T) {
+	day := NewDay(date(2026, 11, 2))
+	series(day, date(2026, 11, 2), "08:10:00")
+	s := store(t, day)
+	s.cache = newSpanCache(16)
+	for i := 0; i < 64; i++ {
+		_ = s.Query(fmt.Sprintf("STOP_%03d", i), query)
+	}
+	if got := s.cache.len(); got > 16 {
+		t.Fatalf("cache size %d exceeds bound 16", got)
+	}
+}
+
+func TestPrecomputedHoursMatchWallClockAcrossDST(t *testing.T) {
+	// Spring forward (2026-03-29) and fall back (2026-10-25) in Europe/Athens.
+	for _, d := range []time.Time{date(2026, 3, 28), date(2026, 3, 29), date(2026, 10, 24), date(2026, 10, 25)} {
+		var hours [30]int64
+		for h := DayStartH; h < len(hours); h++ {
+			hours[h] = wallClock(d, h*hourS).Unix()
+		}
+		for qs := DayStartH * hourS; qs < (24+DayStartH)*hourS; qs += 180 {
+			hour := qs / hourS
+			rem := int64(qs - hour*hourS)
+			got := hours[hour] + rem
+			want := wallClock(d, qs).Unix()
+			if got != want {
+				t.Fatalf("date %s qs %d: precomputed %d != wallClock %d", d.Format(time.DateOnly), qs, got, want)
+			}
+		}
+	}
+}
+
+func TestLoadDoesNotHoldLockDuringReadIndex(t *testing.T) {
+	dir := t.TempDir()
+	d := date(2026, 11, 2)
+	day := NewDay(d)
+	series(day, d, "08:10:00")
+	if err := WriteDay(dir, day); err != nil {
+		t.Fatal(err)
+	}
+	s, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	called := false
+	s.onReadIndex = func() {
+		called = true
+		if !s.mu.TryRLock() {
+			t.Errorf("s.mu.Lock() held during Load readIndex")
+			return
+		}
+		s.mu.RUnlock()
+	}
+	if err := s.Load(d); err != nil {
+		t.Fatal(err)
+	}
+	if !called {
+		t.Fatal("onReadIndex hook was not called")
+	}
+}
+
+func TestStoreConcurrentQueryLoadPrune(t *testing.T) {
+	dir := t.TempDir()
+	allDates := append(weekdays(), date(2026, 10, 20), date(2026, 10, 21), date(2026, 10, 22))
+	writeDay := func(d time.Time) {
+		day := NewDay(d)
+		series(day, d, "08:00:00", "08:10:00", "08:20:00", "08:30:00", "08:40:00", "08:50:00")
+		if err := WriteDay(dir, day); err != nil {
+			t.Errorf("WriteDay(%s): %v", d.Format(time.DateOnly), err)
+		}
+	}
+	for _, d := range allDates {
+		writeDay(d)
+	}
+	s, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+
+	// Concurrent Query readers across timestamps.
+	for r := 0; r < 6; r++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for i := 0; ; i++ {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				ts := query.Add(time.Duration((id*7+i)%55) * time.Minute)
+				_ = s.Query("A", ts)
+			}
+		}(r)
+	}
+
+	// Concurrent Load and Prune writers.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 40; i++ {
+			d := allDates[i%len(allDates)]
+			writeDay(d)
+			if err := s.Load(d); err != nil {
+				t.Errorf("Load(%s): %v", d.Format(time.DateOnly), err)
+			}
+			if i%5 == 0 {
+				s.Prune(date(2026, 10, 22))
+				writeDay(date(2026, 10, 20))
+				writeDay(date(2026, 10, 21))
+				_ = s.Load(date(2026, 10, 20))
+				_ = s.Load(date(2026, 10, 21))
+			}
+		}
+		close(stop)
+	}()
+
+	wg.Wait()
 }

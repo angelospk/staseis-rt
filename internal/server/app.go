@@ -164,8 +164,9 @@ type App struct {
 	hist *history.Writer                // nil: no fix history
 	segs atomic.Pointer[segspeed.Table] // typical speeds from the history; nil until built
 	// usual holds the stop passes of past days (/v2/stops/{id} `usual`); nil without history.
-	usual     atomic.Pointer[usual.Store]
-	usualRows usualCache // the usual rows of the stops looked up this hour (live quality)
+	usual      atomic.Pointer[usual.Store]
+	usualRows  usualCache                                        // the usual rows of the stops looked up this hour (live quality)
+	usualQuery func(*usual.Store, string, time.Time) []usual.Row // optional test hook for usualHeadway
 	// histBuild runs one history build at a time (typical speeds, usual passes): each holds
 	// tens of MB while it reads.
 	histBuild sync.Mutex
@@ -499,7 +500,7 @@ func (a *App) onLine(p sched.LinePoll) {
 			vehicles[i].DelayS = ptr(results[i].Delay - int(s))
 		}
 	}
-	levels := a.liveQuality(w, results, vehicles)
+	obs := a.observeQuality(w, results, vehicles)
 	if a.hist != nil {
 		for i := range results {
 			row := historyRow(w, p.Line, &results[i], ver)
@@ -510,6 +511,8 @@ func (a *App) onLine(p sched.LinePoll) {
 		}
 	}
 	a.matchMu.Unlock()
+
+	levels := a.rateQuality(obs, len(results), vehicles)
 
 	a.mu.Lock()
 	defer a.mu.Unlock()

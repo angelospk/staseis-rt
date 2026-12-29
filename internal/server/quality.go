@@ -20,8 +20,8 @@ import (
 // feeds a.live, which finds the stop passes; a vehicle gets its level at the poll, a segment
 // when a client reads the line's vehicles. Nothing here asks OASA for more.
 
-// usualCache holds the usual rows of the stops looked up in one local hour: Query reads a block
-// of every training day from disk, and a stop's usual headway does not change within the hour.
+// usualCache holds the usual rows of the stops looked up in one local hour: a stop's usual
+// headway does not change within the hour. c.mu is never held across st.Query.
 type usualCache struct {
 	mu    sync.Mutex
 	store *usual.Store
@@ -40,17 +40,26 @@ func (a *App) usualHeadway(stop, line, headsign string, now time.Time) quality.U
 	c := &a.usualRows
 	hour := now.In(gtfs.Athens).Format("2006-01-02T15")
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	if c.store != st || c.hour != hour {
 		c.store, c.hour, c.days, c.rows = st, hour, st.TrainingDays(now), map[string][]usual.Row{}
 	}
 	if c.days < usual.MinDays {
+		c.mu.Unlock()
 		return quality.Usual{}
 	}
 	rows, ok := c.rows[stop]
+	c.mu.Unlock()
 	if !ok {
-		rows = st.Query(stop, now)
-		c.rows[stop] = rows
+		if a.usualQuery != nil {
+			rows = a.usualQuery(st, stop, now)
+		} else {
+			rows = st.Query(stop, now)
+		}
+		c.mu.Lock()
+		if c.store == st && c.hour == hour {
+			c.rows[stop] = rows
+		}
+		c.mu.Unlock()
 	}
 	for _, r := range rows {
 		if r.Line == line && r.Headsign == headsign && r.HeadwayMin != nil {
@@ -81,16 +90,22 @@ func (w *world) liveStops(t *gtfs.Trip, g *geo.Geometry) []quality.Stop {
 	return out
 }
 
-// liveQuality feeds the matched fixes of a poll to the tracker, then rates each vehicle (after
-// every fix of the poll is in: a late pass can change the gap of the bus behind it). A vehicle
-// not matched, waiting at its first stop or not placed on its trip's shape is unknown. Call with
-// a.matchMu held, after the daily shifts (delay_s is final).
-func (a *App) liveQuality(w *world, results []match.Result, vehicles []Vehicle) []quality.VehicleLevel {
-	out := make([]quality.VehicleLevel, len(results))
+// qualityObs holds the tracker state snapshotted under a.matchMu for one vehicle so its usual
+// headway lookup and level rating can run after a.matchMu is released.
+type qualityObs struct {
+	idx      int
+	refStop  string
+	line     string
+	headsign string
+	gap      *quality.Gap
+}
+
+// observeQuality feeds the matched fixes of a poll to the tracker and snapshots each vehicle's
+// tracker state. Call with a.matchMu held.
+func (a *App) observeQuality(w *world, results []match.Result, vehicles []Vehicle) []qualityObs {
 	fed := make([]bool, len(results))
 	for i := range results {
 		r := &results[i]
-		out[i] = quality.VehicleLevel{Level: quality.Unknown}
 		if !r.Matched() || r.Waiting || vehicles[i].AlongM == nil {
 			continue
 		}
@@ -104,7 +119,7 @@ func (a *App) liveQuality(w *world, results []match.Result, vehicles []Vehicle) 
 			S: r.Along, T: r.Time.Unix()})
 		fed[i] = true
 	}
-	now := a.now()
+	var obs []qualityObs
 	for i := range results {
 		if !fed[i] {
 			continue
@@ -114,7 +129,30 @@ func (a *App) liveQuality(w *world, results []match.Result, vehicles []Vehicle) 
 		if !ok || st.RefStop == "" {
 			continue
 		}
-		out[i] = quality.Vehicle(a.usualHeadway(st.RefStop, w.feed.Line(t), w.feed.Headsign(t), now), st.Gap, vehicles[i].DelayS)
+		obs = append(obs, qualityObs{
+			idx:      i,
+			refStop:  st.RefStop,
+			line:     w.feed.Line(t),
+			headsign: w.feed.Headsign(t),
+			gap:      st.Gap,
+		})
+	}
+	return obs
+}
+
+// rateQuality rates each observed vehicle against usual headways and schedule delay. Runs
+// outside a.matchMu so usual.Store queries never stall vehicle matching.
+func (a *App) rateQuality(obs []qualityObs, n int, vehicles []Vehicle) []quality.VehicleLevel {
+	out := make([]quality.VehicleLevel, n)
+	for i := range out {
+		out[i] = quality.VehicleLevel{Level: quality.Unknown}
+	}
+	if len(obs) == 0 {
+		return out
+	}
+	now := a.now()
+	for _, o := range obs {
+		out[o.idx] = quality.Vehicle(a.usualHeadway(o.refStop, o.line, o.headsign, now), o.gap, vehicles[o.idx].DelayS)
 	}
 	return out
 }
