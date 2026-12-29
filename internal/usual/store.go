@@ -23,19 +23,21 @@ import (
 
 // The estimate (spec "Estimator"; thresholds from the study).
 const (
-	TrainDays           = 28            // a query learns from the days of its day type this far back
-	MaxWaitS            = 3 * 3600      // a "next pass" further away is no pass
-	MinDays             = 3             // a time needs this many days with a pass,
-	MaxSpreadS          = 180           // whose waits differ by at most this much (IQR),
-	MinGaps             = 6             // and a headway needs this many gaps in the hour
-	fileExt             = ".pass"       // day files: YYYYMMDD.pass
-	magic               = "ATRTPASS1\n" // file format version
-	dateLayout          = "20060102"    // day file names
-	maxHeader           = 8 << 20       // a larger header is a damaged file (real ones: ~0.2 MB)
-	maxBlock            = 1 << 20       // so is a larger stop block (real ones: ≤ ~20 KB)
-	hourS               = 3600          // seconds per hour
-	minHeadway          = 1             // minutes; a shorter median gap shows as 1
-	defaultSpanCacheCap = 512           // bounded LRU cap for decoded per-stop training-day spans
+	TrainDays  = 28            // a query learns from the days of its day type this far back
+	MaxWaitS   = 3 * 3600      // a "next pass" further away is no pass
+	MinDays    = 3             // a time needs this many days with a pass,
+	MaxSpreadS = 180           // whose waits differ by at most this much (IQR),
+	MinGaps    = 6             // and a headway needs this many gaps in the hour
+	fileExt    = ".pass"       // day files: YYYYMMDD.pass
+	magic      = "ATRTPASS1\n" // file format version
+	dateLayout = "20060102"    // day file names
+	maxHeader  = 8 << 20       // a larger header is a damaged file (real ones: ~0.2 MB)
+	maxBlock   = 1 << 20       // so is a larger stop block (real ones: ≤ ~20 KB)
+	hourS      = 3600          // seconds per hour
+	minHeadway = 1             // minutes; a shorter median gap shows as 1
+	// Each entry owns all decoded pass timestamps for one stop across up to 28 days.
+	// Keep this small because the service has a 100 MiB Go memory limit.
+	defaultSpanCacheCap = 64 // bounded LRU cap for decoded per-stop training-day spans
 )
 
 // Row is the usual service of one line and headsign at a stop now. Days is the number of
