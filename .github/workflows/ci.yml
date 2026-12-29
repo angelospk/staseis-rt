@@ -56,6 +56,8 @@ jobs:
         with:
           persist-credentials: false
       - run: npx -y @redocly/cli@2.71.0 lint docs/openapi/openapi.yaml
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run scripts/openapi-schema-test.py
   release-gate-shadow:
     needs: [test, openapi]
     if: ${{ always() }}
