@@ -193,7 +193,7 @@ func TestV2PlanErrors(t *testing.T) {
 	now = time.Date(2026, 10, 5, 22, 0, 0, 0, gtfs.Athens)
 	a = planAt(t, &now)
 	var next v2Plan
-	if code, _ := v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3+"&after="+fmt.Sprint(time.Date(2026, 10, 6, 6, 0, 0, 0, gtfs.Athens).Unix()), &next); code != 200 || len(next.Itineraries) != 0 {
+	if code, _ := v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3+"&after="+fmt.Sprint(time.Date(2026, 10, 6, 6, 0, 0, 0, gtfs.Athens).Unix()), &next); code != 200 || next.ServiceDay != "2026-10-06" || len(next.Itineraries) != 0 {
 		t.Fatalf("next service day: %d %s", code, asJSON(next))
 	}
 }
