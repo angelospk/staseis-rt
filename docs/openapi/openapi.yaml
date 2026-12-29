@@ -2435,6 +2435,19 @@ components:
                     type: [array, "null"]
                     description: "Never seen, by start time: GTFS trip_ids (gtfs), or `go HH:MM` / `come HH:MM` runs (oasa_daily)."
                     items: {type: string}
+                  bands:
+                    type: array
+                    description: "Trip counts by scheduled-start time band; absent on older days."
+                    items:
+                      type: object
+                      required: [band, planned, run, partial, missed, unmeasured]
+                      properties:
+                        band: {type: string, enum: [early, am_peak, midday, pm_peak, evening]}
+                        planned: {type: integer}
+                        run: {type: integer}
+                        partial: {type: integer}
+                        missed: {type: integer}
+                        unmeasured: {type: integer}
         start_delay:
           type: object
           description: |
@@ -2549,6 +2562,17 @@ components:
                   early: {type: integer}
                   late: {type: integer}
                   share: {type: number, description: "Missing when nothing was measured."}
+        validity:
+          type: object
+          description: "Whether the day's trips can be used for line reliability. Missing on older days."
+          required: [valid, reasons]
+          properties:
+            valid: {type: boolean}
+            reasons:
+              type: array
+              items:
+                type: string
+                enum: [no_trips, partial_fixes, missed_over_25pct, no_daily_schedule]
 
     StaticLines:
       type: object
