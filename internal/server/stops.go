@@ -287,28 +287,21 @@ func (a *App) stopRows(w *world, stop int32, lines []string, now time.Time, hori
 	f := w.feed
 	a.mu.RLock()
 	// A bus that changed lines keeps its old line's result for a while: only its newest fix counts.
-	type fix struct {
-		at   time.Time
-		line string
-	}
-	newest := map[string]fix{}
-	for id, d := range a.lines {
-		if d.feed != f {
-			continue
-		}
-		for i := range d.results {
-			r := &d.results[i]
-			if n, ok := newest[r.VehicleID]; !ok || r.Time.After(n.at) || r.Time.Equal(n.at) && id < n.line {
-				newest[r.VehicleID] = fix{r.Time, id}
-			}
-		}
-	}
+	var fallback map[string]vehicleFix
+	useIndex := a.newestFeed == f
 	var buses []boardVehicle
 	running := map[[2]int64]bool{} // trip, service day of every matched bus of these lines
 	for _, l := range lines {
 		d := a.lines[l]
 		if d == nil || d.feed != f {
 			continue
+		}
+		newest := a.newest
+		if !useIndex {
+			if fallback == nil {
+				fallback = a.newestForFeedLocked(f)
+			}
+			newest = fallback
 		}
 		for i := range d.results {
 			r := &d.results[i]

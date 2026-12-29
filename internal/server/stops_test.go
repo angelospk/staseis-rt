@@ -2,6 +2,9 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
 	"math"
 	"os"
 	"reflect"
@@ -132,7 +135,7 @@ func TestStopArrivalsBusThatChangedLines(t *testing.T) {
 	a := newApp(t, monday1020)
 	poll(a, monday1020)
 	a.mu.Lock()
-	a.lines["Α1"] = &lineData{updated: monday1020, feed: a.w.feed, results: []match.Result{{VehicleID: "44548", Line: "Α1", Trip: -1, Time: monday1020}}}
+	a.setLineLocked("Α1", &lineData{updated: monday1020, feed: a.w.feed, results: []match.Result{{VehicleID: "44548", Line: "Α1", Trip: -1, Time: monday1020}}})
 	a.mu.Unlock()
 	if sr, _ := stopBody(t, a, "S3"); len(liveRows(sr)) != 0 {
 		t.Fatalf("got %s", asJSON(sr))
@@ -298,7 +301,7 @@ func TestStopBoardGoneBusLeavesItsTripToTheTimetable(t *testing.T) {
 	b := newApp(t, now)
 	pollOne(b, now, "w", 23.7001, now.Add(-10*time.Second))
 	b.mu.Lock()
-	b.lines["Α1"] = &lineData{updated: now, feed: b.w.feed, results: []match.Result{{VehicleID: "w", Line: "Α1", Trip: -1, Time: now}}}
+	b.setLineLocked("Α1", &lineData{updated: now, feed: b.w.feed, results: []match.Result{{VehicleID: "w", Line: "Α1", Trip: -1, Time: now}}})
 	b.mu.Unlock()
 	if live, sch := isT03(func() StopResponse { sr, _ := stopBody(t, b, "S2"); return sr }()); live || !sch {
 		t.Fatalf("bus on another line: live %v, schedule %v", live, sch)
@@ -397,5 +400,210 @@ func TestStopBoardTravelFollowsLiveSpeeds(t *testing.T) {
 	// A stretch nobody crossed: as before.
 	if got := boardTravel(f, g, f.ShapeID(trip), nil, roads, now, 0, trip, g.StopAlong[0], g.StopAlong[1]); math.Abs(got-base) > 1 {
 		t.Fatalf("no live speeds: %.0f s, want %.0f", got, base)
+	}
+}
+
+func TestStopRowsNewestIndexTieBreakingAndLineSwitches(t *testing.T) {
+	a := newApp(t, monday1020)
+	poll(a, monday1020)
+	// Vehicle 44548 has its fix on "L" at monday1020 - 10s.
+	fixAt := monday1020.Add(-10 * time.Second)
+	w := a.world()
+
+	// Equal timestamp on a lexicographically larger line ("Z" > "L"): "L" must still win.
+	a.mu.Lock()
+	a.setLineLocked("Z", &lineData{updated: monday1020, feed: w.feed, results: []match.Result{{VehicleID: "44548", Line: "Z", Trip: -1, Time: fixAt}}})
+	a.mu.Unlock()
+	if sr, _ := stopBody(t, a, "S3"); len(liveRows(sr)) != 1 || liveRows(sr)[0].Vehicle != "44548" {
+		t.Fatalf("equal timestamp with Z > L: expected L to win, got %s", asJSON(sr))
+	}
+
+	// Equal timestamp on a lexicographically smaller line ("A" < "L"): "A" must win.
+	a.mu.Lock()
+	a.setLineLocked("A", &lineData{updated: monday1020, feed: w.feed, results: []match.Result{{VehicleID: "44548", Line: "A", Trip: -1, Time: fixAt}}})
+	a.mu.Unlock()
+	if sr, _ := stopBody(t, a, "S3"); len(liveRows(sr)) != 0 {
+		t.Fatalf("equal timestamp with A < L: expected A to win, got %s", asJSON(sr))
+	}
+
+	// Updating "A" to no longer report 44548 restores "L" as the winner (over "Z" via tie-break).
+	a.mu.Lock()
+	a.setLineLocked("A", &lineData{updated: monday1020, feed: w.feed, results: nil})
+	a.mu.Unlock()
+	if sr, _ := stopBody(t, a, "S3"); len(liveRows(sr)) != 1 || liveRows(sr)[0].Vehicle != "44548" {
+		t.Fatalf("after A drops 44548: expected L to win again, got %s", asJSON(sr))
+	}
+
+	// A newer fix on "Z" beats "L".
+	a.mu.Lock()
+	a.setLineLocked("Z", &lineData{updated: monday1020, feed: w.feed, results: []match.Result{{VehicleID: "44548", Line: "Z", Trip: -1, Time: monday1020}}})
+	a.mu.Unlock()
+	if sr, _ := stopBody(t, a, "S3"); len(liveRows(sr)) != 0 {
+		t.Fatalf("newer fix on Z: expected Z to win, got %s", asJSON(sr))
+	}
+}
+
+func TestStopRowsForgetRestoresPriorLineAndCleansIndex(t *testing.T) {
+	now := monday1020
+	a := newApp(t, now)
+	poll(a, now)
+	w := a.world()
+
+	// 44548 switches to "A1" with a newer fix, and "A1" also has a unique bus "onlyA1".
+	a.mu.Lock()
+	a.setLineLocked("A1", &lineData{
+		updated: now.Add(-2 * time.Hour), // older than 1h so forget() drops it
+		feed:    w.feed,
+		results: []match.Result{
+			{VehicleID: "44548", Line: "A1", Trip: -1, Time: now},
+			{VehicleID: "onlyA1", Line: "A1", Trip: -1, Time: now},
+		},
+	})
+	a.mu.Unlock()
+	if sr, _ := stopBody(t, a, "S3"); len(liveRows(sr)) != 0 {
+		t.Fatalf("before forget: expected A1 to hide L, got %s", asJSON(sr))
+	}
+
+	// forget() drops A1 (updated > 1h ago), keeps L (updated now).
+	a.forget()
+	if sr, _ := stopBody(t, a, "S3"); len(liveRows(sr)) != 1 || liveRows(sr)[0].Vehicle != "44548" {
+		t.Fatalf("after forget: expected L to be restored, got %s", asJSON(sr))
+	}
+
+	a.mu.RLock()
+	_, hasOnlyA1Newest := a.newest["onlyA1"]
+	_, hasOnlyA1Lines := a.vehicleLines["onlyA1"]
+	_, hasA1For44548 := a.vehicleLines["44548"]["A1"]
+	a.mu.RUnlock()
+	if hasOnlyA1Newest || hasOnlyA1Lines || hasA1For44548 {
+		t.Fatalf("stale entries left in index after forget: newest=%v vehicleLines=%v hasA1=%v",
+			hasOnlyA1Newest, hasOnlyA1Lines, hasA1For44548)
+	}
+}
+
+func TestStopRowsFeedSwapRebuildsIndexAndFallsBackForOldSnapshot(t *testing.T) {
+	a := newApp(t, monday1020)
+	poll(a, monday1020)
+	w1 := a.world()
+
+	// Add a newer fix for 44548 on A1 on feed 1.
+	a.mu.Lock()
+	a.setLineLocked("A1", &lineData{updated: monday1020, feed: w1.feed, results: []match.Result{{VehicleID: "44548", Line: "A1", Trip: -1, Time: monday1020}}})
+	a.mu.Unlock()
+
+	// Swap to a new feed f2 and publish a different line on f2, rebuilding the index for f2.
+	f2 := gtfstest.StraightLine{Stops: 5, Trips: 6, First: 10 * 3600, Headway: 10, Leg: 5}.Feed(t)
+	a.SetFeed(f2, nil)
+	w2 := a.world()
+	a.mu.Lock()
+	a.setLineLocked("B2", &lineData{updated: monday1020, feed: w2.feed, results: []match.Result{{VehicleID: "999", Line: "B2", Trip: -1, Time: monday1020}}})
+	a.mu.Unlock()
+
+	a.mu.RLock()
+	gotFeed := a.newestFeed
+	gotWinner := a.newest["999"].line
+	_, hasOldVeh := a.newest["44548"]
+	a.mu.RUnlock()
+	if gotFeed != w2.feed || gotWinner != "B2" || hasOldVeh {
+		t.Fatalf("after feed swap: newestFeed match=%v winner=%q hasOldVeh=%v", gotFeed == w2.feed, gotWinner, hasOldVeh)
+	}
+
+	// Querying stopRows with the old world w1 (whose feed != a.newestFeed) must still filter 44548 via fallback.
+	rows := a.stopRows(w1, w1.feed.StopIndex("S3"), []string{"L"}, monday1020, boardHorizon, nil)
+	for _, r := range rows {
+		if r.Source == "live" && r.Vehicle == "44548" {
+			t.Fatalf("old feed snapshot fallback failed to filter switched vehicle: %s", asJSON(rows))
+		}
+	}
+
+	// A straggler publish on w1.feed must not flip a.newestFeed away from w2.feed.
+	a.mu.Lock()
+	a.setLineLocked("C3", &lineData{updated: monday1020, feed: w1.feed, results: []match.Result{{VehicleID: "888", Line: "C3", Trip: -1, Time: monday1020}}})
+	a.mu.Unlock()
+	a.mu.RLock()
+	stillF2 := a.newestFeed == w2.feed
+	still999 := a.newest["999"].line == "B2"
+	a.mu.RUnlock()
+	if !stillF2 || !still999 {
+		t.Fatalf("straggler publish corrupted newestFeed: stillF2=%v still999=%v", stillF2, still999)
+	}
+
+	// Now publish L on f2 and confirm 44548 appears live on f2.
+	poll(a, monday1020)
+	if sr, _ := stopBody(t, a, "S3"); len(liveRows(sr)) != 1 || liveRows(sr)[0].Vehicle != "44548" {
+		t.Fatalf("after polling L on f2: got %s", asJSON(sr))
+	}
+}
+
+// BenchmarkStopRowsLargeFleet simulates a 150-line, 1,500-bus city fleet queried for a 1-line stop.
+func BenchmarkStopRowsLargeFleet(b *testing.B) {
+	f := gtfstest.StraightLine{Stops: 5, Trips: 6, First: 10 * 3600, Headway: 10, Leg: 5}.Feed(b)
+	now := monday1020
+	a := &App{
+		log:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+		now:    func() time.Time { return now },
+		lines:  map[string]*lineData{},
+		motion: newMotion(nil),
+	}
+	w := &world{feed: f, matcher: match.New(f, nil, match.Hungarian), stopLines: stopLines(f)}
+	a.w = w
+
+	const (
+		numLines    = 150
+		busesPerLin = 10
+	)
+	fixTime := now.Add(-10 * time.Second)
+	trip := f.Trip(0)
+	g := w.matcher.Geometry(trip)
+	mid := (g.StopAlong[2] + g.StopAlong[3]) / 2
+
+	a.mu.Lock()
+	for li := 0; li < numLines; li++ {
+		lineID := "L"
+		if li > 0 {
+			lineID = fmt.Sprintf("L%03d", li)
+		}
+		results := make([]match.Result, busesPerLin)
+		board := make([]boardPos, busesPerLin)
+		for bi := 0; bi < busesPerLin; bi++ {
+			vid := fmt.Sprintf("v-%03d-%02d", li, bi)
+			if li == 0 {
+				results[bi] = match.Result{
+					VehicleID: vid,
+					Line:      lineID,
+					Trip:      0,
+					Day:       gtfs.Midnight(now),
+					Time:      fixTime,
+				}
+				board[bi] = boardPos{
+					g:       g,
+					trip:    0,
+					along:   mid,
+					next:    3,
+					waiting: false,
+					ok:      true,
+				}
+			} else {
+				results[bi] = match.Result{
+					VehicleID: vid,
+					Line:      lineID,
+					Trip:      -1,
+					Time:      fixTime,
+				}
+			}
+		}
+		a.setLineLocked(lineID, &lineData{updated: now, feed: f, results: results, board: board})
+	}
+	a.mu.Unlock()
+
+	stop := f.StopIndex("S3")
+	reqLines := []string{"L"}
+	if rows := a.stopRows(w, stop, reqLines, now, boardHorizon, nil); len(rows) == 0 {
+		b.Fatal("expected rows from stopRows")
+	}
+
+	b.ResetTimer()
+	for b.Loop() {
+		_ = a.stopRows(w, stop, reqLines, now, boardHorizon, nil)
 	}
 }

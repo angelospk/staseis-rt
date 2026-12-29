@@ -107,6 +107,12 @@ type lineData struct {
 	quality  []quality.VehicleLevel // per result, its live level (rev 23)
 }
 
+// vehicleFix is a vehicle's latest fix time and the line that reported it.
+type vehicleFix struct {
+	at   time.Time
+	line string
+}
+
 type App struct {
 	cfg    Config
 	log    *slog.Logger
@@ -128,6 +134,9 @@ type App struct {
 	mu           sync.RWMutex
 	w            *world
 	lines        map[string]*lineData
+	newestFeed   *gtfs.Feed
+	newest       map[string]vehicleFix           // vehicle -> latest fix on newestFeed
+	vehicleLines map[string]map[string]time.Time // vehicle -> line -> latest fix time on newestFeed
 	known        map[string]bool
 	warming      map[string]bool // scheduled now, but its route codes are not known yet
 	active       int
@@ -215,7 +224,8 @@ type App struct {
 }
 
 func New(cfg Config, log *slog.Logger) *App {
-	a := &App{cfg: cfg, log: log, now: time.Now, lines: map[string]*lineData{}, known: map[string]bool{},
+	a := &App{cfg: cfg, log: log, now: time.Now, lines: map[string]*lineData{}, newest: map[string]vehicleFix{},
+		vehicleLines: map[string]map[string]time.Time{}, known: map[string]bool{},
 		roads: livespeed.New(), live: quality.NewTracker(), starts: newRunStarts()}
 	a.demand = newDemandLimiter(a.now)
 	a.motion = newMotion(a.roads)
@@ -506,9 +516,168 @@ func (a *App) onLine(p sched.LinePoll) {
 	if p.Failed == p.Routes {
 		return // keep the previous data; nothing new is known
 	}
-	a.lines[p.Line] = &lineData{updated: p.Done, feed: w.feed, results: results, vehicles: vehicles, board: board, daily: daily,
-		dirs: w.shapeDirs(p.Line), quality: levels}
+	a.setLineLocked(p.Line, &lineData{updated: p.Done, feed: w.feed, results: results, vehicles: vehicles, board: board, daily: daily,
+		dirs: w.shapeDirs(p.Line), quality: levels})
 	a.lastPublish, a.lastOK = p.Done, p.Done
+}
+
+// setLineLocked stores d for line and keeps the latest-vehicle index in sync (caller holds a.mu.Lock).
+func (a *App) setLineLocked(line string, d *lineData) {
+	if d == nil {
+		a.deleteLineLocked(line)
+		return
+	}
+	if a.lines == nil {
+		a.lines = map[string]*lineData{}
+	}
+	prev := a.lines[line]
+	a.lines[line] = d
+	if d.feed == nil {
+		if prev != nil && prev.feed != nil && prev.feed == a.newestFeed {
+			a.removeLineVehiclesLocked(line, prev)
+		}
+		return
+	}
+	if d.feed != a.newestFeed {
+		// Keep the index on the current world's feed if a poll from an older feed straggles in.
+		if a.w != nil && a.newestFeed == a.w.feed && d.feed != a.w.feed {
+			if prev != nil && prev.feed == a.newestFeed {
+				a.removeLineVehiclesLocked(line, prev)
+			}
+			return
+		}
+		a.rebuildNewestLocked(d.feed)
+		return
+	}
+	if a.newest == nil {
+		a.newest = map[string]vehicleFix{}
+	}
+	if a.vehicleLines == nil {
+		a.vehicleLines = map[string]map[string]time.Time{}
+	}
+	var affected map[string]struct{}
+	if prev != nil && prev.feed == a.newestFeed {
+		for i := range prev.results {
+			veh := prev.results[i].VehicleID
+			if byLine := a.vehicleLines[veh]; byLine != nil {
+				if _, ok := byLine[line]; ok {
+					delete(byLine, line)
+					if affected == nil {
+						affected = make(map[string]struct{}, len(prev.results)+len(d.results))
+					}
+					affected[veh] = struct{}{}
+				}
+			}
+		}
+	}
+	for i := range d.results {
+		r := &d.results[i]
+		byLine := a.vehicleLines[r.VehicleID]
+		if byLine == nil {
+			byLine = map[string]time.Time{}
+			a.vehicleLines[r.VehicleID] = byLine
+		}
+		if cur, ok := byLine[line]; !ok || r.Time.After(cur) {
+			byLine[line] = r.Time
+		}
+		if affected == nil {
+			affected = make(map[string]struct{}, len(d.results))
+		}
+		affected[r.VehicleID] = struct{}{}
+	}
+	for veh := range affected {
+		a.recomputeVehicleLocked(veh)
+	}
+}
+
+// deleteLineLocked drops line and removes its vehicles from the latest-vehicle index (caller holds a.mu.Lock).
+func (a *App) deleteLineLocked(line string) {
+	prev, ok := a.lines[line]
+	if !ok {
+		return
+	}
+	delete(a.lines, line)
+	if prev != nil && prev.feed != nil && prev.feed == a.newestFeed {
+		a.removeLineVehiclesLocked(line, prev)
+	}
+}
+
+func (a *App) removeLineVehiclesLocked(line string, prev *lineData) {
+	for i := range prev.results {
+		veh := prev.results[i].VehicleID
+		byLine := a.vehicleLines[veh]
+		if byLine == nil {
+			continue
+		}
+		if _, ok := byLine[line]; !ok {
+			continue
+		}
+		delete(byLine, line)
+		a.recomputeVehicleLocked(veh)
+	}
+}
+
+func (a *App) recomputeVehicleLocked(veh string) {
+	byLine := a.vehicleLines[veh]
+	if len(byLine) == 0 {
+		delete(a.vehicleLines, veh)
+		delete(a.newest, veh)
+		return
+	}
+	var best vehicleFix
+	first := true
+	for l, at := range byLine {
+		if first || at.After(best.at) || (at.Equal(best.at) && l < best.line) {
+			best = vehicleFix{at: at, line: l}
+			first = false
+		}
+	}
+	a.newest[veh] = best
+}
+
+func (a *App) rebuildNewestLocked(f *gtfs.Feed) {
+	a.newestFeed = f
+	a.newest = map[string]vehicleFix{}
+	a.vehicleLines = map[string]map[string]time.Time{}
+	if f == nil {
+		return
+	}
+	for id, d := range a.lines {
+		if d == nil || d.feed != f {
+			continue
+		}
+		for i := range d.results {
+			r := &d.results[i]
+			byLine := a.vehicleLines[r.VehicleID]
+			if byLine == nil {
+				byLine = map[string]time.Time{}
+				a.vehicleLines[r.VehicleID] = byLine
+			}
+			if cur, ok := byLine[id]; !ok || r.Time.After(cur) {
+				byLine[id] = r.Time
+			}
+			if n, ok := a.newest[r.VehicleID]; !ok || r.Time.After(n.at) || (r.Time.Equal(n.at) && id < n.line) {
+				a.newest[r.VehicleID] = vehicleFix{at: r.Time, line: id}
+			}
+		}
+	}
+}
+
+// newestForFeedLocked computes each vehicle's latest fix for feed f (caller holds a.mu.RLock or a.mu.Lock).
+func (a *App) newestForFeedLocked(f *gtfs.Feed) map[string]vehicleFix {
+	newest := map[string]vehicleFix{}
+	for id, d := range a.lines {
+		if d == nil || d.feed != f {
+			continue
+		}
+		for i := range d.results {
+			r := &d.results[i]
+			if n, ok := newest[r.VehicleID]; !ok || r.Time.After(n.at) || (r.Time.Equal(n.at) && id < n.line) {
+				newest[r.VehicleID] = vehicleFix{at: r.Time, line: id}
+			}
+		}
+	}
+	return newest
 }
 
 // Vehicle is one entry of the /v1/lines/{id} response (docs/CONTRACT.md).
@@ -1009,7 +1178,7 @@ func (a *App) forget() {
 	a.mu.Lock()
 	for id, d := range a.lines {
 		if now.Sub(d.updated) > time.Hour {
-			delete(a.lines, id)
+			a.deleteLineLocked(id)
 		}
 	}
 	a.mu.Unlock()
