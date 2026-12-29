@@ -9,6 +9,8 @@ const (
 	transferPenaltyS      = 8 * 60
 	shortFirstBusPenaltyS = 10 * 60
 	smallSavingPenaltyS   = 8 * 60
+	comfortableWalkM      = 800
+	walkPenaltyPerM       = 1
 	corridorDurationMaxS  = 5 * 60
 	corridorDepartMaxS    = 15 * 60
 )
@@ -37,10 +39,11 @@ func rideLegs(it Itinerary) []int {
 }
 
 // RiderScore computes a practical commuter cost in seconds: total duration plus penalties for
-// transfers, short non-rail first legs (<= 2 hops when a direct option exists), and transfers that
-// save less than 8 minutes over the fastest direct option.
+// transfers, walking beyond a comfortable 800 m, short non-rail first legs (<= 2 hops when a
+// direct option exists), and transfers that save less than 8 minutes over the fastest direct option.
 func RiderScore(it Itinerary, bestDirectDurationS int64) int64 {
-	score := it.DurationS + int64(it.Transfers)*transferPenaltyS
+	walk := max(0, it.WalkM-comfortableWalkM)
+	score := it.DurationS + int64(it.Transfers)*transferPenaltyS + int64(walk*walkPenaltyPerM)
 	if bestDirectDurationS > 0 && it.Transfers > 0 {
 		if first := firstRideLeg(it); first != nil && first.Hops > 0 && first.Hops <= 2 && !isRailMode(first.Mode) {
 			score += shortFirstBusPenaltyS

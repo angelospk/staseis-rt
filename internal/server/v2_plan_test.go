@@ -163,7 +163,7 @@ func TestV2PlanErrors(t *testing.T) {
 		{"from=40.0,23.7&to=" + atS3, "outside_area"},
 		{"from=" + atS0 + "&to=37.98,24.3", "outside_area"},
 		{"from=" + atS0 + "&to=" + atS3 + "&after=soon", "bad_after"},
-		{"from=" + atS0 + "&to=" + atS3 + "&after=" + fmt.Sprint(svcEnd), "bad_after"},
+		{"from=" + atS0 + "&to=" + atS3 + "&after=" + fmt.Sprint(time.Date(2026, 10, 7, 3, 0, 0, 0, gtfs.Athens).Unix()), "bad_after"},
 		{"from=" + atS0 + "&to=" + atS3 + "&after=" + fmt.Sprint(time.Date(2026, 10, 5, 2, 0, 0, 0, gtfs.Athens).Unix()), "bad_after"},
 		{"from=" + atS0 + "&to=" + atS3 + "&n=0", "bad_n"},
 		{"from=" + atS0 + "&to=" + atS3 + "&n=6", "bad_n"},
@@ -186,6 +186,15 @@ func TestV2PlanErrors(t *testing.T) {
 	now = time.Date(2026, 10, 6, 3, 30, 0, 0, gtfs.Athens)
 	if code, _ := v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3+"&after="+fmt.Sprint(now.Unix()-45*60), nil); code != 200 {
 		t.Errorf("after 02:45 at 03:30: %d", code)
+	}
+	// 06:00 belongs to the next service day and is accepted for the MOTIS path.
+	// The RAPTOR fixture has no next-day snapshot, so it must return an empty
+	// answer instead of silently using the old service day.
+	now = time.Date(2026, 10, 5, 22, 0, 0, 0, gtfs.Athens)
+	a = planAt(t, &now)
+	var next v2Plan
+	if code, _ := v2get(t, a, "/v2/plan?from="+atS0+"&to="+atS3+"&after="+fmt.Sprint(time.Date(2026, 10, 6, 6, 0, 0, 0, gtfs.Athens).Unix()), &next); code != 200 || next.ServiceDay != "2026-10-06" || len(next.Itineraries) != 0 {
+		t.Fatalf("next service day: %d %s", code, asJSON(next))
 	}
 }
 

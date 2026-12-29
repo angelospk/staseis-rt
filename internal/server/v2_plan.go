@@ -550,14 +550,20 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	after := now.Unix()
+	requestedNoon := planNoon(now)
 	if s := q.Get("after"); s != "" {
 		v, err := strconv.ParseInt(s, 10, 64)
-		start, end := planBounds(planNoon(now))
-		if err != nil || v >= end.Unix() || v < start.Unix() && v < now.Add(-planPastAfter).Unix() {
+		start, _ := planBounds(requestedNoon)
+		// A future request may cross the 03:00 service-day boundary. Keep it
+		// inside the next service day, so MOTIS can answer tomorrow morning
+		// without allowing an unbounded timestamp.
+		_, nextEnd := planBounds(requestedNoon.AddDate(0, 0, 1))
+		if err != nil || v >= nextEnd.Unix() || v < start.Unix() && v < now.Add(-planPastAfter).Unix() {
 			planError(w, "bad_after")
 			return
 		}
 		after = v
+		requestedNoon = planNoon(time.Unix(v, 0))
 	}
 	n := 3
 	if s := q.Get("n"); s != "" {
@@ -581,12 +587,13 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	defer a.planner.release()
 	s := a.planner.snap()
-	noon := planNoon(now)
-	if s != nil {
-		noon = s.noon
+	// RAPTOR snapshots and live vehicle data belong to the current service day.
+	// A request for another day must wait for MOTIS or return an empty answer.
+	if s == nil || !s.noon.Equal(requestedNoon) {
+		s = nil
 	}
-	src := a.planSources(now, noon)
-	body := planBody{ServiceDay: noon.Format(time.DateOnly), From: from, To: to, After: after, Last: last,
+	src := a.planSources(now, requestedNoon)
+	body := planBody{ServiceDay: requestedNoon.Format(time.DateOnly), From: from, To: to, After: after, Last: last,
 		Itineraries: []plan.Itinerary{}, Lines: map[string]model.Line{}, Stops: map[string]model.Stop{}, Sources: src}
 	maxAge := planMaxAge
 	if s == nil || !model.Complete(src) {
@@ -594,7 +601,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	pf, pt := plan.LatLon{Lat: from.Lat, Lon: from.Lon}, plan.LatLon{Lat: to.Lat, Lon: to.Lon}
 	body.WalkOnly = plan.Walk(pf, pt)
-	motisNoon := planNoon(now) // MOTIS: the service day of now, even while RAPTOR rebuilds
+	motisNoon := requestedNoon // MOTIS: the service day requested by the rider
 	_, dayEnd := planBounds(motisNoon)
 	engine := a.cfg.PlanEngine
 	body.Planner = "raptor"
@@ -626,7 +633,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	if engine == "shadow" && a.motis != nil {
 		a.planShadow(pf, pt, after, last, n, dayEnd, modes, body.Itineraries)
 	}
-	if !last {
+	if !last && requestedNoon.Equal(planNoon(now)) {
 		if adjusted, changed := a.planLive(body.Itineraries, after, now); changed {
 			body.Itineraries = adjusted
 			maxAge = min(maxAge, 15)
