@@ -738,6 +738,27 @@ func TestQueryCacheBounded(t *testing.T) {
 	}
 }
 
+func TestDefaultQueryCacheBounded(t *testing.T) {
+	day := NewDay(date(2026, 11, 2))
+	const wantDefaultSpanCacheCap = 64
+	for i := 0; i < wantDefaultSpanCacheCap+1; i++ {
+		day.Add(fmt.Sprintf("STOP_%03d", i), "040", "Πειραιάς", wallClock(date(2026, 11, 2), 8*3600+10*60).Unix())
+	}
+	s := store(t, day)
+	if s.cache == nil {
+		t.Fatal("default span cache is nil")
+	}
+	if s.cache.cap != wantDefaultSpanCacheCap {
+		t.Fatalf("default span cache cap = %d, want %d", s.cache.cap, wantDefaultSpanCacheCap)
+	}
+	for i := 0; i < wantDefaultSpanCacheCap+1; i++ {
+		_ = s.Query(fmt.Sprintf("STOP_%03d", i), query)
+	}
+	if got := s.cache.len(); got != wantDefaultSpanCacheCap {
+		t.Fatalf("default cache size %d, want %d after eviction", got, wantDefaultSpanCacheCap)
+	}
+}
+
 func TestPrecomputedHoursMatchWallClockAcrossDST(t *testing.T) {
 	// Spring forward (2026-03-29) and fall back (2026-10-25) in Europe/Athens.
 	for _, d := range []time.Time{date(2026, 3, 28), date(2026, 3, 29), date(2026, 10, 24), date(2026, 10, 25)} {
