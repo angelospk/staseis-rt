@@ -34,7 +34,7 @@ jobs:
     outputs:
       status: ${{ steps.probe.outputs.status }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: probe
         run: scripts/gtfs-preflight.sh
 
@@ -47,7 +47,7 @@ jobs:
       status: ${{ steps.preflight.outputs.status }}
       retryable: ${{ steps.preflight.outputs.retryable }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: preflight
         run: scripts/gtfs-preflight.sh
       - name: Fail on a permanent upstream response
@@ -155,7 +155,7 @@ jobs:
       issues: write
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Record upstream block
         env:
           GH_TOKEN: ${{ github.token }}
