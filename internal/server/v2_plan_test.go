@@ -598,3 +598,24 @@ func TestV2PlanAreaPerCity(t *testing.T) {
 		}
 	}
 }
+
+// After 03:00 rollover, a planner snapshot built on the previous service day
+// must be discarded rather than serving yesterday's itineraries or live rows.
+func TestV2PlanDiscardsStaleServiceDaySnapshot(t *testing.T) {
+	now := time.Date(2026, 10, 5, 23, 55, 0, 0, gtfs.Athens)
+	a := planAt(t, &now)
+	if snap := a.planner.snap(); snap == nil || snap.noon.Format(time.DateOnly) != "2026-10-05" {
+		t.Fatalf("expected Oct 5 snapshot, got %+v", snap)
+	}
+	now = time.Date(2026, 10, 6, 3, 5, 0, 0, gtfs.Athens)
+	for _, path := range []string{
+		"/v2/plan?from=" + atS0 + "&to=" + atS3,
+		"/v2/plan?from=" + atS0 + "&to=" + atS3 + "&last=true",
+	} {
+		var p v2Plan
+		code, ma := v2get(t, a, path, &p)
+		if code != 200 || ma != v2IncompleteAge || p.ServiceDay != "2026-10-06" || len(p.Itineraries) != 0 {
+			t.Fatalf("%s: code=%d max-age=%d body=%s", path, code, ma, asJSON(p))
+		}
+	}
+}
