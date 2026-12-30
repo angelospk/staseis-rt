@@ -27,12 +27,9 @@ const (
 	mpassTTL    = time.Minute
 	// upstreamRetry is how long a failed fetch is remembered while stale data is served. Without
 	// it every request would start a new fetch (the board is 743 KB) at a dead upstream.
-	upstreamRetry = time.Minute
+	upstreamRetry         = time.Minute
+	defaultRefreshTimeout = time.Minute
 )
-
-// refreshTimeout bounds a background refresh, which no request deadline limits, also while it
-// waits for the fetch slot (a var for tests).
-var refreshTimeout = time.Minute
 
 // Station is one Proastiakos station of the corridor-stations table.
 type Station struct {
@@ -67,8 +64,9 @@ type Suburban struct {
 	HTTP     *http.Client
 	Now      func() time.Time
 
-	fetchSlot chan struct{}  // one upstream fetch at a time; a waiter gives up when its context ends
-	refreshes sync.WaitGroup // background refreshes in flight (tests wait on it)
+	fetchSlot      chan struct{}  // one upstream fetch at a time; a waiter gives up when its context ends
+	refreshes      sync.WaitGroup // background refreshes in flight (tests wait on it)
+	refreshTimeout time.Duration  // zero uses defaultRefreshTimeout
 
 	mu           sync.Mutex
 	stations     stationIndex
@@ -331,6 +329,10 @@ func (s *Suburban) refresh(ctx context.Context, key string, load func(context.Co
 	s.refreshing[key] = true
 	s.mu.Unlock()
 	s.refreshes.Add(1)
+	limit := s.refreshTimeout
+	if limit == 0 {
+		limit = defaultRefreshTimeout
+	}
 	go func() {
 		defer s.refreshes.Done()
 		defer func() {
@@ -338,7 +340,7 @@ func (s *Suburban) refresh(ctx context.Context, key string, load func(context.Co
 			delete(s.refreshing, key)
 			s.mu.Unlock()
 		}()
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), refreshTimeout)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), limit)
 		defer cancel()
 		load(ctx)
 	}()
