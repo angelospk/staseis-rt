@@ -3,8 +3,8 @@
 <a href="https://deepwiki.com/angelospk/staseis-rt"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 
 Live bus positions, arrival times and GTFS-Realtime for Greek cities, in Go. It is the backend of
-[staseis.gr](https://staseis.gr) (web: [athens-transit-map](https://github.com/angelospk/athens-transit-map),
-Android: [athens-transit-app](https://github.com/angelospk/athens-transit-app)). Until 2026-11 the repo was
+[staseis.gr](https://staseis.gr) (web: [staseis-map](https://github.com/angelospk/staseis-map),
+mobile: [athens-transit-app](https://github.com/angelospk/athens-transit-app)). Until 2026-11 the repo was
 named `athens-transit-rt`; the Go module path and the image name `ghcr.io/angelospk/athens-transit-rt` keep that name.
 
 ## Cities
@@ -17,20 +17,20 @@ adapter only when its live API is of a new kind.
 | --- | --- | --- | --- |
 | Athens | `athens` (default) | OASA telematics (buses, trolleys), STASY timetable (metro, tram), railway.gov.gr (Proastiakos) | `https://transit.haroldpoi.dev` |
 | Thessaloniki | `thessaloniki` | OASTH telematics (primary), OSETH (supplementary vehicles and live stop arrivals); GTFS from data.gov.gr | `https://transit-thess.haroldpoi.dev` |
-| 28 citybus.gr cities | `citybus` (one process, one path per city) | citybus.gr stop boards | not public yet ([#106](https://github.com/angelospk/athens-transit-rt/pull/106)) |
+| 28 citybus.gr cities | `citybus` (one process, one path per city) | citybus.gr stop boards | `https://staseis-rt.haroldpoi.dev` |
 
 The rest of this page describes the Athens instance, the first and largest one.
 
 **Public API, no key:** `https://transit.haroldpoi.dev`. **API reference (try it in the browser):**
-<https://angelospk.github.io/staseis-rt/> (short link: [bus.haroldpoi.dev/api](https://bus.haroldpoi.dev/api);
+<https://angelospk.github.io/staseis-rt/> (short link: [staseis.gr/api](https://staseis.gr/api);
 OpenAPI 3.1: [`docs/openapi/openapi.yaml`](docs/openapi/openapi.yaml)).
 
 This is a Go port of [foivospro/athens-gtfs-realtime](https://github.com/foivospro/athens-gtfs-realtime)
 by Foivos Proestakis (MIT). The matching logic, constants and tools follow upstream; the last
 ported upstream commit is in [`UPSTREAM.md`](UPSTREAM.md). Upstream's HTML viewer and `/events`
-stream are not ported: the map lives in [athens-transit-map](https://github.com/angelospk/athens-transit-map).
+stream are not ported: the map lives in [staseis-map](https://github.com/angelospk/staseis-map).
 
-> **Ελληνικά, σύντομα.** Το backend του staseis.gr για Αθήνα, Θεσσαλονίκη και (σύντομα) τις πόλεις του
+> **Ελληνικά, σύντομα.** Το backend του staseis.gr για Αθήνα, Θεσσαλονίκη και 28 πόλεις του
 > citybus.gr: ένα instance ανά μεγάλη πόλη. Για την Αθήνα, ένα Go binary (`atrt`) ρωτά το API τηλεματικής του ΟΑΣΑ για όλο το
 > δίκτυο, με ένα κοινό όριο αιτημάτων (6/s, max 6), αντιστοιχίζει κάθε όχημα σε δρομολόγιο του
 > GTFS και δίνει JSON ανά γραμμή (`/v1/lines/040`) και GTFS-Realtime. Οι χρήστες δεν φτάνουν
@@ -249,7 +249,7 @@ budget at 6 req/s or lower (`--rps`), and do not run two instances behind one ad
 ## Deployment
 
 The public instance runs the Docker image from [Self-hosting](#self-hosting-docker) on a
-machine at home (OASA does not answer data-centre addresses), with `mem_limit: 200m` and
+machine in Greece (OASA only answers IP addresses in Greece), with `mem_limit: 200m` and
 `restart: unless-stopped`.
 
 `deploy/install.sh <ssh-host>` and `deploy/atrt.service` install the plain binary under
