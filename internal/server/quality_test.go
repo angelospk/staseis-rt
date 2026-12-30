@@ -223,3 +223,113 @@ func TestConcurrentOnLineStopBoardsAndUsualReload(t *testing.T) {
 
 	wg.Wait()
 }
+
+// usualLRUFixture opens an app with a usual store and a query hook counting lookups per stop.
+func usualLRUFixture(t *testing.T, now *time.Time) (*App, map[string]int) {
+	t.Helper()
+	a := newAppWith(t, sched.DefaultConfig(), func() time.Time { return *now })
+	a.usual.Store(usualEvery10(t))
+	if a.usual.Load().Days() == 0 {
+		t.Fatal("usual store has no days")
+	}
+	calls := map[string]int{}
+	a.usualQuery = func(st *usual.Store, stop string, qNow time.Time) []usual.Row {
+		calls[stop]++
+		return []usual.Row{{Line: "L", Headsign: "EAST"}}
+	}
+	return a, calls
+}
+
+func TestUsualCacheLRUBoundsRows(t *testing.T) {
+	now := monday1020
+	a, calls := usualLRUFixture(t, &now)
+	a.usualRows.maxEntries = 3
+
+	for _, stop := range []string{"S1", "S2", "S3"} {
+		a.usualHeadway(stop, "L", "EAST", now)
+	}
+	// Touch S1 so it is MRU and S2 becomes the LRU entry.
+	a.usualHeadway("S1", "L", "EAST", now)
+	if calls["S1"] != 1 {
+		t.Fatalf("S1 queried %d times on refresh, want 1", calls["S1"])
+	}
+	a.usualHeadway("S4", "L", "EAST", now) // evicts S2
+
+	a.usualRows.mu.Lock()
+	n := len(a.usualRows.rows)
+	_, hasS1 := a.usualRows.rows["S1"]
+	_, hasS2 := a.usualRows.rows["S2"]
+	_, hasS4 := a.usualRows.rows["S4"]
+	a.usualRows.mu.Unlock()
+	if n != 3 {
+		t.Fatalf("cache has %d rows, want 3 (cap)", n)
+	}
+	if !hasS1 || !hasS4 || hasS2 {
+		t.Fatalf("cache after S4: S1=%v S2=%v S4=%v; want S1 and S4 kept, S2 evicted", hasS1, hasS2, hasS4)
+	}
+	// S1 is MRU: re-querying it is a cache hit, no usualQuery call.
+	a.usualHeadway("S1", "L", "EAST", now)
+	if calls["S1"] != 1 {
+		t.Errorf("S1 queried %d times, want 1 (cache hit)", calls["S1"])
+	}
+	// S2 was evicted: querying it calls usualQuery again and evicts the new LRU entry.
+	a.usualHeadway("S2", "L", "EAST", now)
+	if calls["S2"] != 2 {
+		t.Errorf("S2 queried %d times, want 2 (re-query after eviction)", calls["S2"])
+	}
+	if got := len(a.usualRows.rows); got > 3 {
+		t.Fatalf("cache has %d rows after re-query, want <= 3", got)
+	}
+}
+
+func TestUsualCacheHourChangeResets(t *testing.T) {
+	now := monday1020
+	a, calls := usualLRUFixture(t, &now)
+	a.usualRows.maxEntries = 3
+
+	a.usualHeadway("S1", "L", "EAST", now)
+	a.usualHeadway("S2", "L", "EAST", now)
+	later := now.Add(time.Hour) // 11:20 local, a new local hour
+	a.usualHeadway("S3", "L", "EAST", later)
+
+	a.usualRows.mu.Lock()
+	n := len(a.usualRows.rows)
+	_, hasS1 := a.usualRows.rows["S1"]
+	_, hasS2 := a.usualRows.rows["S2"]
+	_, hasS3 := a.usualRows.rows["S3"]
+	a.usualRows.mu.Unlock()
+	if n != 1 || !hasS3 || hasS1 || hasS2 {
+		t.Fatalf("cache after hour change: len=%d S1=%v S2=%v S3=%v; want only S3", n, hasS1, hasS2, hasS3)
+	}
+	// S1 was dropped on the hour change, so it must be queried again.
+	a.usualHeadway("S1", "L", "EAST", later)
+	if calls["S1"] != 2 {
+		t.Errorf("S1 queried %d times after hour change, want 2", calls["S1"])
+	}
+}
+
+func TestUsualCacheStoreChangeResets(t *testing.T) {
+	now := monday1020
+	a, calls := usualLRUFixture(t, &now)
+	a.usualRows.maxEntries = 3
+
+	a.usualHeadway("S1", "L", "EAST", now)
+	a.usualHeadway("S2", "L", "EAST", now)
+	a.usual.Store(usualEvery10(t)) // a different store pointer with the same training days
+	a.usualHeadway("S3", "L", "EAST", now)
+
+	a.usualRows.mu.Lock()
+	n := len(a.usualRows.rows)
+	_, hasS1 := a.usualRows.rows["S1"]
+	_, hasS2 := a.usualRows.rows["S2"]
+	_, hasS3 := a.usualRows.rows["S3"]
+	a.usualRows.mu.Unlock()
+	if n != 1 || !hasS3 || hasS1 || hasS2 {
+		t.Fatalf("cache after store change: len=%d S1=%v S2=%v S3=%v; want only S3", n, hasS1, hasS2, hasS3)
+	}
+	// S1 was dropped on the store change, so it must be queried again.
+	a.usualHeadway("S1", "L", "EAST", now)
+	if calls["S1"] != 2 {
+		t.Errorf("S1 queried %d times after store change, want 2", calls["S1"])
+	}
+}

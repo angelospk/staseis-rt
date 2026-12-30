@@ -1,6 +1,7 @@
 package server
 
 import (
+	"container/list"
 	"math"
 	"sort"
 	"sync"
@@ -21,13 +22,37 @@ import (
 // when a client reads the line's vehicles. Nothing here asks OASA for more.
 
 // usualCache holds the usual rows of the stops looked up in one local hour: a stop's usual
-// headway does not change within the hour. c.mu is never held across st.Query.
+// headway does not change within the hour. rows is a bounded LRU (most recently used at the
+// front) so a busy live-quality hour does not grow memory without limit. c.mu is never held
+// across st.Query.
 type usualCache struct {
-	mu    sync.Mutex
-	store *usual.Store
-	hour  string
-	days  int
-	rows  map[string][]usual.Row
+	mu         sync.Mutex
+	store      *usual.Store
+	hour       string
+	days       int
+	maxEntries int // optional test cap; <= 0 means defaultUsualRowsCap
+	rows       map[string]*list.Element
+	order      *list.List
+}
+
+const defaultUsualRowsCap = 512
+
+type usualRowsEntry struct {
+	stop string
+	rows []usual.Row
+}
+
+func (c *usualCache) limit() int {
+	if c.maxEntries > 0 {
+		return c.maxEntries
+	}
+	return defaultUsualRowsCap
+}
+
+func (c *usualCache) reset(st *usual.Store, hour string, days int) {
+	c.store, c.hour, c.days = st, hour, days
+	c.rows = map[string]*list.Element{}
+	c.order = list.New()
 }
 
 // usualHeadway is the usual service of a line and headsign at a stop now. Unknown (Known false)
@@ -41,13 +66,19 @@ func (a *App) usualHeadway(stop, line, headsign string, now time.Time) quality.U
 	hour := now.In(gtfs.Athens).Format("2006-01-02T15")
 	c.mu.Lock()
 	if c.store != st || c.hour != hour {
-		c.store, c.hour, c.days, c.rows = st, hour, st.TrainingDays(now), map[string][]usual.Row{}
+		c.reset(st, hour, st.TrainingDays(now))
 	}
 	if c.days < usual.MinDays {
 		c.mu.Unlock()
 		return quality.Usual{}
 	}
-	rows, ok := c.rows[stop]
+	var rows []usual.Row
+	ok := false
+	if el, hit := c.rows[stop]; hit {
+		c.order.MoveToFront(el)
+		rows = el.Value.(*usualRowsEntry).rows
+		ok = true
+	}
 	c.mu.Unlock()
 	if !ok {
 		if a.usualQuery != nil {
@@ -57,7 +88,26 @@ func (a *App) usualHeadway(stop, line, headsign string, now time.Time) quality.U
 		}
 		c.mu.Lock()
 		if c.store == st && c.hour == hour {
-			c.rows[stop] = rows
+			if c.rows == nil {
+				c.rows = map[string]*list.Element{}
+			}
+			if c.order == nil {
+				c.order = list.New()
+			}
+			if el, hit := c.rows[stop]; hit {
+				el.Value.(*usualRowsEntry).rows = rows
+				c.order.MoveToFront(el)
+			} else {
+				c.rows[stop] = c.order.PushFront(&usualRowsEntry{stop: stop, rows: rows})
+			}
+			for c.order.Len() > c.limit() {
+				back := c.order.Back()
+				if back == nil {
+					break
+				}
+				c.order.Remove(back)
+				delete(c.rows, back.Value.(*usualRowsEntry).stop)
+			}
 		}
 		c.mu.Unlock()
 	}
