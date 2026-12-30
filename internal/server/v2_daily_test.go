@@ -2,12 +2,16 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"reflect"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/model"
+	"github.com/angelospk/athens-transit-rt/internal/sched"
 	"github.com/angelospk/athens-transit-rt/internal/telematics"
 )
 
@@ -61,8 +65,9 @@ func TestV2StopArrivalsFromDaily(t *testing.T) {
 	if *calls != 1 {
 		t.Fatalf("OASA asked %d times", *calls)
 	}
-	// /v1 is unchanged: no timetable rows on an expired GTFS.
-	if sr, _ := stopBody(t, a, "S3"); len(sr.Arrivals) != 1 {
+	// /v1 also serves the daily-schedule rows up to its shorter horizon (10:55, not 11:45).
+	if sr, _ := stopBody(t, a, "S3"); len(sr.Arrivals) != 2 || sr.Arrivals[1].Source != "schedule" ||
+		sr.Arrivals[1].At != oct12(10, 55) {
 		t.Fatalf("v1 %s", asJSON(sr.Arrivals))
 	}
 }
@@ -168,5 +173,61 @@ func TestV2WaitingBusLeavesAtDailyDeparture(t *testing.T) {
 	if r.Run == nil || r.Run.Vehicle == nil || *r.Run.Vehicle != "oasa:w" || r.Run.Stops[2].At != oct12(10, 50) ||
 		*r.Run.Stops[2].ScheduledAt != oct12(10, 50) || r.Run.Stops[0].At != oct12(10, 40) {
 		t.Fatalf("run %s", asJSON(r.Run))
+	}
+}
+
+// After midnight the active service day is still the previous calendar day (until 03:00): its
+// 24:xx daily runs stay on the stop boards with service-day run ids, and /schedule accepts that
+// date.
+func TestAfterMidnightServiceDayStopBoardAndSchedule(t *testing.T) {
+	var now atomic.Int64
+	now.Store(time.Date(2026, 10, 12, 23, 0, 0, 0, gtfs.Athens).Unix())
+	a := oasaOnly(newAppWith(t, sched.DefaultConfig(), func() time.Time {
+		return time.Unix(now.Load(), 0).In(gtfs.Athens)
+	}))
+	a.daily = func(context.Context, string) (telematics.DailySchedule, error) {
+		return telematics.DailySchedule{Descr: "WEST - EAST", Go: []string{"10:45", "24:40"}}, nil
+	}
+	if _, ok := a.dailyOfLine(context.Background(), "L", gtfs.Midnight(time.Unix(now.Load(), 0))); !ok {
+		t.Fatal("daily schedule not cached")
+	}
+
+	now.Store(time.Date(2026, 10, 13, 0, 30, 0, 0, gtfs.Athens).Unix())
+	var s v2Stop
+	if code, _ := v2get(t, a, "/v2/stops/"+esc("oasa:S3"), &s); code != 200 {
+		t.Fatalf("/v2/stops: %d", code)
+	}
+	wantAt := time.Date(2026, 10, 13, 0, 55, 0, 0, gtfs.Athens).Unix()
+	var got *model.Arrival
+	for i := range s.Arrivals {
+		if r := &s.Arrivals[i]; r.Run != nil && strings.Contains(*r.Run, "@2440:") {
+			got = r
+		}
+	}
+	if got == nil || *got.Run != "oasa:run:T05@2440:2026-10-12" || got.At != wantAt ||
+		got.ScheduledAt == nil || *got.ScheduledAt != wantAt || got.Source != model.SourceTable {
+		t.Fatalf("24:40 arrival missing: %s", asJSON(s.Arrivals))
+	}
+
+	sr, _ := stopBody(t, a, "S3")
+	found := false
+	for _, r := range sr.Arrivals {
+		if r.TripID != nil && *r.TripID == "T05@2440" && r.At == wantAt && r.Source == "schedule" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("v1 stop daily row missing: %s", asJSON(sr.Arrivals))
+	}
+
+	res, body := get(t, a, "/v1/lines/L/schedule?date=2026-10-12")
+	var sch ScheduleResponse
+	if res.StatusCode != 200 || json.Unmarshal(body, &sch) != nil || sch.Date != "2026-10-12" {
+		t.Fatalf("schedule yesterday at 00:30: %d %s", res.StatusCode, body)
+	}
+	now.Store(time.Date(2026, 10, 13, 3, 0, 0, 0, gtfs.Athens).Unix())
+	if res, body := get(t, a, "/v1/lines/L/schedule?date=2026-10-12"); res.StatusCode != 400 ||
+		!strings.Contains(string(body), `"bad_date"`) {
+		t.Fatalf("schedule yesterday at 03:00: %d %s", res.StatusCode, body)
 	}
 }

@@ -59,11 +59,16 @@ func (a *App) handleSchedule(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, unknownMaxAge, map[string]string{"error": "unknown_line"})
 		return
 	}
-	today := gtfs.Midnight(a.now())
+	now := a.now()
+	today := gtfs.Midnight(now)
+	oldest := today
+	if now.In(gtfs.Athens).Hour() < 3 {
+		oldest = today.AddDate(0, 0, -1) // the service day that still runs after midnight
+	}
 	date := today
 	if q := r.URL.Query().Get("date"); q != "" {
 		d, err := time.ParseInLocation(time.DateOnly, q, gtfs.Athens)
-		if err != nil || d.Before(today) || d.After(today.AddDate(0, 0, scheduleDaysAhead)) {
+		if err != nil || d.Before(oldest) || d.After(today.AddDate(0, 0, scheduleDaysAhead)) {
 			writeJSON(w, http.StatusBadRequest, unknownMaxAge, map[string]string{"error": "bad_date"})
 			return
 		}

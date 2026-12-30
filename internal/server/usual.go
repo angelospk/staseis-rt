@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/model"
 	"github.com/angelospk/athens-transit-rt/internal/telematics"
 	"github.com/angelospk/athens-transit-rt/internal/usual"
@@ -150,7 +149,7 @@ func (a *App) usualV1(w *world, i int32, lines []string, now time.Time) []model.
 	out := a.usualAt(w, i, now, func() map[[2]string][]int64 {
 		near := map[[2]string][]int64{}
 		for _, row := range a.stopRows(w, i, lines, now, v2Horizon,
-			func(l string) (telematics.DailySchedule, bool) { return a.dailyCached(l, gtfs.Midnight(now)) }) {
+			func(l string) (telematics.DailySchedule, bool) { return a.dailyCached(l, serviceMidnight(now)) }) {
 			k := [2]string{row.Line, row.Headsign}
 			near[k] = append(near[k], row.At)
 		}

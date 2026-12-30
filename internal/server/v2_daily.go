@@ -98,6 +98,16 @@ func dailyAt(today time.Time, m int) time.Time {
 	return time.Date(today.Year(), today.Month(), today.Day(), 0, m, 0, 0, gtfs.Athens) // DST days too
 }
 
+// serviceMidnight is 00:00 Athens of the 03:00-to-03:00 service day that holds now.
+func serviceMidnight(now time.Time) time.Time {
+	return gtfs.Midnight(planNoon(now))
+}
+
+// serviceDayRef is the service-day reference (noon minus 12 h) of the service day that holds now.
+func serviceDayRef(now time.Time) time.Time {
+	return gtfs.ServiceDay(planNoon(now))
+}
+
 // dailyNative is a daily run's native id: the trip that stands for it and its departure.
 func dailyNative(t *gtfs.Trip, m int) string {
 	return fmt.Sprintf("%s@%02d%02d", t.ID, m/60, m%60)
@@ -115,9 +125,9 @@ func dailyMinutes(hhmm string) (int, bool) {
 
 // dailyPending is the line's daily runs that have not left yet, in time order.
 func dailyPending(f *gtfs.Feed, line string, d telematics.DailySchedule, now time.Time) []dailyRun {
-	today := gtfs.Midnight(now)
+	today := serviceMidnight(now)
 	var out []dailyRun
-	for _, r := range dailyRuns(f, line, today.Format(time.DateOnly), d, gtfs.ServiceDay(now)) {
+	for _, r := range dailyRuns(f, line, today.Format(time.DateOnly), d, serviceDayRef(now)) {
 		if !dailyAt(today, r.m).Before(now) {
 			out = append(out, r)
 		}
@@ -132,7 +142,7 @@ func takeRun(f *gtfs.Feed, pending map[string][]dailyRun, line string, shape int
 	for i, r := range rs {
 		if f.Trip(r.trip).Shape == shape {
 			pending[line] = slices.Delete(rs, i, i+1)
-			return dailyAt(gtfs.Midnight(now), r.m)
+			return dailyAt(serviceMidnight(now), r.m)
 		}
 	}
 	return time.Time{}
@@ -142,7 +152,7 @@ func takeRun(f *gtfs.Feed, pending map[string][]dailyRun, line string, shape int
 // (the first pass, not as the last stop): OASA's departure plus the stop's offset in the trip
 // that stands for the run.
 func dailyArrivals(f *gtfs.Feed, line string, pending []dailyRun, stop int32, now time.Time, horizon time.Duration) []StopArrival {
-	day, today := gtfs.ServiceDay(now), gtfs.Midnight(now)
+	day, today := serviceDayRef(now), serviceMidnight(now)
 	var out []StopArrival
 	for _, r := range pending {
 		t := f.Trip(r.trip)

@@ -621,8 +621,8 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.Planner == "raptor" && s != nil {
 		pool := n
-		if !last && pool < plan.MaxN {
-			pool = plan.MaxN
+		if !last {
+			pool = max(n*4, plan.MaxPool)
 		}
 		its := s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: pool, Modes: modes}).Itineraries
 		if !last {

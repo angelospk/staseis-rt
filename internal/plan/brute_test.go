@@ -87,7 +87,7 @@ func bruteForce(in *Input, q Query) []triple {
 		js[i] = journey{dep: t.dep, arr: t.arr, rides: t.rides}
 	}
 	js = pareto(js)
-	n := min(max(q.N, 1), MaxN)
+	n := min(max(q.N, 1), MaxPool)
 	if !q.Last {
 		sortJourneys(js, false)
 	}
