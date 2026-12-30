@@ -172,9 +172,7 @@ func TestSuburbanRefreshGivesUpWaitingForTheFetchSlot(t *testing.T) {
 	if _, ok := s.Departures(context.Background(), "ST-PIR", 10, clk.now()); !ok {
 		t.Fatal("no departures")
 	}
-	old := refreshTimeout
-	refreshTimeout = 50 * time.Millisecond
-	defer func() { refreshTimeout = old }()
+	s.refreshTimeout = 50 * time.Millisecond
 	clk.t = clk.t.Add(boardTTL + time.Minute)
 	if !s.lockFetch(context.Background()) { // another fetch holds the slot
 		t.Fatal("slot not free")
