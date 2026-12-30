@@ -1,5 +1,7 @@
 # staseis-rt
 
+<a href="https://deepwiki.com/angelospk/staseis-rt"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
+
 Live bus positions, arrival times and GTFS-Realtime for Greek cities, in Go. It is the backend of
 [staseis.gr](https://staseis.gr) (web: [athens-transit-map](https://github.com/angelospk/athens-transit-map),
 Android: [athens-transit-app](https://github.com/angelospk/athens-transit-app)). Until 2026-11 the repo was
