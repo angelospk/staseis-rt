@@ -90,7 +90,7 @@ func (o *oasaAdapter) state(now time.Time, lines []string) model.SourceState {
 // dailyToday tells whether OASA's daily schedule of today is cached for every line id of the
 // request, or for some line of the feed when the request names none.
 func (a *App) dailyToday(now time.Time, lines []string) bool {
-	today := gtfs.Midnight(now)
+	today := serviceMidnight(now)
 	if len(lines) == 0 {
 		return a.anyDailyCached(today)
 	}
@@ -280,7 +280,7 @@ func (o *oasaAdapter) Arrivals(_ context.Context, stopID string, now time.Time) 
 	var rows []model.Arrival
 	ours := map[[2]string]bool{} // line, vehicle
 	for _, row := range o.a.stopRows(w, i, w.stopLines[i], now, v2Horizon,
-		func(l string) (telematics.DailySchedule, bool) { return o.a.dailyCached(l, gtfs.Midnight(now)) }) {
+		func(l string) (telematics.DailySchedule, bool) { return o.a.dailyCached(l, serviceMidnight(now)) }) {
 		ar := model.Arrival{Line: prefix + row.Line, Stop: stopID, Headsign: row.Headsign, At: row.At,
 			ScheduledAt: row.Scheduled, Source: model.SourceTable}
 		if row.TripID != nil {
@@ -571,7 +571,7 @@ func (o *oasaAdapter) Run(id string, now time.Time) (*model.Run, error) {
 		// A bus that left on a daily run: the times move to it (dailyShifts).
 		shift, delay = busShift, int64(bus.Delay)-busShift
 		if bus.Waiting && expired(f, now) {
-			if d, ok := a.dailyCached(line, gtfs.Midnight(now)); ok {
+			if d, ok := a.dailyCached(line, serviceMidnight(now)); ok {
 				pending := map[string][]dailyRun{line: dailyPending(f, line, d, now)}
 				if leave := takeRun(f, pending, line, t.Shape, now); !leave.IsZero() {
 					shift, delay = leave.Unix()-day.Unix()-int64(f.Start(t)), 0
@@ -604,6 +604,7 @@ func (o *oasaAdapter) Run(id string, now time.Time) (*model.Run, error) {
 func (o *oasaAdapter) dailyRun(f *gtfs.Feed, id, trip, hhmm string, day, now time.Time) (*model.Run, error) {
 	m, ok := dailyMinutes(hhmm)
 	ti := f.TripIndex(trip)
+	service := serviceDayRef(now)
 	if ok && ti >= 0 && !day.Equal(gtfs.ServiceDay(now)) {
 		// After midnight the daily cache of the day may already hold the next day's runs: the
 		// planner's timetable keeps the service day's until 03:00 (contract §9).
@@ -611,19 +612,20 @@ func (o *oasaAdapter) dailyRun(f *gtfs.Feed, id, trip, hhmm string, day, now tim
 			return run, nil
 		}
 	}
-	if !ok || ti < 0 || !day.Equal(gtfs.ServiceDay(now)) {
+	if !ok || ti < 0 || !day.Equal(service) {
 		return nil, errUnknown
 	}
 	t := f.Trip(ti)
 	line := f.Line(t)
-	d, cached := o.a.dailyCached(line, gtfs.Midnight(now))
+	noon := serviceMidnight(now)
+	d, cached := o.a.dailyCached(line, noon)
 	if !cached {
 		return nil, errUnknown
 	}
 	dep, found := int64(0), false
-	for _, r := range dailyRuns(f, line, gtfs.Midnight(now).Format(time.DateOnly), d, day) {
+	for _, r := range dailyRuns(f, line, noon.Format(time.DateOnly), d, day) {
 		if r.m == m && r.trip == ti {
-			dep, found = dailyAt(gtfs.Midnight(now), m).Unix(), true
+			dep, found = dailyAt(noon, m).Unix(), true
 			break
 		}
 	}

@@ -8,7 +8,7 @@ import (
 
 const DisruptionFreshness = 20 * time.Minute
 
-var disruptionTitle = regexp.MustCompile(`τροποποι|εκτροπ|διακοπ|καταργησ|αναστολ|μεταφορα\s+(της\s+)?στασ|κλεισιμο`)
+var disruptionTitle = regexp.MustCompile(`τροποποι|εκτροπ|διακοπ|καταργησ|αναστολ|μεταφορα\s+(της\s+)?στασ|κλεισιμο|παρακαμψ|αλλαγ[ηε][σς]?\s+(τη[σς]\s+)?διαδρομ|μετακινησ`)
 
 // Metro lines 1–3 share their numbers with trolleys. The catalogue alone
 // cannot disambiguate them. Keep uncertain titles in the general feed only.

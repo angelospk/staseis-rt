@@ -25,8 +25,9 @@ const (
 	transferBuffer = 60     // the least wait between a walk and the next ride
 	MaxRides       = 4
 	Window         = 3 * 3600 // last=false looks this far past after
-	MaxN           = 5
-	cellM          = 500.0 // grid cell for the walk searches
+	MaxN           = 5        // most options a request may ask for
+	MaxPool        = 20       // most options Plan computes at once, for ranking a wider candidate pool
+	cellM          = 500.0    // grid cell for the walk searches
 
 	KindWalk = "walk"
 	KindRide = "ride"
@@ -544,7 +545,7 @@ func (t *Timetable) Plan(q Query) Result {
 	res := Result{Itineraries: []Itinerary{}}
 	from, to := geo.XY(q.From.Lat, q.From.Lon), geo.XY(q.To.Lat, q.To.Lon)
 	res.WalkOnly = Walk(q.From, q.To)
-	n := min(max(q.N, 1), MaxN)
+	n := min(max(q.N, 1), MaxPool)
 	if len(t.rStopAt) < 2 {
 		return res
 	}

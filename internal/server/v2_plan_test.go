@@ -148,6 +148,60 @@ func TestV2PlanDirect(t *testing.T) {
 	}
 }
 
+// Ranking takes a wider candidate pool than the requested n: a faster transfer that departs
+// slightly later than five slow direct journeys must not be cut before RiderScore ranking.
+func TestV2PlanRanksTransferBeyondDirectPool(t *testing.T) {
+	now := time.Date(2026, 10, 5, 9, 0, 0, 0, gtfs.Athens)
+	zip := gtfstest.Zip(t, map[string]string{
+		"stops.txt": "stop_id,stop_code,stop_name,stop_lat,stop_lon\n" +
+			"A,1000A,STOP A,37.98,23.70\nM,1000M,STOP M,37.98,23.72\nZ,1000Z,STOP Z,37.98,23.74\n",
+		"routes.txt": "route_id,route_short_name,route_long_name,route_type,route_color,route_text_color\n" +
+			"RL,L,WEST - EAST,3,153CE0,FFFFFF\nRB,B,WEST - MID,3,153CE0,FFFFFF\nRF,F,MID - EAST,3,153CE0,FFFFFF\n",
+		"trips.txt": "route_id,service_id,trip_id,trip_headsign,direction_id,shape_id\n" +
+			"RL,day_1,D0,EAST,0,SL\nRL,day_1,D1,EAST,0,SL\nRL,day_1,D2,EAST,0,SL\nRL,day_1,D3,EAST,0,SL\nRL,day_1,D4,EAST,0,SL\n" +
+			"RB,day_1,B0,MID,0,SB\nRF,day_1,F0,EAST,0,SF\n",
+		"stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n" +
+			"D0,09:00:00,09:00:00,A,1\nD0,10:00:00,10:00:00,Z,2\n" +
+			"D1,09:05:00,09:05:00,A,1\nD1,10:05:00,10:05:00,Z,2\n" +
+			"D2,09:10:00,09:10:00,A,1\nD2,10:10:00,10:10:00,Z,2\n" +
+			"D3,09:15:00,09:15:00,A,1\nD3,10:15:00,10:15:00,Z,2\n" +
+			"D4,09:20:00,09:20:00,A,1\nD4,10:20:00,10:20:00,Z,2\n" +
+			"B0,09:30:00,09:30:00,A,1\nB0,09:32:00,09:32:00,M,2\n" +
+			"F0,09:34:00,09:34:00,M,1\nF0,09:38:00,09:38:00,Z,2\n",
+		"shapes.txt": "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n" +
+			"SL,37.98,23.70,1\nSL,37.98,23.72,2\nSL,37.98,23.74,3\n" +
+			"SB,37.98,23.70,1\nSB,37.98,23.72,2\n" +
+			"SF,37.98,23.72,1\nSF,37.98,23.74,2\n",
+		"calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n" +
+			"day_1,1,0,0,0,0,0,0,20260706,20261006\n",
+	})
+	f, err := gtfs.LoadZip(zip, gtfs.LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := oasaOnly(newApp(t, now))
+	a.SetFeed(f, nil)
+	if err := a.buildPlan(now); err != nil {
+		t.Fatal(err)
+	}
+	var p v2Plan
+	if code, _ := v2get(t, a, "/v2/plan?from=37.98,23.70&to=37.98,23.74&n=3", &p); code != 200 {
+		t.Fatalf("/v2/plan: %d", code)
+	}
+	if len(p.Itineraries) != 3 || p.Itineraries[0].Transfers != 1 {
+		t.Fatalf("transfer dropped: %s", asJSON(p.Itineraries))
+	}
+	var lines []string
+	for _, l := range p.Itineraries[0].Legs {
+		if l.Kind == "ride" {
+			lines = append(lines, l.Line)
+		}
+	}
+	if !slices.Equal(lines, []string{"oasa:B", "oasa:F"}) {
+		t.Fatalf("first option lines %v, want the B+F transfer", lines)
+	}
+}
+
 func TestV2PlanErrors(t *testing.T) {
 	now := monday1020
 	a := planAt(t, &now)

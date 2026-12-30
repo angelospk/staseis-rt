@@ -40,11 +40,12 @@ const (
 )
 
 type StopInfo struct {
-	ID   string  `json:"id"`
-	Name string  `json:"name"`
-	Lat  float64 `json:"lat"`
-	Lon  float64 `json:"lon"`
-	Code string  `json:"code,omitempty"` // rev 21: the code on the stop sign (GTFS stop_code)
+	ID     string  `json:"id"`
+	Name   string  `json:"name"`
+	NameEn *string `json:"name_en,omitempty"`
+	Lat    float64 `json:"lat"`
+	Lon    float64 `json:"lon"`
+	Code   string  `json:"code,omitempty"` // rev 21: the code on the stop sign (GTFS stop_code)
 }
 
 // StopArrival is a bus on its way to the stop (source "live") or a trip that has not left its
@@ -210,7 +211,7 @@ func (a *App) handleStop(w http.ResponseWriter, r *http.Request) {
 		ma = minMaxAge
 	}
 	st := f.Stops[s]
-	writeJSON(w, http.StatusOK, ma, StopResponse{Stop: StopInfo{st.ID, st.Name, st.Lat, st.Lon, st.Code},
+	writeJSON(w, http.StatusOK, ma, StopResponse{Stop: StopInfo{ID: st.ID, Name: st.Name, Lat: st.Lat, Lon: st.Lon, Code: st.Code},
 		Lines: lines, Arrivals: arr, Usual: a.usualV1(wd, s, lines, now), Warming: warming, UpdatedAt: now.Unix()})
 }
 
@@ -243,7 +244,10 @@ type boardVehicle struct {
 func (a *App) stopBoard(w *world, stop int32, lines []string, now time.Time) []StopArrival {
 	out := []StopArrival{}
 	per := map[[2]string]int{}
-	for _, row := range a.stopRows(w, stop, lines, now, boardHorizon, nil) {
+	daily := func(l string) (telematics.DailySchedule, bool) {
+		return a.dailyCached(l, serviceMidnight(now))
+	}
+	for _, row := range a.stopRows(w, stop, lines, now, boardHorizon, daily) {
 		k := [2]string{row.Line, row.Variant}
 		if per[k] < boardPerVariant {
 			per[k]++
@@ -281,7 +285,7 @@ func (a *App) setArrivalRange(row *StopArrival, now int64) {
 }
 
 // stopRows is every row of the stop board up to horizon ahead, soonest first, uncut. daily is
-// the line's timetable for an expired GTFS, nil when there is none (/v1).
+// the line's timetable for an expired GTFS, nil when there is none.
 func (a *App) stopRows(w *world, stop int32, lines []string, now time.Time, horizon time.Duration,
 	daily func(line string) (telematics.DailySchedule, bool)) []StopArrival {
 	f := w.feed

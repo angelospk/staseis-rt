@@ -19,7 +19,7 @@ func (a *App) planLive(its []plan.Itinerary, after int64, now time.Time) ([]plan
 		return its, false
 	}
 	boards := map[[2]string][]StopArrival{}
-	today := gtfs.Midnight(now)
+	today := serviceMidnight(now)
 	daily := func(line string) (telematics.DailySchedule, bool) { return a.dailyCached(line, today) }
 	lookup := func(l plan.Leg) (int64, bool) {
 		if l.Kind != plan.KindRide || l.From.Stop == nil || l.DepartAt > now.Add(v2Horizon).Unix() {

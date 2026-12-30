@@ -17,6 +17,11 @@ func TestLineDisruptions(t *testing.T) {
 	}{
 		{name: "active", want: 1},
 		{name: "relocation", edit: func(a *Item) { a.Title = "Μεταφορά της στάσης της γραμμής 154" }, want: 1},
+		{name: "detour", edit: func(a *Item) { a.Title = "Παρακάμψη της γραμμής 154" }, want: 1},
+		{name: "route change", edit: func(a *Item) { a.Title = "Αλλαγή διαδρομής της γραμμής 154" }, want: 1},
+		{name: "route change of", edit: func(a *Item) { a.Title = "ΑΛΛΑΓΗ ΤΗΣ ΔΙΑΔΡΟΜΗΣ ΤΗΣ ΓΡΑΜΜΗΣ 154" }, want: 1},
+		{name: "route changes", edit: func(a *Item) { a.Title = "Αλλαγές διαδρομής της γραμμής 154" }, want: 1},
+		{name: "stop move", edit: func(a *Item) { a.Title = "Μετακίνηση της στάσης της γραμμής 154" }, want: 1},
 		{name: "tomorrow", edit: func(a *Item) { a.From = &tomorrow }, want: 1},
 		{name: "stale poll", age: DisruptionFreshness},
 		{name: "no lines", edit: func(a *Item) { a.Lines = nil }},
