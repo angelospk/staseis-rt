@@ -263,7 +263,7 @@ func (a *App) handleStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleReady is the handoff probe for a deploy gateway. It is deliberately uncached and
-// returns a non-success status until the static feed is loaded and live polling is healthy.
+// returns a non-success status until the static feed is loaded and the service status is healthy.
 func (a *App) handleReady(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	status := a.Status()

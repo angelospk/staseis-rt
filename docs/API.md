@@ -45,7 +45,7 @@ curl -s https://transit.haroldpoi.dev/v1/status
 
 # Readiness for a backend handoff
 curl -i https://transit.haroldpoi.dev/readyz
-# 200 when static data is loaded and a line poll succeeded recently, otherwise 503
+# 200 when static data is loaded and the current service status is healthy, otherwise 503
 
 # Vehicles of line 040
 curl -s https://transit.haroldpoi.dev/v1/lines/040
