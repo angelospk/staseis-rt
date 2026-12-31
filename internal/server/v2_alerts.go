@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/angelospk/athens-transit-rt/internal/alerts"
+	"github.com/angelospk/athens-transit-rt/internal/notices"
 	"github.com/angelospk/athens-transit-rt/internal/rail"
 )
 
@@ -25,7 +26,13 @@ const (
 // updated_at and max-age=5.
 func (a *App) handleV2Alerts(w http.ResponseWriter, r *http.Request) {
 	items, updated := a.alerts.Snapshot()
-	body := map[string]any{"alerts": []alerts.Item{}, "updated_at": nil, "line_disruptions": a.alerts.LineDisruptions(a.now())}
+	now := a.now()
+	body := map[string]any{
+		"alerts":           []alerts.Item{},
+		"updated_at":       nil,
+		"line_disruptions": a.alerts.LineDisruptions(now),
+		"service_notices":  notices.For(now),
+	}
 	maxAge := v2IncompleteAge
 	if updated != 0 {
 		body["alerts"], body["updated_at"], maxAge = items, updated, alertsMaxAge

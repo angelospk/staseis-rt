@@ -10,6 +10,7 @@ import (
 
 	"github.com/angelospk/athens-transit-rt/internal/alerts"
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
+	"github.com/angelospk/athens-transit-rt/internal/notices"
 )
 
 const alertFeed = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
@@ -35,9 +36,10 @@ const alertPosts = `[{"id": 7, "date_gmt": "2026-10-29T17:20:07",
  "categories": [231, 271]}]`
 
 type v2Alerts struct {
-	Disruptions alerts.Disruptions `json:"line_disruptions"`
-	Alerts      []alerts.Item      `json:"alerts"`
-	UpdatedAt   *int64             `json:"updated_at"`
+	Disruptions    alerts.Disruptions `json:"line_disruptions"`
+	ServiceNotices []notices.Notice   `json:"service_notices"`
+	Alerts         []alerts.Item      `json:"alerts"`
+	UpdatedAt      *int64             `json:"updated_at"`
 }
 
 func TestV2Alerts(t *testing.T) {
@@ -50,8 +52,8 @@ func TestV2Alerts(t *testing.T) {
 	if err := json.Unmarshal(body, &before); err != nil {
 		t.Fatalf("%v %s", err, body)
 	}
-	if before.Disruptions.FetchedAt != 0 || before.Disruptions.Notices == nil {
-		t.Fatalf("missing empty disruptions: %s", body)
+	if before.Disruptions.FetchedAt != 0 || before.Disruptions.Notices == nil || before.ServiceNotices == nil {
+		t.Fatalf("missing empty disruptions or service_notices: %s", body)
 	}
 	if res.StatusCode != 200 || maxAge(t, res) != 5 || len(before.Alerts) != 0 || before.UpdatedAt != nil {
 		t.Fatalf("before the first poll: %d %d %s", res.StatusCode, maxAge(t, res), body)
@@ -148,5 +150,17 @@ func TestV2AlertsFirstPollPartial(t *testing.T) {
 	}
 	if maxAge(t, res) != 5 || len(got.Alerts) != 0 || got.UpdatedAt != nil {
 		t.Fatalf("after a partial first poll: %d %s", maxAge(t, res), body)
+	}
+}
+
+func TestV2AlertsServiceNotices(t *testing.T) {
+	a := newApp(t, time.Date(2026, 12, 31, 18, 0, 0, 0, gtfs.Athens))
+	res, body := get(t, a, "/v2/alerts")
+	var got v2Alerts
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("%v %s", err, body)
+	}
+	if res.StatusCode != 200 || len(got.ServiceNotices) != 2 {
+		t.Fatalf("expected 2 holiday service notices: %d %s", res.StatusCode, body)
 	}
 }
