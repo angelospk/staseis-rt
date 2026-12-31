@@ -1,0 +1,10 @@
+[Unit]
+Description=citybus fix history to GitHub Releases
+After=atrt-citybus-collector.service
+Requires=atrt-citybus-collector.service
+
+[Service]
+Type=oneshot
+Environment=HOME=%h
+EnvironmentFile=%h/services/citybus/history-release.env
+ExecStart=%h/services/citybus/atrt history-release --history %h/services/citybus/state/history

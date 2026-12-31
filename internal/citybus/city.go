@@ -121,6 +121,9 @@ type City struct {
 	planSem      chan struct{}      // the plans running now (planSlots)
 	histLast     map[string]histFix // vehicle code -> last row written (lat, lon, unix s)
 	boardsLog    *boardLog          // recent raw boards for a follower to replay
+	boardSink    func(uint64, Board)
+	streamSeq    uint64
+	collectorAt  int64
 }
 
 // histFix is the last history row of one vehicle: where it was and when.
@@ -495,7 +498,12 @@ func (c *City) board(ctx context.Context, stop string, pri Priority) (Board, err
 // record controls whether the board becomes available to followers. Replay calls this with false.
 func (c *City) applyBoardLocked(b Board, record bool) []Sighting {
 	if record {
-		c.boardsLog.append(b)
+		if c.boardsLog != nil {
+			seq := c.boardsLog.append(b)
+			if c.boardSink != nil {
+				c.boardSink(seq, b)
+			}
+		}
 	}
 	c.boarded = true
 	if c.live == nil {
@@ -507,7 +515,23 @@ func (c *City) applyBoardLocked(b Board, record bool) []Sighting {
 func (c *City) replayBoard(e boardEvent) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.applyBoardLocked(e.Board, false)
+	c.applyReplayLocked(e.Board)
+}
+
+// applyReplayLocked rebuilds derived live state in an API follower. It updates in-memory health
+// and runs too, so those read-only endpoints stay useful, but never writes history or state files.
+func (c *City) applyReplayLocked(b Board) {
+	found := c.applyBoardLocked(b, false)
+	for _, s := range found {
+		if c.health != nil {
+			if r := c.model.Routes[s.Route]; r != nil {
+				c.health.saw(r.Line, b.At)
+			}
+		}
+		if c.runs != nil {
+			c.runs.note(c.model, s)
+		}
+	}
 }
 
 // writeFixLocked queues a sighting as a history row, unless the last row of that bus has the same

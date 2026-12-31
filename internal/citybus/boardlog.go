@@ -79,6 +79,21 @@ func (l *boardLog) retained() (events, bytes int) {
 	return len(l.events), l.bytes
 }
 
+// snapshot returns all retained boards and the current cursor. A new API reader must replay every
+// retained event in order because against-route and device-bus matching depend on prior sightings.
+// The snapshot is bounded by the same log limits as replay.
+func (l *boardLog) snapshot() (next uint64, events []boardEvent) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	next = l.next
+	events = make([]boardEvent, len(l.events))
+	for i, e := range l.events {
+		e.Board = cloneBoard(e.Board)
+		events[i] = e
+	}
+	return next, events
+}
+
 func (l *boardLog) pruneLocked() {
 	cutoff := l.now().Unix() - int64(l.maxAge/time.Second)
 	for len(l.events) > 0 && (l.events[0].Board.At < cutoff || l.bytes > l.maxBytes) {

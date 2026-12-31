@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Switches the inactive API slot after it has replayed a current collector snapshot. The old
+# slot stays up, so rollback is one atomic file write. Run as the a1 ubuntu user after installing
+# a new binary at $ROOT/atrt.
+ROOT="${ROOT:-$HOME/services/citybus}"
+ACTIVE="$ROOT/active-slot"
+SLOT="${1:-green}"
+case "$SLOT" in
+  blue) PORT=8104 ;;
+  green) PORT=8105 ;;
+  *) echo "slot must be blue or green" >&2; exit 2 ;;
+esac
+
+mkdir -p "$ROOT/run" "$ROOT/state"
+if [ ! -f "$ACTIVE" ]; then printf 'blue\n' >"$ACTIVE"; fi
+systemctl --user start atrt-citybus-collector.service atrt-citybus-api-blue.service atrt-citybus-gateway.service
+systemctl --user restart "atrt-citybus-api-$SLOT.service"
+
+deadline=$((SECONDS + 600))
+while (( SECONDS < deadline )); do
+  if curl -fsS --max-time 3 "http://127.0.0.1:$PORT/readyz" | grep -q '"ready":true'; then
+    break
+  fi
+  sleep 2
+done
+if (( SECONDS >= deadline )); then
+  echo "citybus $SLOT did not become ready" >&2
+  systemctl --user stop "atrt-citybus-api-$SLOT.service" || true
+  exit 1
+fi
+
+tmp="$ACTIVE.tmp"
+printf '%s\n' "$SLOT" >"$tmp"
+mv -f "$tmp" "$ACTIVE"
+deadline=$((SECONDS + 60))
+while (( SECONDS < deadline )); do
+  if curl -fsS --max-time 3 http://127.0.0.1:8103/readyz | grep -q '"ready":true'; then
+    echo "citybus active slot: $SLOT"
+    exit 0
+  fi
+  sleep 1
+done
+echo "gateway did not become ready after collector restart; restoring previous slot" >&2
+old=blue
+[ "$SLOT" = blue ] && old=green
+printf '%s\n' "$old" >"$tmp"
+mv -f "$tmp" "$ACTIVE"
+exit 1
