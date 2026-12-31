@@ -449,8 +449,8 @@ paths:
       operationId: getReadyz
       summary: Readiness probe for a backend handoff
       description: |
-        Returns `200` only when static data is loaded and a line poll succeeded in the last 5 minutes.
-        Returns `503` during startup or when live polling is stale. This is a readiness probe, not a
+        Returns the same health decision as `/v1/status` without a cache. It returns `503` during
+        startup while static data is loading, or when live polling is stale. This is a readiness probe, not a
         liveness probe. A gateway must keep the old backend serving during an OASA outage.
         `Cache-Control: no-store`.
       responses:
@@ -2003,7 +2003,7 @@ components:
 
   headers:
     CacheControl:
-      description: "`public, max-age=<seconds>`; see the operation for the value."
+      description: "`public, max-age=<seconds>` or `no-store`; see the operation for the value."
       schema:
         type: string
     ETag:

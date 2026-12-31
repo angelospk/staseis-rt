@@ -47,6 +47,7 @@ SYNTAGMA_METRO = "/v2/stops/stasy:%CF%83%CF%85%CE%BD%CF%84%CE%B1%CE%B3%CE%BC%CE%
 CASES = [
     ("/v1/status", "/v1/status", 200),
     ("/healthz", "/healthz", 200),
+    ("/readyz", "/readyz", 200),
     ("/v1/lines/{line_id}", "/v1/lines/040", 200),
     ("/v1/lines/{line_id}", "/v1/lines/A1", 200),
     ("/v1/lines/{line_id}", "/v1/lines/%CE%A796", 200),

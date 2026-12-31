@@ -834,7 +834,7 @@ stateless, no authentication, read-only). Names are Greek, times are Europe/Athe
 - `/v1/status` reports `ok: false` when no line poll succeeded in the last 5 minutes. During an
   OASA outage the last good data stays served; check `updated_at`.
 - `/readyz` is an uncached readiness probe for a new backend during a handoff. It returns `200`
-  only while `/v1/status` is healthy and `503` otherwise. It is not a liveness probe. A gateway
+  only while the current status is healthy and `503` otherwise. It is not a liveness probe. A gateway
   must keep the old backend serving if OASA is unavailable, because both instances can report `503`.
 - When the static GTFS has expired (`gtfs_expires` in the past), vehicles still appear with
   their line, but `trip_id` is `null` until OASA publishes a new GTFS.
