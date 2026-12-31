@@ -609,6 +609,26 @@ func TestCitiesListHasSlug(t *testing.T) {
 	}
 }
 
+func TestReadyzIsUncachedAndNeedsLiveBoard(t *testing.T) {
+	c := testCity(t, &fake{answers: answersOf(lineRaw())}, t.TempDir())
+	c.Conf.ID = "her"
+	s := serviceWith(t, c)
+	if code, body := getBody(t, s, "/readyz"); code != http.StatusServiceUnavailable || body["ready"] != false {
+		t.Fatalf("cold readyz: %d %v", code, body)
+	}
+	if err := c.loadStatic(context.Background(), true, priWatched); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.board(context.Background(), "D", priBackground); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("warm readyz: %d cache=%q body=%s", rec.Code, rec.Header().Get("Cache-Control"), rec.Body.String())
+	}
+}
+
 func serviceWith(t *testing.T, c *City) *Service {
 	return &Service{cities: map[string]*City{c.Conf.ID: c}, order: []*City{c}, log: quiet}
 }

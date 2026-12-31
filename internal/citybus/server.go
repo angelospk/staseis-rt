@@ -24,6 +24,10 @@ import (
 type Config struct {
 	StateDir string
 	Cities   []string // ids of Cities, in any order; served in the order of Cities
+	// CollectorSocket makes this process the single citybus.gr poller and publishes raw boards
+	// over a local Unix socket. SourceSocket makes it an API follower of that collector.
+	CollectorSocket string
+	SourceSocket    string
 	// Fix history (off when HistoryMaxBytes is 0): one writer for every city, in
 	// <state>/history (rt#142).
 	HistoryMaxBytes int64
@@ -82,18 +86,20 @@ func confOf(id string) (Conf, bool) {
 
 // Service is every enabled citybus city behind one HTTP handler.
 type Service struct {
-	cities  map[string]*City
-	order   []*City
-	log     *slog.Logger
-	hist    *history.Writer         // the one fix history of every city; nil = off
-	histDir string                  // the directory of that history
-	exports map[string]http.Handler // GET /{city}/internal/plan-gtfs.zip of each city
+	cities          map[string]*City
+	order           []*City
+	log             *slog.Logger
+	hist            *history.Writer         // the one fix history of every city; nil = off
+	histDir         string                  // the directory of that history
+	exports         map[string]http.Handler // GET /{city}/internal/plan-gtfs.zip of each city
+	collectorSocket string
+	sourceSocket    string
 }
 
 // New builds the cities; Run starts their rotations.
 func New(cfg Config, log *slog.Logger) (*Service, error) {
 	hc := &http.Client{Timeout: 20 * time.Second}
-	s := &Service{cities: map[string]*City{}, log: log, exports: map[string]http.Handler{}}
+	s := &Service{cities: map[string]*City{}, log: log, exports: map[string]http.Handler{}, collectorSocket: cfg.CollectorSocket, sourceSocket: cfg.SourceSocket}
 	if cfg.HistoryMaxBytes > 0 {
 		h, err := history.Open(filepath.Join(cfg.StateDir, "history"), cfg.HistoryMaxBytes, cfg.HistoryKeep, time.Now, log)
 		if err != nil {
@@ -130,8 +136,10 @@ func New(cfg Config, log *slog.Logger) (*Service, error) {
 
 // close saves every city's run log and ends the fix history. Safe to call twice.
 func (s *Service) close() {
-	for _, c := range s.order {
-		c.flush()
+	if s.sourceSocket == "" {
+		for _, c := range s.order {
+			c.flush()
+		}
 	}
 	if s.hist != nil {
 		s.hist.Close()
@@ -140,6 +148,23 @@ func (s *Service) close() {
 
 // Run serves HTTP on listen and rotates every city until ctx ends.
 func (s *Service) Run(ctx context.Context, listen string) error {
+	if s.sourceSocket != "" {
+		return s.runFollower(ctx, listen)
+	}
+	var stream *boardStream
+	if s.collectorSocket != "" {
+		stream = newBoardStream(s.streamSnapshot)
+		for _, c := range s.order {
+			c := c
+			c.boardSink = func(seq uint64, b Board) {
+				stream.publish(streamEvent{City: c.Conf.ID, Seq: seq, Board: b})
+			}
+		}
+	}
+	return s.runLocal(ctx, listen, stream)
+}
+
+func (s *Service) runLocal(ctx context.Context, listen string, stream *boardStream) error {
 	var wg sync.WaitGroup
 	for _, c := range s.order {
 		wg.Add(1)
@@ -154,6 +179,13 @@ func (s *Service) Run(ctx context.Context, listen string) error {
 		return err
 	}
 	srv := &http.Server{Handler: s, ReadHeaderTimeout: 10 * time.Second}
+	if stream != nil {
+		go func() {
+			if err := stream.serve(ctx, s.collectorSocket); err != nil && ctx.Err() == nil {
+				s.log.Error("collector stream stopped", "err", err)
+			}
+		}()
+	}
 	go func() {
 		<-ctx.Done()
 		sh, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -174,10 +206,51 @@ func (s *Service) Run(ctx context.Context, listen string) error {
 	return err
 }
 
+// runFollower loads only local static models and rebuilds live state from the collector. It never
+// starts an upstream rotation and therefore cannot add citybus.gr traffic during a deploy.
+func (s *Service) runFollower(ctx context.Context, listen string) error {
+	for _, c := range s.order {
+		c.loadMu.Lock()
+		fresh, err := c.loadDiskLocked(ctx)
+		c.loadMu.Unlock()
+		if err != nil || !fresh && !c.ready() {
+			if err == nil {
+				err = errors.New("static.json missing")
+			}
+			return fmt.Errorf("load %s for collector follower: %w", c.Conf.ID, err)
+		}
+	}
+	go s.followStream(ctx, s.sourceSocket)
+	return s.runHTTPOnly(ctx, listen)
+}
+
+func (s *Service) runHTTPOnly(ctx context.Context, listen string) error {
+	ln, err := net.Listen("tcp", listen)
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Handler: s, ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		<-ctx.Done()
+		sh, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		srv.Shutdown(sh)
+	}()
+	s.log.Info("citybus API follower serving", "listen", listen, "collector", s.sourceSocket)
+	err = srv.Serve(ln)
+	s.close()
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
+
 func writeJSON(w http.ResponseWriter, body any, status, maxAge int) {
 	h := w.Header()
 	h.Set("Content-Type", "application/json; charset=utf-8")
-	h.Set("Cache-Control", "public, max-age="+strconv.Itoa(maxAge))
+	if h.Get("Cache-Control") == "" {
+		h.Set("Cache-Control", "public, max-age="+strconv.Itoa(maxAge))
+	}
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(body)
 }
@@ -215,6 +288,16 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := r.URL.Path
+	if path == "/readyz" {
+		h.Set("Cache-Control", "no-store")
+		ready := s.readyForHandoff()
+		status := http.StatusOK
+		if !ready {
+			status = http.StatusServiceUnavailable
+		}
+		writeJSON(w, obj{"ready": ready}, status, 0)
+		return
+	}
 	if path == "/" || path == "/debug" {
 		var all []obj
 		for _, c := range s.order {
@@ -251,6 +334,22 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.cities[m[1]].route(w, r, m[2])
+}
+
+func (s *Service) readyForHandoff() bool {
+	now := time.Now().Unix()
+	for _, c := range s.order {
+		c.mu.Lock()
+		ready := c.model != nil && c.boarded
+		if s.sourceSocket != "" && (c.collectorAt == 0 || now-c.collectorAt > MaxAge) {
+			ready = false
+		}
+		c.mu.Unlock()
+		if !ready {
+			return false
+		}
+	}
+	return len(s.order) > 0
 }
 
 var (

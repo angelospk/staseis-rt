@@ -1,0 +1,23 @@
+[Unit]
+Description=citybus shared live collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=%h/services/citybus/atrt serve --city citybus --cities all \
+  --listen 127.0.0.1:8106 --state %h/services/citybus/state --history \
+  --history-max-mb 500 --history-days 30 \
+  --export-token-file %h/services/citybus/export.token \
+  --motis-url http://127.0.0.1:8080 --citybus-collector-socket %h/services/citybus/run/collector.sock
+Restart=always
+RestartSec=5
+Environment=GOMEMLIMIT=330MiB
+MemoryHigh=400M
+MemoryMax=600M
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+ReadWritePaths=%h/services/citybus
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,18 @@
+[Unit]
+Description=citybus blue-green gateway
+After=atrt-citybus-api-blue.service
+Requires=atrt-citybus-api-blue.service
+
+[Service]
+ExecStart=%h/services/citybus/atrt gateway --listen 127.0.0.1:8103 \
+  --blue http://127.0.0.1:8104 --green http://127.0.0.1:8105 \
+  --active-file %h/services/citybus/active-slot
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+ReadOnlyPaths=%h/services/citybus/active-slot
+
+[Install]
+WantedBy=default.target

@@ -44,6 +44,8 @@ func serve(args []string) error {
 	cityID := fs.String("city", "athens", "athens, thessaloniki or citybus")
 	exportTokenFile := fs.String("export-token-file", "", "file with the bearer token of GET /internal/plan-gtfs.zip (the planner input as GTFS; empty = off; env ATRT_EXPORT_TOKEN as a fallback)")
 	cities := fs.String("cities", "all", "citybus only: \"all\" or codes/names separated by commas (agq,her,...)")
+	collectorSocket := fs.String("citybus-collector-socket", "", "citybus only: publish raw boards on this Unix socket")
+	sourceSocket := fs.String("citybus-source-socket", "", "citybus only: follow raw boards from this collector Unix socket")
 	motisURL := fs.String("motis-url", "", "MOTIS 2 base URL for /v2/plan, e.g. http://127.0.0.1:8080 (empty = off)")
 	planEngine := fs.String("plan-engine", "raptor", "athens, thessaloniki: planner of /v2/plan: raptor, shadow (raptor answers, MOTIS compared in the log) or motis (needs --motis-url)")
 	motisTimeout := fs.Duration("motis-timeout", motis.DefaultTimeout, "how long a plan waits for MOTIS")
@@ -66,7 +68,10 @@ func serve(args []string) error {
 	}
 	histKeep := time.Duration(*histDays) * 24 * time.Hour
 	if *cityID == "citybus" {
-		return serveCitybus(*listen, *state, *cities, exportToken, histBytes, histKeep, *motisURL, *motisTimeout)
+		if *collectorSocket != "" && *sourceSocket != "" {
+			return fmt.Errorf("--citybus-collector-socket and --citybus-source-socket cannot be used together")
+		}
+		return serveCitybus(*listen, *state, *cities, exportToken, histBytes, histKeep, *motisURL, *motisTimeout, *collectorSocket, *sourceSocket)
 	}
 	switch *planEngine {
 	case "raptor":
@@ -124,13 +129,13 @@ func serve(args []string) error {
 }
 
 // serveCitybus runs every citybus.gr city given in one process: /{city}/v1/..., /{city}/v2/...
-func serveCitybus(listen, state, cities, exportToken string, histBytes int64, histKeep time.Duration, motisURL string, motisTimeout time.Duration) error {
+func serveCitybus(listen, state, cities, exportToken string, histBytes int64, histKeep time.Duration, motisURL string, motisTimeout time.Duration, collectorSocket, sourceSocket string) error {
 	ids, err := citybus.ParseCities(cities)
 	if err != nil {
 		return fmt.Errorf("bad --cities: %w", err)
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	svc, err := citybus.New(citybus.Config{StateDir: state, Cities: ids, HistoryMaxBytes: histBytes, HistoryKeep: histKeep, ExportToken: exportToken,
+	svc, err := citybus.New(citybus.Config{StateDir: state, Cities: ids, HistoryMaxBytes: histBytes, HistoryKeep: histKeep, ExportToken: exportToken, CollectorSocket: collectorSocket, SourceSocket: sourceSocket,
 		MotisURL: motisURL, MotisTimeout: motisTimeout}, log)
 	if err != nil {
 		return err

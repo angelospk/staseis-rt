@@ -1,6 +1,7 @@
 // Command atrt is a GTFS-Realtime producer and live JSON API for OASA buses and trolleys.
 //
 //	atrt serve     poll OASA and serve /v1/* (the VPS service)
+//	atrt gateway   route a public endpoint between two local API slots
 //	atrt snapshot  build the static snapshot and map data from the GTFS zip (GitHub Actions)
 //	atrt compare   compare our ETAs with OASA's own predictions, once
 //	atrt record    record GPS fixes, matches and OASA ETAs to SQLite
@@ -17,6 +18,7 @@ import (
 
 var commands = map[string]func(args []string) error{
 	"serve":            serve,
+	"gateway":          gateway,
 	"snapshot":         snapshot,
 	"compare":          compare,
 	"record":           record,
@@ -28,7 +30,7 @@ var commands = map[string]func(args []string) error{
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: atrt serve|snapshot|compare|record|replay|stats|line-reliability|history-release|quality-replay [flags]   (atrt <command> -h for flags)")
+	fmt.Fprintln(os.Stderr, "usage: atrt serve|gateway|snapshot|compare|record|replay|stats|line-reliability|history-release|quality-replay [flags]   (atrt <command> -h for flags)")
 }
 
 func main() {

@@ -1,0 +1,22 @@
+[Unit]
+Description=citybus API blue slot
+After=atrt-citybus-collector.service
+Requires=atrt-citybus-collector.service
+
+[Service]
+ExecStart=%h/services/citybus/atrt serve --city citybus --cities all \
+  --listen 127.0.0.1:8104 --state %h/services/citybus/state \
+  --export-token-file %h/services/citybus/export.token \
+  --motis-url http://127.0.0.1:8080 --citybus-source-socket %h/services/citybus/run/collector.sock
+Restart=always
+RestartSec=5
+Environment=GOMEMLIMIT=220MiB
+MemoryHigh=300M
+MemoryMax=450M
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+ReadOnlyPaths=%h/services/citybus/state %h/services/citybus/export.token %h/services/citybus/run
+
+[Install]
+WantedBy=default.target
