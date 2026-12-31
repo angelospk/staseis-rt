@@ -120,6 +120,7 @@ type City struct {
 	motisTimeout time.Duration
 	planSem      chan struct{}      // the plans running now (planSlots)
 	histLast     map[string]histFix // vehicle code -> last row written (lat, lon, unix s)
+	boardsLog    *boardLog          // recent raw boards for a follower to replay
 }
 
 // histFix is the last history row of one vehicle: where it was and when.
@@ -139,6 +140,7 @@ func newCity(conf Conf, up fetcher, stateDir string, log *slog.Logger) (*City, e
 	c.health = loadHealth(filepath.Join(dir, "health.json"), c.unix())
 	c.runs = loadRuns(filepath.Join(dir, "runs.json"), c.unix())
 	c.histLast = map[string]histFix{}
+	c.boardsLog = newBoardLog(c.now)
 	return c, nil
 }
 
@@ -469,15 +471,13 @@ func (c *City) board(ctx context.Context, stop string, pri Priority) (Board, err
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.boarded = true
-	if c.live != nil {
-		for _, s := range c.live.add(b) {
-			if r := c.model.Routes[s.Route]; r != nil {
-				c.health.saw(r.Line, b.At)
-			}
-			c.runs.note(c.model, s)
-			c.writeFixLocked(s)
+	found := c.applyBoardLocked(b, true)
+	for _, s := range found {
+		if r := c.model.Routes[s.Route]; r != nil {
+			c.health.saw(r.Line, b.At)
 		}
+		c.runs.note(c.model, s)
+		c.writeFixLocked(s)
 	}
 	if b.At-c.healthSaved >= 60 {
 		c.healthSaved = b.At
@@ -489,6 +489,25 @@ func (c *City) board(ctx context.Context, stop string, pri Priority) (Board, err
 		}
 	}
 	return b, nil
+}
+
+// applyBoardLocked applies one raw board to the derived live state. The caller holds c.mu.
+// record controls whether the board becomes available to followers. Replay calls this with false.
+func (c *City) applyBoardLocked(b Board, record bool) []Sighting {
+	if record {
+		c.boardsLog.append(b)
+	}
+	c.boarded = true
+	if c.live == nil {
+		return nil
+	}
+	return c.live.add(b)
+}
+
+func (c *City) replayBoard(e boardEvent) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.applyBoardLocked(e.Board, false)
 }
 
 // writeFixLocked queues a sighting as a history row, unless the last row of that bus has the same
