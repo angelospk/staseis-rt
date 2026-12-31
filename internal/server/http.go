@@ -73,6 +73,7 @@ func (a *App) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write([]byte("ok\n"))
 	})
+	mux.HandleFunc("GET /readyz", a.handleReady)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, unknownMaxAge, map[string]string{"error": "not_found"})
 	})
@@ -148,7 +149,9 @@ func writeJSON(w http.ResponseWriter, status, maxAge int, v any) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAge))
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAge))
+	}
 	w.WriteHeader(status)
 	w.Write(b)
 }
@@ -257,6 +260,18 @@ func (a *App) Status() StatusResponse {
 
 func (a *App) handleStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, statusMaxAge, a.Status())
+}
+
+// handleReady is the handoff probe for a deploy gateway. It is deliberately uncached and
+// returns a non-success status until the static feed is loaded and live polling is healthy.
+func (a *App) handleReady(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	status := a.Status()
+	code := http.StatusOK
+	if !status.OK {
+		code = http.StatusServiceUnavailable
+	}
+	writeJSON(w, code, 0, status)
 }
 
 func (a *App) handleGTFSRT(w http.ResponseWriter, r *http.Request) {

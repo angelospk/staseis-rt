@@ -133,6 +133,21 @@ func TestLineLifecycle(t *testing.T) {
 	}
 }
 
+func TestReadyzRequiresHealthyLiveData(t *testing.T) {
+	a := newApp(t, monday1020)
+	res, body := get(t, a, "/readyz")
+	if res.StatusCode != http.StatusServiceUnavailable || !strings.Contains(string(body), `"ok":false`) ||
+		res.Header.Get("Cache-Control") != "no-store" {
+		t.Fatalf("cold readyz: %d %s cache=%q", res.StatusCode, body, res.Header.Get("Cache-Control"))
+	}
+
+	poll(a, monday1020)
+	res, body = get(t, a, "/readyz")
+	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), `"ok":true`) {
+		t.Fatalf("ready readyz: %d %s", res.StatusCode, body)
+	}
+}
+
 // The JSON field names must be exactly those of the contract fixture.
 func TestLineJSONMatchesFixture(t *testing.T) {
 	a := newApp(t, monday1020)
