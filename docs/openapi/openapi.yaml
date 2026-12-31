@@ -1910,6 +1910,7 @@ paths:
                     urgent: false
                 updated_at: 1793336580
                 line_disruptions: {fetched_at: 1793336580, notices: []}
+                service_notices: []
         "429":
           $ref: "#/components/responses/RateLimited"
 
@@ -3895,8 +3896,12 @@ components:
     AlertsResponse:
       type: object
       description: The body of `/v2/alerts`.
-      required: [alerts, updated_at, line_disruptions]
+      required: [alerts, updated_at, line_disruptions, service_notices]
       properties:
+        service_notices:
+          type: array
+          description: Official service cutoffs active today in Athens.
+          items: {$ref: "#/components/schemas/ServiceNotice"}
         line_disruptions:
           type: object
           required: [fetched_at, notices]
