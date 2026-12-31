@@ -1108,7 +1108,8 @@ GET /v2/plan?from=37.97527,23.73552&to=37.87390,23.75400&after=1793227800&last=t
   "walk_only": null,
   "lines": {"stasy:M2": {"id": "stasy:M2", "mode": "metro", "...": "a Line"}},
   "stops": {"stasy:συνταγμα-metro": {"id": "stasy:συνταγμα-metro", "...": "a Stop"}},
-  "sources": [{"id": "oasa", "state": "indicative", "updated_at": 1793205590}]
+  "sources": [{"id": "oasa", "state": "indicative", "updated_at": 1793205590}],
+  "service_notices": []
 }
 ```
 
@@ -1138,6 +1139,11 @@ Rules:
   Live responses cache for at most 15 seconds. A bus on an expired GTFS has the times of OASA's
   daily schedule (departure from the first stop plus the stop's offset in the GTFS trip that
   stands for it, as `/v2/stops/{id}` timetable Arrivals have).
+
+  When an official OASA or STASY notice gives a cutoff, a ride that departs at or after
+  that Athens instant keeps its timetable result and adds `service_status: "unconfirmed"`,
+  `service_notice_url`, and `service_notice_title`. `service_notices` lists the active
+  notices for the service day. Clients show the warning and link the official notice.
 - **Walk leg**: `distance_m` is the straight line × 1.3, whole metres; the walk takes
   `distance_m` / 1.2 m/s (about 4.3 km/h), rounded up to whole seconds. A metro or suburban
   Stop adds 120 s to a walk that starts or ends there (the way through the station). Walks from
