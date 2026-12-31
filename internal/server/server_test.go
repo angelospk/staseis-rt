@@ -143,7 +143,8 @@ func TestReadyzRequiresHealthyLiveData(t *testing.T) {
 
 	poll(a, monday1020)
 	res, body = get(t, a, "/readyz")
-	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), `"ok":true`) {
+	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), `"ok":true`) ||
+		res.Header.Get("Cache-Control") != "no-store" {
 		t.Fatalf("ready readyz: %d %s", res.StatusCode, body)
 	}
 }

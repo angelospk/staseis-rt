@@ -443,6 +443,36 @@ paths:
         "429":
           $ref: "#/components/responses/RateLimited"
 
+  /readyz:
+    get:
+      tags: [Service]
+      operationId: getReadyz
+      summary: Readiness probe for a backend handoff
+      description: |
+        Returns `200` only when static data is loaded and a line poll succeeded in the last 5 minutes.
+        Returns `503` during startup or when live polling is stale. This is a readiness probe, not a
+        liveness probe. A gateway must keep the old backend serving during an OASA outage.
+        `Cache-Control: no-store`.
+      responses:
+        "200":
+          description: The service is ready to receive traffic.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Status"
+        "503":
+          description: The service is not ready.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Status"
+
   /healthz:
     get:
       tags: [Service]
