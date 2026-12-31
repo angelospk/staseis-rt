@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -190,16 +189,13 @@ func (s *Service) followStream(ctx context.Context, socket string) {
 			sleepCtx(ctx, time.Second)
 			continue
 		}
-		err = s.readStream(ctx, conn)
+		_ = s.readStream(conn)
 		_ = conn.Close()
-		if err != nil && ctx.Err() == nil {
-			s.log.Warn("collector stream disconnected", "err", err)
-		}
 		sleepCtx(ctx, time.Second)
 	}
 }
 
-func (s *Service) readStream(ctx context.Context, conn net.Conn) error {
+func (s *Service) readStream(conn net.Conn) error {
 	dec := json.NewDecoder(bufio.NewReader(conn))
 	var hello streamMessage
 	if err := dec.Decode(&hello); err != nil {
@@ -224,9 +220,6 @@ func (s *Service) readStream(ctx context.Context, conn net.Conn) error {
 	for {
 		var m streamMessage
 		if err := dec.Decode(&m); err != nil {
-			if errors.Is(err, io.EOF) {
-				return err
-			}
 			return err
 		}
 		if m.Type != "board" || m.Event == nil {

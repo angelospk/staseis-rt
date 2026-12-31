@@ -45,11 +45,8 @@ func gateway(args []string) error {
 	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
 		http.Error(w, "gateway upstream unavailable", http.StatusBadGateway)
 	}
-	proxy.Director = func(r *http.Request) {
-		target := state.target()
-		r.URL.Scheme = target.Scheme
-		r.URL.Host = target.Host
-		r.Host = target.Host
+	proxy.Rewrite = func(pr *httputil.ProxyRequest) {
+		pr.SetURL(state.target())
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	srv := &http.Server{Addr: *listen, Handler: proxy, ReadHeaderTimeout: 10 * time.Second}
