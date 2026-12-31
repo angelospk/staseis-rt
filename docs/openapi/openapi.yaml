@@ -3671,6 +3671,17 @@ components:
         arrive_at: {type: integer, format: int64, description: "Arrival at `to` using the planned ride duration."}
         hops: {type: integer, description: "Stops the ride moves past, the last one included."}
         source: {type: string, enum: [timetable, live]}
+        service_status:
+          type: string
+          enum: [unconfirmed]
+          description: The ride leaves at or after an official service cutoff.
+        service_notice_url:
+          type: string
+          format: uri
+          description: Official OASA or STASY notice for the cutoff.
+        service_notice_title:
+          type: string
+          description: Title of the official notice.
         shape:
           type: array
           description: |
@@ -3706,7 +3717,7 @@ components:
 
     PlanResponse:
       type: object
-      required: [service_day, from, to, after, last, itineraries, walk_only, lines, stops, sources]
+      required: [service_day, from, to, after, last, itineraries, walk_only, lines, stops, sources, service_notices]
       properties:
         planner:
           type: string
@@ -3744,6 +3755,24 @@ components:
           type: array
           description: All three Sources. `oasa` is `warming_up` while its GTFS is expired and no daily schedule of the service day is cached.
           items: {$ref: "#/components/schemas/SourceState"}
+        service_notices:
+          type: array
+          description: Official service cutoffs active on this service day.
+          items: {$ref: "#/components/schemas/ServiceNotice"}
+
+    ServiceNotice:
+      type: object
+      required: [id, title, url, from, until, cutoff_at, modes]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        url: {type: string, format: uri}
+        from: {type: string, format: date}
+        until: {type: string, format: date}
+        cutoff_at: {type: integer, format: int64, description: Athens instant at or after which matching rides are unconfirmed.}
+        modes:
+          type: array
+          items: {type: string, enum: [bus, trolley, metro, tram, suburban]}
 
     Alert:
       type: object

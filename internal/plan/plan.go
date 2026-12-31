@@ -383,20 +383,25 @@ type Step struct {
 
 // Leg is a walk or a ride (contract §9); MarshalJSON writes the keys of its kind only.
 type Leg struct {
-	Live      bool // departure from a matched vehicle
-	Kind      string
-	From, To  Place
-	DepartAt  int64
-	ArriveAt  int64
-	DistanceM int // walk
-	Line      string
-	AltLines  []string // co-serving corridor lines for this leg (omitempty in JSON)
-	Mode      string
-	Headsign  string
-	Run       string
-	Hops      int
-	Shape     [][2]float64
-	Steps     []Step // walk: the street steps, from MOTIS only (nil from RAPTOR)
+	Live bool // departure from a matched vehicle
+	// ServiceStatus and ServiceNotice* qualify a scheduled ride against an official cutoff.
+	// They are empty for ordinary rides and are written only for ride legs.
+	ServiceStatus      string
+	ServiceNoticeURL   string
+	ServiceNoticeTitle string
+	Kind               string
+	From, To           Place
+	DepartAt           int64
+	ArriveAt           int64
+	DistanceM          int // walk
+	Line               string
+	AltLines           []string // co-serving corridor lines for this leg (omitempty in JSON)
+	Mode               string
+	Headsign           string
+	Run                string
+	Hops               int
+	Shape              [][2]float64
+	Steps              []Step // walk: the street steps, from MOTIS only (nil from RAPTOR)
 
 	trip       int32 // ride: the trip and its board and alight positions on its route
 	board, off int32
@@ -420,20 +425,24 @@ func (l Leg) MarshalJSON() ([]byte, error) {
 		source = "live"
 	}
 	return json.Marshal(struct {
-		Kind     string       `json:"kind"`
-		Line     string       `json:"line"`
-		AltLines []string     `json:"alt_lines,omitempty"`
-		Mode     string       `json:"mode"`
-		Headsign string       `json:"headsign"`
-		Run      string       `json:"run"`
-		From     Place        `json:"from"`
-		To       Place        `json:"to"`
-		DepartAt int64        `json:"depart_at"`
-		ArriveAt int64        `json:"arrive_at"`
-		Hops     int          `json:"hops"`
-		Source   string       `json:"source"`
-		Shape    [][2]float64 `json:"shape"`
-	}{l.Kind, l.Line, l.AltLines, l.Mode, l.Headsign, l.Run, l.From, l.To, l.DepartAt, l.ArriveAt, l.Hops, source, l.Shape})
+		Kind               string       `json:"kind"`
+		Line               string       `json:"line"`
+		AltLines           []string     `json:"alt_lines,omitempty"`
+		Mode               string       `json:"mode"`
+		Headsign           string       `json:"headsign"`
+		Run                string       `json:"run"`
+		From               Place        `json:"from"`
+		To                 Place        `json:"to"`
+		DepartAt           int64        `json:"depart_at"`
+		ArriveAt           int64        `json:"arrive_at"`
+		Hops               int          `json:"hops"`
+		Source             string       `json:"source"`
+		ServiceStatus      string       `json:"service_status,omitempty"`
+		ServiceNoticeURL   string       `json:"service_notice_url,omitempty"`
+		ServiceNoticeTitle string       `json:"service_notice_title,omitempty"`
+		Shape              [][2]float64 `json:"shape"`
+	}{l.Kind, l.Line, l.AltLines, l.Mode, l.Headsign, l.Run, l.From, l.To, l.DepartAt, l.ArriveAt, l.Hops, source,
+		l.ServiceStatus, l.ServiceNoticeURL, l.ServiceNoticeTitle, l.Shape})
 }
 
 // Itinerary is one option from `from` to `to`.

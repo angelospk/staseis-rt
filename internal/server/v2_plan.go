@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/model"
 	"github.com/angelospk/athens-transit-rt/internal/motis"
+	"github.com/angelospk/athens-transit-rt/internal/notices"
 	"github.com/angelospk/athens-transit-rt/internal/plan"
 	"github.com/angelospk/athens-transit-rt/internal/rail"
 )
@@ -496,17 +498,18 @@ type planPoint struct {
 }
 
 type planBody struct {
-	ServiceDay  string                `json:"service_day"`
-	From        planPoint             `json:"from"`
-	To          planPoint             `json:"to"`
-	After       int64                 `json:"after"`
-	Last        bool                  `json:"last"`
-	Planner     string                `json:"planner"`
-	Itineraries []plan.Itinerary      `json:"itineraries"`
-	WalkOnly    *plan.WalkOnly        `json:"walk_only"`
-	Lines       map[string]model.Line `json:"lines"`
-	Stops       map[string]model.Stop `json:"stops"`
-	Sources     []model.SourceState   `json:"sources"`
+	ServiceDay     string                `json:"service_day"`
+	From           planPoint             `json:"from"`
+	To             planPoint             `json:"to"`
+	After          int64                 `json:"after"`
+	Last           bool                  `json:"last"`
+	Planner        string                `json:"planner"`
+	Itineraries    []plan.Itinerary      `json:"itineraries"`
+	WalkOnly       *plan.WalkOnly        `json:"walk_only"`
+	Lines          map[string]model.Line `json:"lines"`
+	Stops          map[string]model.Stop `json:"stops"`
+	Sources        []model.SourceState   `json:"sources"`
+	ServiceNotices []notices.Notice      `json:"service_notices"`
 }
 
 // parsePoint reads "lat,lon".
@@ -594,7 +597,8 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	src := a.planSources(now, requestedNoon)
 	body := planBody{ServiceDay: requestedNoon.Format(time.DateOnly), From: from, To: to, After: after, Last: last,
-		Itineraries: []plan.Itinerary{}, Lines: map[string]model.Line{}, Stops: map[string]model.Stop{}, Sources: src}
+		Itineraries: []plan.Itinerary{}, Lines: map[string]model.Line{}, Stops: map[string]model.Stop{}, Sources: src,
+		ServiceNotices: notices.For(requestedNoon)}
 	maxAge := planMaxAge
 	if s == nil || !model.Complete(src) {
 		maxAge = v2IncompleteAge
@@ -639,6 +643,7 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 			maxAge = min(maxAge, 15)
 		}
 	}
+	planQualify(body.Itineraries, body.ServiceNotices)
 	a.planFill(&body, body.Itineraries)
 	writeJSON(w, http.StatusOK, maxAge, body)
 }
@@ -658,6 +663,29 @@ func (a *App) planFill(body *planBody, its []plan.Itinerary) {
 				if p.Stop != nil {
 					a.planStop(body.Stops, *p.Stop)
 				}
+			}
+		}
+	}
+}
+
+// planQualify marks rides that leave after an official service cutoff.
+// Trips remain in the answer so the rider can see the timetable, with a direct link
+// to the notice that makes the result uncertain.
+func planQualify(its []plan.Itinerary, serviceNotices []notices.Notice) {
+	for i := range its {
+		for j := range its[i].Legs {
+			leg := &its[i].Legs[j]
+			if leg.Kind != plan.KindRide || leg.ServiceStatus != "" {
+				continue
+			}
+			for _, n := range serviceNotices {
+				if leg.DepartAt < n.CutoffAt || !slices.Contains(n.Modes, leg.Mode) {
+					continue
+				}
+				leg.ServiceStatus = "unconfirmed"
+				leg.ServiceNoticeURL = n.URL
+				leg.ServiceNoticeTitle = n.Title
+				break
 			}
 		}
 	}

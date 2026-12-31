@@ -15,6 +15,7 @@ import (
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/gtfs/gtfstest"
 	"github.com/angelospk/athens-transit-rt/internal/model"
+	"github.com/angelospk/athens-transit-rt/internal/notices"
 	"github.com/angelospk/athens-transit-rt/internal/plan"
 	"github.com/angelospk/athens-transit-rt/internal/sched"
 	"github.com/angelospk/athens-transit-rt/internal/telematics"
@@ -145,6 +146,35 @@ func TestV2PlanDirect(t *testing.T) {
 	v2get(t, a, "/v2/plan?from="+atS0+"&to=37.98,23.71", &p)
 	if p.WalkOnly == nil || p.WalkOnly.DistanceM < 1100 || p.WalkOnly.DistanceM > 1160 {
 		t.Errorf("walk_only %s", asJSON(p.WalkOnly))
+	}
+}
+
+func TestPlanQualifyMarksRidesAfterOfficialCutoff(t *testing.T) {
+	cutoff := time.Date(2026, 12, 31, 23, 0, 0, 0, gtfs.Athens).Unix()
+	line := "stasy:M2"
+	ns := []notices.Notice{{URL: "https://example.test/stasy", Title: "STASY", CutoffAt: cutoff, Modes: []string{"metro"}}}
+	its := []plan.Itinerary{{Legs: []plan.Leg{{Kind: plan.KindRide, Mode: "metro", Line: line, DepartAt: cutoff}}}}
+	planQualify(its, ns)
+	if got := its[0].Legs[0].ServiceStatus; got != "unconfirmed" {
+		t.Fatalf("status %q", got)
+	}
+	if got := its[0].Legs[0].ServiceNoticeURL; got != ns[0].URL {
+		t.Fatalf("url %q", got)
+	}
+	before := []plan.Itinerary{{Legs: []plan.Leg{{Kind: plan.KindRide, Mode: "metro", DepartAt: cutoff - 1}}}}
+	planQualify(before, ns)
+	if before[0].Legs[0].ServiceStatus != "" {
+		t.Fatal("ride before cutoff was marked")
+	}
+	live := []plan.Itinerary{{Legs: []plan.Leg{{Kind: plan.KindRide, Mode: "metro", Live: true, DepartAt: cutoff + 1}}}}
+	planQualify(live, ns)
+	if live[0].Legs[0].ServiceStatus != "unconfirmed" {
+		t.Fatal("live ride was not marked")
+	}
+	wrongMode := []plan.Itinerary{{Legs: []plan.Leg{{Kind: plan.KindRide, Mode: "bus", DepartAt: cutoff + 1}}}}
+	planQualify(wrongMode, ns)
+	if wrongMode[0].Legs[0].ServiceStatus != "" {
+		t.Fatal("wrong mode was marked")
 	}
 }
 

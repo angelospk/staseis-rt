@@ -1,0 +1,20 @@
+[
+  {
+    "id": "oasa:15269:bus-2026-12-31",
+    "title": "Λειτουργία ΜΜΜ κατά την εορταστική περίοδο Χριστουγέννων, Πρωτοχρονιάς, Θεοφανίων 2026-2027",
+    "url": "https://www.oasa.gr/blog/%ce%bb%ce%b5%ce%b9%cf%84%ce%bf%cf%85%cf%81%ce%b3%ce%af%ce%b1-%ce%bc%ce%bc%ce%bc-%ce%ba%ce%b1%cf%84%ce%ac-%cf%84%ce%b7%ce%bd-%ce%b5%ce%bf%cf%81%cf%84%ce%b1%cf%83%cf%84%ce%b9%ce%ba%ce%ae-%cf%80%ce%b5-6/",
+    "from": "2026-12-31",
+    "until": "2026-12-31",
+    "after": "23:00",
+    "modes": ["bus", "trolley"]
+  },
+  {
+    "id": "stasy:new-year-eve-2026",
+    "title": "STASY · Συχνότητα δρομολογίων 31 Δεκεμβρίου 2026",
+    "url": "https://www.stasy.gr/wp-content/uploads/2026/12/FREQUENCY-OF-ROUTES-XMAS-HOLIDAY-PERIOD-2026-2027.pdf",
+    "from": "2026-12-31",
+    "until": "2026-12-31",
+    "after": "23:00",
+    "modes": ["metro", "tram"]
+  }
+]
