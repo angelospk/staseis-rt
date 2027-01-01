@@ -6,6 +6,7 @@ package gtfs
 import (
 	"slices"
 	"sort"
+	"sync"
 	"time"
 	_ "time/tzdata" // the VPS may lack a system zoneinfo database
 )
@@ -100,6 +101,10 @@ type Feed struct {
 	tripIdx     map[string]int32
 	byLine      map[string][]int32 // trip indices in file order (upstream iteration order)
 	byStart     map[string][]int32 // the same, sorted by start
+
+	boundsOnce sync.Once
+	feedStart  time.Time
+	feedEnd    time.Time
 }
 
 // StopTime is one stop of a trip, in absolute seconds after midnight of the service day.
@@ -137,6 +142,7 @@ func (f *Feed) index() {
 		sort.SliceStable(sorted, func(a, b int) bool { return f.Start(&f.Trips[sorted[a]]) < f.Start(&f.Trips[sorted[b]]) })
 		f.byStart[line] = sorted
 	}
+	f.computeBounds()
 }
 
 // StopIndex returns -1 for an unknown stop id.
