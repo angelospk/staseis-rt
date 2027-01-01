@@ -55,6 +55,7 @@ type Store struct {
 	mu         sync.Mutex
 	alias      func(string) string // line number rename (nil = none)
 	data       Data
+	linesVer   uint64 // monotonic counter incremented when data.Lines updates
 	refreshing bool
 	next       *Data // refresh in progress
 	pendingLC  int
@@ -346,6 +347,7 @@ func (s *Store) Refresh() {
 		bootstrap := len(s.data.Lines) == 0
 		if bootstrap {
 			s.data.Lines = lines
+			s.linesVer++
 		}
 		s.mu.Unlock()
 		for code := range codes {
@@ -378,6 +380,7 @@ func (s *Store) fetchRoutes(lineCode string, bootstrap bool, attempt int) func(c
 			if !s.partial {
 				s.next.FetchedAt = s.now().Unix()
 				s.missTries = 0
+				s.linesVer++
 			}
 			s.data = *s.next
 			s.next = nil
@@ -418,4 +421,14 @@ func (s *Store) Snapshot() Data {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.data
+}
+
+// LinesVersion returns a monotonic counter that increments whenever Lines metadata updates.
+func (s *Store) LinesVersion() uint64 {
+	if s == nil {
+		return 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.linesVer
 }

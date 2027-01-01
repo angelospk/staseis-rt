@@ -75,17 +75,40 @@ func Write(f *gtfs.Feed, tel []telematics.Line, dir string) error {
 	if err := os.MkdirAll(filepath.Join(base, "lines"), 0o755); err != nil {
 		return err
 	}
+	byID := indexTelematics(tel)
 	out := LinesFile{GTFSVersion: f.Version(), Lines: []Line{}}
 	for _, id := range f.Lines() {
 		if strings.ContainsAny(id, `/\`) || id == "." || id == ".." {
 			continue
 		}
-		out.Lines = append(out.Lines, LineInfo(f, tel, id))
+		out.Lines = append(out.Lines, LineInfo(f, byID[id], id))
 		if err := writeJSON(filepath.Join(base, "lines", id+".json"), LineFileOf(f, id)); err != nil {
 			return err
 		}
 	}
 	return writeJSON(filepath.Join(base, "lines.json"), out)
+}
+
+func indexTelematics(tel []telematics.Line) map[string][]telematics.Line {
+	if len(tel) == 0 {
+		return nil
+	}
+	byID := make(map[string][]telematics.Line, len(tel))
+	for _, l := range tel {
+		byID[l.LineID] = append(byID[l.LineID], l)
+	}
+	return byID
+}
+
+// LineInfos builds lines.json entries for ids, indexing tel once by LineID.
+// Each id must have trips.
+func LineInfos(f *gtfs.Feed, tel []telematics.Line, ids []string) []Line {
+	byID := indexTelematics(tel)
+	out := make([]Line, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, LineInfo(f, byID[id], id))
+	}
+	return out
 }
 
 // LineInfo is a line's lines.json entry: name and colours of its route with the most trips.

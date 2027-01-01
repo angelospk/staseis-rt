@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -1009,4 +1011,234 @@ func TestHeldRunsWhateverTheOrder(t *testing.T) {
 	if _, dep, ok := runOf(m.Routes["10"], got[devID]); !ok || dep != t1720+300 {
 		t.Fatalf("the 17:20 is held: the 17:25, got %d %v", dep, ok)
 	}
+}
+
+// A sighting noted while an earlier snapshot is being written keeps dirty set so the next save
+// or flush persists it; a failed write also keeps dirty set for retry.
+func TestRunLogSightingDuringDiskWriteStaysDirty(t *testing.T) {
+	m := buildModel(runRaw(2))
+	base, _, _ := dayBase("2026-11-10")
+	file := filepath.Join(t.TempDir(), "runs.json")
+	l := loadRuns(file, base)
+	code := codeOf("2026-11-10", "10", t1720)
+	at1 := base + t1720 + 300
+	at2 := at1 + 30
+
+	if !l.note(m, seenAt(t, m, code, "25.115", at1)) {
+		t.Fatal("first sighting must count")
+	}
+	snap := l.snapshot(at1)
+	if snap == nil {
+		t.Fatal("expected snapshot for dirty runLog")
+	}
+	// Concurrent sighting arrives while snap is being marshaled/written unlocked.
+	if !l.note(m, seenAt(t, m, code, "25.118", at2)) {
+		t.Fatal("second sighting must count")
+	}
+	if err := snap.write(); err != nil {
+		t.Fatal(err)
+	}
+	l.markSaved(snap.gen)
+	if !l.dirty {
+		t.Fatal("dirty must stay true when a newer sighting arrived during disk write")
+	}
+	// The first write only had at1; a follow-up save persists at2 and clears dirty.
+	reloaded := loadRuns(file, at2)
+	if r := reloaded.seen("2026-11-10", "10", t1720); r == nil || r.Last != at1 {
+		t.Fatalf("first snapshot on disk: got %+v, want Last=%d", r, at1)
+	}
+	if err := l.save(at2); err != nil {
+		t.Fatal(err)
+	}
+	if l.dirty {
+		t.Fatal("dirty must clear once the latest generation is saved")
+	}
+	reloaded = loadRuns(file, at2)
+	if r := reloaded.seen("2026-11-10", "10", t1720); r == nil || r.Last != at2 {
+		t.Fatalf("second save on disk: got %+v, want Last=%d", r, at2)
+	}
+
+	// Failed write keeps dirty true so a retry succeeds.
+	badFile := filepath.Join(t.TempDir(), "missing-dir", "runs.json")
+	lBad := loadRuns(badFile, base)
+	if !lBad.note(m, seenAt(t, m, code, "25.115", at1)) {
+		t.Fatal("sighting must count")
+	}
+	if err := lBad.save(at1); err == nil {
+		t.Fatal("expected error writing to missing directory")
+	}
+	if !lBad.dirty {
+		t.Fatal("failed write must leave dirty true")
+	}
+}
+
+// Concurrent City.board saves, City.flush calls, and hasStop reads must be race-free and leave
+// valid health.json and runs.json files on disk with no leftover .tmp files.
+func TestPersistStateConcurrentBoardFlushAndReads(t *testing.T) {
+	dir := t.TempDir()
+	c, _, today, base, _ := runCity(t, dir, nil)
+	var now atomic.Int64
+	now.Store(base + t1720 + 300)
+	c.now = func() time.Time { return time.Unix(now.Load(), 0) }
+
+	code := codeOf(today, "10", t1720)
+	f := c.up.(*fake)
+	f.mu.Lock()
+	f.answers["/el/1/stops/live/D"] = liveAnswer{Vehicles: []LiveRow{row("10", "35.3", "25.115", 2, code)}}
+	f.mu.Unlock()
+
+	var wg sync.WaitGroup
+	// Writers calling City.board with advancing clock to trigger periodic saves every >=60s.
+	for g := range 2 {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for i := range 25 {
+				// Keep sightings inside the 17:20 run window (start-120 .. end+2700) while still
+				// crossing the 60s healthSaved threshold repeatedly.
+				if i%3 == 0 {
+					now.Add(61)
+				} else {
+					now.Add(1)
+				}
+				if _, err := c.board(context.Background(), "D", priUser); err != nil {
+					t.Errorf("board goroutine %d iter %d: %v", id, i, err)
+					return
+				}
+			}
+		}(g)
+	}
+	// Concurrent shutdown/periodic flush callers contending on saveMu.
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 30 {
+				c.flush()
+			}
+		}()
+	}
+	// Concurrent HTTP-style readers contending on c.mu.
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 200 {
+				if !c.hasStop("D") {
+					t.Errorf("hasStop(D) returned false")
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+
+	// Final flush ensures any sighting noted during an in-flight write is persisted.
+	c.flush()
+
+	for _, tmp := range []string{"health.json.tmp", "runs.json.tmp"} {
+		if _, err := os.Stat(filepath.Join(c.dir, tmp)); err == nil {
+			t.Fatalf("%s must not remain after writes complete", tmp)
+		}
+	}
+	h := loadHealth(filepath.Join(c.dir, "health.json"), now.Load())
+	if h.LastLive["1"] == 0 {
+		t.Fatalf("health.json missing line 1 sighting: %+v", h.LastLive)
+	}
+	c.mu.Lock()
+	wantLast := c.runs.seen(today, "10", t1720).Last
+	dirtyAfterFlush := c.runs.dirty
+	c.mu.Unlock()
+	if dirtyAfterFlush {
+		t.Fatal("runs.dirty should be false after final flush")
+	}
+	reloaded := loadRuns(filepath.Join(c.dir, "runs.json"), now.Load())
+	if r := reloaded.seen(today, "10", t1720); r == nil || r.Last != wantLast {
+		t.Fatalf("runs.json after concurrent saves: got %+v, want Last=%d", r, wantLast)
+	}
+}
+
+func BenchmarkCityBoardSaveAndHasStop(b *testing.B) {
+	dir := b.TempDir()
+	real := athensClock(time.Now().Unix())
+	today := real.Date
+	base, _, ok := dayBase(today)
+	if !ok {
+		b.Fatal("dayBase of today")
+	}
+	at := base + t1720 + 300
+	f := &fake{answers: answersOf(runRaw(real.Day)), p: newPacer(time.Second)}
+	c, err := newCity(Conf{ID: "t", Slug: "t", Sub: "t", Agency: 1, Name: "T"}, f, dir, quiet)
+	if err != nil {
+		b.Fatal(err)
+	}
+	c.now = func() time.Time { return time.Unix(at, 0) }
+	if err := c.loadStatic(context.Background(), true, priWatched); err != nil {
+		b.Fatal(err)
+	}
+	// Populate 50 lines in health and 2,000 runs in runs log.
+	c.mu.Lock()
+	for i := range 50 {
+		line := fmt.Sprintf("L%02d", i)
+		c.health.FirstSeen[line] = at - 3600
+		c.health.LastLive[line] = at
+	}
+	for i := range 2000 {
+		k := fmt.Sprintf("%s|R%02d|%02d:%02d", today, i%40, (i/40)%24, i%60)
+		c.runs.Runs[k] = &runSeen{First: at - 600, Last: at, Veh: fmt.Sprintf("v%04d", i)}
+	}
+	c.runs.dirty = true
+	c.runs.gen = 1
+	c.mu.Unlock()
+
+	b.Run("SnapshotUnderLock", func(b *testing.B) {
+		b.ResetTimer()
+		for b.Loop() {
+			c.mu.Lock()
+			c.runs.dirty = true
+			hs := c.health.snapshot()
+			rs := c.runs.snapshot(at)
+			c.mu.Unlock()
+			if hs == nil || rs == nil {
+				b.Fatal("nil snapshot")
+			}
+		}
+	})
+
+	b.Run("ConcurrentHasStopDuringSave", func(b *testing.B) {
+		stop := make(chan struct{})
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					c.mu.Lock()
+					c.runs.dirty = true
+					c.runs.gen++
+					c.mu.Unlock()
+					c.persistState(true, true, at)
+				}
+			}
+		}()
+
+		var maxWait time.Duration
+		b.ResetTimer()
+		for b.Loop() {
+			t0 := time.Now()
+			if !c.hasStop("D") {
+				b.Fatal("hasStop(D) = false")
+			}
+			if d := time.Since(t0); d > maxWait {
+				maxWait = d
+			}
+		}
+		b.StopTimer()
+		close(stop)
+		wg.Wait()
+		b.ReportMetric(float64(maxWait.Microseconds()), "max_hasStop_us")
+	})
 }

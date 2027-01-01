@@ -51,38 +51,46 @@ func (f *Feed) ServiceActive(service int32, day time.Time) bool {
 	return s.Start <= d && d <= s.End && s.Days[wd]
 }
 
+// computeBounds calculates and caches the feed's first and last validity dates once.
+func (f *Feed) computeBounds() {
+	f.boundsOnce.Do(func() {
+		var start, end int32
+		for _, s := range f.Services {
+			if start == 0 || s.Start < start {
+				start = s.Start
+			}
+			end = max(end, s.End)
+		}
+		if (start == 0 || end == 0) && f.calendarLess() {
+			first, last := f.addedSpan()
+			if start == 0 {
+				start = first
+			}
+			if end == 0 {
+				end = last
+			}
+		}
+		if start != 0 {
+			f.feedStart = fromYYYYMMDD(start)
+		}
+		if end != 0 {
+			f.feedEnd = fromYYYYMMDD(end)
+		}
+	})
+}
+
 // FeedEnd is the last calendar end_date, or the zero time without a calendar. A feed with
 // no calendar rows at all ends on its last added date (calendar_dates.txt).
 func (f *Feed) FeedEnd() time.Time {
-	var end int32
-	for _, s := range f.Services {
-		end = max(end, s.End)
-	}
-	if end == 0 && f.calendarLess() {
-		_, end = f.addedSpan()
-	}
-	if end == 0 {
-		return time.Time{}
-	}
-	return fromYYYYMMDD(end)
+	f.computeBounds()
+	return f.feedEnd
 }
 
 // FeedStart is the first calendar start_date, or the zero time without a calendar. A feed
 // with no calendar rows at all starts on its first added date (calendar_dates.txt).
 func (f *Feed) FeedStart() time.Time {
-	var start int32
-	for _, s := range f.Services {
-		if start == 0 || s.Start < start {
-			start = s.Start
-		}
-	}
-	if start == 0 && f.calendarLess() {
-		start, _ = f.addedSpan()
-	}
-	if start == 0 {
-		return time.Time{}
-	}
-	return fromYYYYMMDD(start)
+	f.computeBounds()
+	return f.feedStart
 }
 
 // calendarLess reports a feed whose services all come from calendar_dates.txt.
@@ -177,13 +185,25 @@ func (f *Feed) CandidateTripsShifted(line string, now time.Time, before, after i
 		if shift != 0 {
 			calendar = ServiceDay(dayDate(day).AddDate(0, 0, shift))
 		}
+		var active map[int32]bool
 		for _, ti := range f.byStart[line] {
 			t := &f.Trips[ti]
 			start := f.Start(t)
 			if start-before > secs {
 				break // sorted by start
 			}
-			if secs <= f.End(t)+after && f.ServiceActive(t.Service, calendar) {
+			if secs > f.End(t)+after {
+				continue
+			}
+			runs, seen := active[t.Service]
+			if !seen {
+				runs = f.ServiceActive(t.Service, calendar)
+				if active == nil {
+					active = map[int32]bool{}
+				}
+				active[t.Service] = runs
+			}
+			if runs {
 				out = append(out, Candidate{Trip: ti, Day: day})
 			}
 		}

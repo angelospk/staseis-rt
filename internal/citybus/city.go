@@ -93,6 +93,7 @@ type City struct {
 	now    func() time.Time
 
 	loadMu sync.Mutex // one static load at a time
+	saveMu sync.Mutex // serializes health.json and runs.json writes; always acquired before mu
 
 	mu          sync.Mutex
 	model       *Model
@@ -473,7 +474,6 @@ func (c *City) board(ctx context.Context, stop string, pri Priority) (Board, err
 		b.Rows = res.Vehicles
 	}
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	found := c.applyBoardLocked(b, true)
 	for _, s := range found {
 		if r := c.model.Routes[s.Route]; r != nil {
@@ -482,14 +482,13 @@ func (c *City) board(ctx context.Context, stop string, pri Priority) (Board, err
 		c.runs.note(c.model, s)
 		c.writeFixLocked(s)
 	}
-	if b.At-c.healthSaved >= 60 {
+	save := b.At-c.healthSaved >= 60
+	if save {
 		c.healthSaved = b.At
-		if err := c.health.save(); err != nil {
-			c.log.Warn("health.json not written", "err", err)
-		}
-		if err := c.runs.save(b.At); err != nil {
-			c.log.Warn("runs.json not written", "err", err)
-		}
+	}
+	c.mu.Unlock()
+	if save {
+		c.persistState(true, true, b.At)
 	}
 	return b, nil
 }
@@ -554,15 +553,44 @@ func (c *City) writeFixLocked(s Sighting) {
 		Lat: s.Lat, Lon: s.Lon, GTFS: c.model.Version, TripID: trip, SM: history.SM(s.M)})
 }
 
-// flush writes the run log now (a clean stop keeps the last minute's runs).
-func (c *City) flush() {
+// persistState snapshots health and/or runs under mu and writes them to disk under saveMu without
+// holding mu, so readers do not wait on JSON marshaling or disk I/O.
+func (c *City) persistState(saveHealth, saveRuns bool, now int64) {
+	c.saveMu.Lock()
+	defer c.saveMu.Unlock()
+
+	var (
+		hs *healthSnapshot
+		rs *runsSnapshot
+	)
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.runs != nil {
-		if err := c.runs.save(c.unix()); err != nil {
-			c.log.Warn("runs.json not written", "err", err)
+	if saveHealth && c.health != nil {
+		hs = c.health.snapshot()
+	}
+	if saveRuns && c.runs != nil {
+		rs = c.runs.snapshot(now)
+	}
+	c.mu.Unlock()
+
+	if hs != nil {
+		if err := hs.write(); err != nil {
+			c.log.Warn("health.json not written", "err", err)
 		}
 	}
+	if rs != nil {
+		if err := rs.write(); err != nil {
+			c.log.Warn("runs.json not written", "err", err)
+		} else {
+			c.mu.Lock()
+			c.runs.markSaved(rs.gen)
+			c.mu.Unlock()
+		}
+	}
+}
+
+// flush writes the run log now (a clean stop keeps the last minute's runs).
+func (c *City) flush() {
+	c.persistState(false, true, c.unix())
 }
 
 func sleepCtx(ctx context.Context, d time.Duration) {

@@ -113,6 +113,8 @@ func (s *stasyAdapter) stopsVersion() any {
 	return f
 }
 
+func (s *stasyAdapter) linesVersion() any { return s.stopsVersion() }
+
 func stasyMode(r rail.STASYRoute) string {
 	if r.Type == 0 || r.Type < 0 && strings.HasPrefix(r.Short, "T") {
 		return model.Tram

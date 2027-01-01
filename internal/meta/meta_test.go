@@ -197,3 +197,53 @@ func TestEmptyStopsRetriedLater(t *testing.T) {
 		t.Fatalf("not retried after %v", EmptyStopsRetry)
 	}
 }
+
+func TestLinesVersion(t *testing.T) {
+	if (*Store)(nil).LinesVersion() != 0 {
+		t.Fatal("nil Store LinesVersion should be 0")
+	}
+	api, q := &fakeAPI{failRoute: map[string]int{"938": 100}}, &queue{}
+	s := Open("", api, q.submit, nil)
+	now := time.Unix(1_800_000_000, 0)
+	s.now = func() time.Time { return now }
+	if v := s.LinesVersion(); v != 0 {
+		t.Fatalf("initial LinesVersion = %d, want 0", v)
+	}
+
+	// First step of Refresh fetches Lines and sets s.data.Lines during bootstrap.
+	s.Refresh()
+	if len(q.fns) != 1 {
+		t.Fatalf("queued %d, want 1", len(q.fns))
+	}
+	fn := q.fns[0]
+	q.fns = q.fns[1:]
+	_ = fn(context.Background())
+	vBoot := s.LinesVersion()
+	if vBoot == 0 {
+		t.Fatal("LinesVersion did not increment on bootstrap Lines update")
+	}
+
+	// Completing the full refresh increments LinesVersion again.
+	q.drain()
+	vFull1 := s.LinesVersion()
+	if vFull1 <= vBoot {
+		t.Fatalf("LinesVersion after full refresh = %d, want > %d", vFull1, vBoot)
+	}
+
+	// A partial retry of missing LineCodes does not change Lines, so LinesVersion holds.
+	now = now.Add(IncompleteRetry)
+	api.failRoute["938"] = 0
+	s.Refresh()
+	q.drain()
+	if vPartial := s.LinesVersion(); vPartial != vFull1 {
+		t.Fatalf("LinesVersion changed on partial retry: %d -> %d", vFull1, vPartial)
+	}
+
+	// Next full daily refresh increments LinesVersion.
+	now = now.Add(RefreshEvery)
+	s.Refresh()
+	q.drain()
+	if vFull2 := s.LinesVersion(); vFull2 <= vFull1 {
+		t.Fatalf("LinesVersion after second full refresh = %d, want > %d", vFull2, vFull1)
+	}
+}
