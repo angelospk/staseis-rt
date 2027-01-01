@@ -589,18 +589,27 @@ func stopArrivals(m *Model, stop string, board *Board, placed []Placed, now int6
 		trip string
 		date string
 	}
-	for _, code := range sortedRouteCodes(m) {
-		route := m.Routes[code]
-		// Every visit of the stop (a loop may call twice), never where a trip ends.
-		visits := []int{}
-		for i, c := range route.Stops {
-			if c == stop && i < len(route.Stops)-1 {
-				visits = append(visits, i)
+	var stopVisits []StopVisit
+	if m.StopVisits != nil {
+		stopVisits = m.StopVisits[stop]
+	} else {
+		for _, code := range sortedRouteCodes(m) {
+			route := m.Routes[code]
+			// Every visit of the stop (a loop may call twice), never where a trip ends.
+			visits := []int{}
+			for i, c := range route.Stops {
+				if c == stop && i < len(route.Stops)-1 {
+					visits = append(visits, i)
+				}
+			}
+			if len(visits) > 0 {
+				stopVisits = append(stopVisits, StopVisit{Route: route, Indices: visits})
 			}
 		}
-		if len(visits) == 0 {
-			continue
-		}
+	}
+	for _, sv := range stopVisits {
+		route := sv.Route
+		visits := sv.Indices
 		list := []sched{}
 		// Yesterday's runs past midnight (times over 24:00), today's, and tomorrow's first ones.
 		for _, d := range days {

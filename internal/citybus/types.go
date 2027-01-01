@@ -189,11 +189,18 @@ type Line struct {
 	Routes    []string
 }
 
+// StopVisit records a route's ascending non-terminal stop indices for a stop.
+type StopVisit struct {
+	Route   *Route
+	Indices []int
+}
+
 type Model struct {
 	Lines        []*Line
 	LineByCode   map[string]*Line
 	Stops        map[string]*Stop
 	Routes       map[string]*Route
+	StopVisits   map[string][]StopVisit // stop code -> serving routes in sorted route-code order
 	BuiltAt      int64
 	Version      string // full version: stats plan and history rows (RawCity.version)
 	StopsVersion string // gtfs_version (RawCity.stopsVersion)

@@ -234,7 +234,30 @@ func buildModel(raw *RawCity) *Model {
 	for _, l := range lines {
 		lineByCode[l.Code] = l
 	}
-	return &Model{Lines: lines, LineByCode: lineByCode, Stops: stops, Routes: routes, BuiltAt: raw.BuiltAt, Version: raw.version(), StopsVersion: raw.stopsVersion()}
+	routeCodes := make([]string, 0, len(routes))
+	for c := range routes {
+		routeCodes = append(routeCodes, c)
+	}
+	sort.Strings(routeCodes)
+	stopVisits := make(map[string][]StopVisit, len(stops))
+	for _, code := range routeCodes {
+		r := routes[code]
+		if len(r.Stops) < 2 {
+			continue
+		}
+		perStop := map[string][]int{}
+		seen := []string{}
+		for i, c := range r.Stops[:len(r.Stops)-1] {
+			if _, ok := perStop[c]; !ok {
+				seen = append(seen, c)
+			}
+			perStop[c] = append(perStop[c], i)
+		}
+		for _, c := range seen {
+			stopVisits[c] = append(stopVisits[c], StopVisit{Route: r, Indices: perStop[c]})
+		}
+	}
+	return &Model{Lines: lines, LineByCode: lineByCode, Stops: stops, Routes: routes, StopVisits: stopVisits, BuiltAt: raw.BuiltAt, Version: raw.version(), StopsVersion: raw.stopsVersion()}
 }
 
 func uniqSorted(in []string) []string {

@@ -1,6 +1,7 @@
 package citybus
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -1109,5 +1110,244 @@ func TestLiveCityAgainstEndsAfterGradualProgress(t *testing.T) {
 	at(1030, "25.1164") // +36 m from the furthest point back
 	if l.Buses["v"].Against {
 		t.Fatal("36 m on from the furthest point back ends against")
+	}
+}
+
+func TestStopVisitsIndexNormalAndFallbackParity(t *testing.T) {
+	c := athensClock(time.Now().Unix())
+	now := c.Midnight + 36000 - 600 // 09:50 today
+	raw := &RawCity{
+		Stops: []RawStop{
+			{Code: "A", Name: "SA", Latitude: 35.3, Longitude: 25.1},
+			{Code: "B", Name: "SB", Latitude: 35.3, Longitude: 25.11},
+			{Code: "C", Name: "SC", Latitude: 35.3, Longitude: 25.12},
+			{Code: "D", Name: "SD", Latitude: 35.3, Longitude: 25.13},
+		},
+		Lines: []RawLine{
+			{Code: "3", Name: "L3", Routes: []RawRouteRef{{Code: "30", Name: "R30", Direction: 1}}},
+			{Code: "1", Name: "L1", Routes: []RawRouteRef{{Code: "10", Name: "R10", Direction: 1}}},
+			{Code: "2", Name: "L2", Routes: []RawRouteRef{{Code: "20", Name: "R20", Direction: 1}}},
+		},
+		Sequences: map[string][]RawSeq{
+			"30": {{Sequence: 1, Code: "A"}, {Sequence: 2, Code: "B"}, {Sequence: 3, Code: "C"}},
+			"10": {{Sequence: 1, Code: "B"}, {Sequence: 2, Code: "D"}},
+			"20": {{Sequence: 1, Code: "A"}, {Sequence: 2, Code: "C"}, {Sequence: 3, Code: "B"}, {Sequence: 4, Code: "D"}},
+		},
+		Points: map[string][]RawPoints{},
+		Trips: map[string][]RawTripRow{
+			"30": {{ID: 301, Day: c.Day, RouteCode: "30", StopCode: "B", TripTime: "10:05"}},
+			"10": {{ID: 101, Day: c.Day, RouteCode: "10", StopCode: "B", TripTime: "10:05"}},
+			"20": {{ID: 201, Day: c.Day, RouteCode: "20", StopCode: "B", TripTime: "10:05"}},
+		},
+	}
+	m := buildModel(raw)
+	visits := m.StopVisits["B"]
+	if len(visits) != 3 {
+		t.Fatalf("expected 3 serving routes for B, got %d", len(visits))
+	}
+	wantCodes := []string{"10", "20", "30"}
+	wantIndices := [][]int{{0}, {2}, {1}}
+	for i, sv := range visits {
+		if sv.Route.Code != wantCodes[i] || !reflect.DeepEqual(sv.Indices, wantIndices[i]) {
+			t.Fatalf("visit %d: got route %q indices %v, want %q %v", i, sv.Route.Code, sv.Indices, wantCodes[i], wantIndices[i])
+		}
+	}
+	got := stopArrivals(m, "B", nil, nil, now)
+	fallback := *m
+	fallback.StopVisits = nil
+	want := stopArrivals(&fallback, "B", nil, nil, now)
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("indexed arrivals differ from fallback:\ngot:  %+v\nwant: %+v", got, want)
+	}
+	if len(got) != 3 || got[0].Route != "10" || got[1].Route != "20" || got[2].Route != "30" {
+		t.Fatalf("unexpected arrival route order: %+v", got)
+	}
+}
+
+func TestStopVisitsLoopRouteRepeatedVisits(t *testing.T) {
+	c := athensClock(time.Now().Unix())
+	now := c.Midnight + 36000 - 600 // 09:50 today
+	raw := &RawCity{
+		Stops: []RawStop{
+			{Code: "A", Name: "SA", Latitude: 35.3, Longitude: 25.1},
+			{Code: "B", Name: "SB", Latitude: 35.3, Longitude: 25.11},
+			{Code: "C", Name: "SC", Latitude: 35.3, Longitude: 25.12},
+		},
+		Lines: []RawLine{
+			{Code: "1", Name: "Loop", Routes: []RawRouteRef{{Code: "10", Name: "Loop", Direction: 1}}},
+		},
+		Sequences: map[string][]RawSeq{
+			"10": {
+				{Sequence: 1, Code: "A"},
+				{Sequence: 2, Code: "B"},
+				{Sequence: 3, Code: "C"},
+				{Sequence: 4, Code: "B"},
+				{Sequence: 5, Code: "A"},
+			},
+		},
+		Points: map[string][]RawPoints{},
+		Trips: map[string][]RawTripRow{
+			"10": {
+				{ID: 1, Day: c.Day, RouteCode: "10", StopCode: "A", TripTime: "10:00"},
+				{ID: 1, Day: c.Day, RouteCode: "10", StopCode: "B", TripTime: "10:05"},
+				{ID: 1, Day: c.Day, RouteCode: "10", StopCode: "C", TripTime: "10:10"},
+				{ID: 1, Day: c.Day, RouteCode: "10", StopCode: "B", TripTime: "10:15"},
+				{ID: 1, Day: c.Day, RouteCode: "10", StopCode: "A", TripTime: "10:20"},
+			},
+		},
+	}
+	m := buildModel(raw)
+	if visits := m.StopVisits["B"]; len(visits) != 1 || !reflect.DeepEqual(visits[0].Indices, []int{1, 3}) {
+		t.Fatalf("loop stop B visits: got %+v, want indices [1 3]", visits)
+	}
+	if visits := m.StopVisits["A"]; len(visits) != 1 || !reflect.DeepEqual(visits[0].Indices, []int{0}) {
+		t.Fatalf("loop stop A visits: got %+v, want indices [0] (terminal excluded)", visits)
+	}
+
+	gotB := stopArrivals(m, "B", nil, nil, now)
+	if len(gotB) != 2 || gotB[0].At != c.Midnight+36300 || gotB[1].At != c.Midnight+36900 {
+		t.Fatalf("loop stop B arrivals: %+v", gotB)
+	}
+	gotA := stopArrivals(m, "A", nil, nil, now)
+	if len(gotA) != 1 || gotA[0].At != c.Midnight+36000 {
+		t.Fatalf("loop stop A arrivals: %+v", gotA)
+	}
+
+	fallback := *m
+	fallback.StopVisits = nil
+	if !reflect.DeepEqual(gotB, stopArrivals(&fallback, "B", nil, nil, now)) {
+		t.Fatalf("loop stop B mismatch vs fallback")
+	}
+	if !reflect.DeepEqual(gotA, stopArrivals(&fallback, "A", nil, nil, now)) {
+		t.Fatalf("loop stop A mismatch vs fallback")
+	}
+}
+
+func TestStopVisitsTerminalOnlyStop(t *testing.T) {
+	m := buildModel(lineRaw())
+	if m.StopVisits == nil {
+		t.Fatal("buildModel must initialize StopVisits")
+	}
+	if visits := m.StopVisits["E"]; len(visits) != 0 {
+		t.Fatalf("terminal-only stop E should have no visits, got %+v", visits)
+	}
+	c := athensClock(time.Now().Unix())
+	now := c.Midnight + 36000 - 600
+	if got := stopArrivals(m, "E", nil, nil, now); len(got) != 0 {
+		t.Fatalf("terminal-only stop E arrivals: %+v", got)
+	}
+}
+
+func TestStopArrivalsDirectModelLiteralFallback(t *testing.T) {
+	c := athensClock(time.Now().Unix())
+	now := c.Midnight + 36000 - 600 // 09:50 today
+	m := &Model{
+		Routes: map[string]*Route{
+			"20": {
+				Code:  "20",
+				Line:  "2",
+				Name:  "R20",
+				Stops: []string{"A", "B", "C", "B", "E"},
+				Trips: []Trip{{ID: "t20", Day: c.Day, Times: []int{36000, 36300, 36600, 36900, 37200}}},
+			},
+			"10": {
+				Code:  "10",
+				Line:  "1",
+				Name:  "R10",
+				Stops: []string{"B", "E"},
+				Trips: []Trip{{ID: "t10", Day: c.Day, Times: []int{36300, 36600}}},
+			},
+		},
+	}
+	got := stopArrivals(m, "B", nil, nil, now)
+	if len(got) != 3 {
+		t.Fatalf("expected 3 arrivals from fallback scan, got %+v", got)
+	}
+	if got[0].Route != "10" || got[0].At != c.Midnight+36300 ||
+		got[1].Route != "20" || got[1].At != c.Midnight+36300 ||
+		got[2].Route != "20" || got[2].At != c.Midnight+36900 {
+		t.Fatalf("unexpected fallback arrivals: %+v", got)
+	}
+	if term := stopArrivals(m, "E", nil, nil, now); len(term) != 0 {
+		t.Fatalf("terminal stop E in fallback should have no arrivals, got %+v", term)
+	}
+}
+
+func benchCityModel(nRoutes int, day int) *Model {
+	const stopsPerRoute = 25
+	const servingRoutes = 3
+	raw := &RawCity{
+		Stops:     []RawStop{{Code: "TARGET", Name: "Target", Latitude: 35.3, Longitude: 25.1}},
+		Sequences: make(map[string][]RawSeq, nRoutes),
+		Points:    map[string][]RawPoints{},
+		Trips:     make(map[string][]RawTripRow, nRoutes),
+	}
+	for r := 0; r < nRoutes; r++ {
+		lineCode := fmt.Sprintf("L%03d", r)
+		routeCode := fmt.Sprintf("R%03d", r)
+		raw.Lines = append(raw.Lines, RawLine{
+			Code:   lineCode,
+			Name:   lineCode,
+			Routes: []RawRouteRef{{Code: routeCode, Name: "Headsign " + routeCode, Direction: 1}},
+		})
+		seq := make([]RawSeq, 0, stopsPerRoute)
+		for s := 0; s < stopsPerRoute; s++ {
+			var stopCode string
+			if r < servingRoutes && s == 10 {
+				stopCode = "TARGET"
+			} else {
+				stopCode = fmt.Sprintf("S%03d_%02d", r, s)
+				raw.Stops = append(raw.Stops, RawStop{
+					Code:      stopCode,
+					Name:      stopCode,
+					Latitude:  Num(35.3 + float64(r)*0.001),
+					Longitude: Num(25.1 + float64(s)*0.001),
+				})
+			}
+			seq = append(seq, RawSeq{Sequence: s + 1, Code: stopCode})
+		}
+		raw.Sequences[routeCode] = seq
+		var trips []RawTripRow
+		for tripIdx := 0; tripIdx < 20; tripIdx++ {
+			baseMin := 8*60 + tripIdx*15
+			id := int64(r*1000 + tripIdx + 1)
+			for _, st := range seq[:len(seq)-1] {
+				hh := (baseMin / 60) % 24
+				mm := baseMin % 60
+				trips = append(trips, RawTripRow{
+					ID:        id,
+					Day:       day,
+					RouteCode: routeCode,
+					StopCode:  st.Code,
+					TripTime:  fmt.Sprintf("%02d:%02d", hh, mm),
+				})
+				baseMin++
+			}
+		}
+		raw.Trips[routeCode] = trips
+	}
+	return buildModel(raw)
+}
+
+func BenchmarkStopArrivals(b *testing.B) {
+	c := athensClock(time.Now().Unix())
+	now := c.Midnight + 10*3600 // 10:00 today
+	for _, nRoutes := range []int{50, 150, 300} {
+		indexed := benchCityModel(nRoutes, c.Day)
+		fallback := *indexed
+		fallback.StopVisits = nil
+
+		b.Run(fmt.Sprintf("indexed/routes=%d", nRoutes), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = stopArrivals(indexed, "TARGET", nil, nil, now)
+			}
+		})
+		b.Run(fmt.Sprintf("fallback/routes=%d", nRoutes), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = stopArrivals(&fallback, "TARGET", nil, nil, now)
+			}
+		})
 	}
 }
