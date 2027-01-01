@@ -87,10 +87,11 @@ func (a *App) Handler() http.Handler {
 		}
 		if r.URL.Path == "/v1/vehicles" || strings.HasPrefix(r.URL.Path, "/v1/vehicles/tiles/") ||
 			r.URL.Path == "/v2/vehicles" || strings.HasPrefix(r.URL.Path, "/v2/vehicles/tiles/") ||
-			r.URL.Path == "/v2/stops" || r.URL.Path == "/v2/municipal" || r.URL.Path == planExportPath ||
+			r.URL.Path == "/v2/lines" || r.URL.Path == "/v2/stops" || r.URL.Path == "/v2/municipal" ||
+			r.URL.Path == "/static/v1/lines.json" || r.URL.Path == planExportPath ||
 			!acceptsGzip(r.Header.Get("Accept-Encoding")) {
-			// /v1/vehicles, /v2/vehicles, their tiles, /v2/stops and /v2/municipal serve bytes
-			// compressed once.
+			// /v1/vehicles, /v2/vehicles, their tiles, /v2/lines, /v2/stops, /v2/municipal and
+			// /static/v1/lines.json serve bytes compressed once.
 			mux.ServeHTTP(w, r)
 			return
 		}

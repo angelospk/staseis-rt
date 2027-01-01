@@ -107,6 +107,12 @@ type lineStater interface {
 	StateOf(now time.Time, lines []string) model.SourceState
 }
 
+// linesVersioner is an Adapter whose Lines catalog only changes when its version token changes.
+// The returned token must be comparable with ==.
+type linesVersioner interface {
+	linesVersion() any
+}
+
 // stopsVersioner is an Adapter whose Stops catalog only changes when its version token changes.
 // The returned token must be comparable with ==.
 type stopsVersioner interface {
@@ -182,16 +188,110 @@ func (a *App) lookup(r *http.Request, kind Kind) (Adapter, string, bool) {
 	return ad, ad.Resolve(kind, id), true
 }
 
-func (a *App) handleV2Lines(w http.ResponseWriter, r *http.Request) {
-	now := a.now()
+// v2LinesBody is the /v2/lines body, marshalled and gzipped once and reused while its version
+// tokens (or fallback payload hash key) and Source states hold.
+type v2LinesBody struct {
+	versioned bool
+	versions  []any
+	sources   []v2SourceKey
+	key       string
+	enc       *encoded
+}
+
+func (a *App) marshalV2Lines() ([]byte, error) {
 	out := []model.Line{}
 	for _, ad := range a.adapters {
 		if ls, err := ad.Lines(); err == nil {
 			out = append(out, ls...)
 		}
 	}
-	src := a.states(now, a.adapters...)
-	writeV2(w, r, v2ListMaxAge, src, map[string]any{"lines": out, "sources": src})
+	return json.Marshal(out)
+}
+
+// handleV2Lines serves the line catalog from bytes built once and reused until the lines or a
+// Source's state change. As for /v2/stops, an ok or indicative Source's updated_at is omitted
+// from the cache key so the strong ETag (and 304) holds across polls.
+func (a *App) handleV2Lines(w http.ResponseWriter, r *http.Request) {
+	src := a.states(a.now(), a.adapters...)
+
+	var verBuf [8]any
+	var versions []any
+	if len(a.adapters) <= len(verBuf) {
+		versions = verBuf[:0]
+	} else {
+		versions = make([]any, 0, len(a.adapters))
+	}
+	allVersioned := true
+	for _, ad := range a.adapters {
+		lv, ok := ad.(linesVersioner)
+		if !ok {
+			allVersioned = false
+			break
+		}
+		versions = append(versions, lv.linesVersion())
+	}
+
+	var b *v2LinesBody
+	if allVersioned {
+		a.v2LinesMu.Lock()
+		b = a.v2Lines
+		if b == nil || !b.versioned || !slices.Equal(b.versions, versions) || !v2StopsSourcesMatch(b.sources, src) {
+			lines, err := a.marshalV2Lines()
+			if err != nil {
+				a.v2LinesMu.Unlock()
+				writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
+				return
+			}
+			enc, err := encode(gzip.NewWriter(nil), map[string]any{"lines": json.RawMessage(lines), "sources": src})
+			if err != nil {
+				a.v2LinesMu.Unlock()
+				writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
+				return
+			}
+			b = &v2LinesBody{
+				versioned: true,
+				versions:  slices.Clone(versions),
+				sources:   v2StopsSourceKeys(src),
+				enc:       enc,
+			}
+			a.v2Lines = b
+		}
+		a.v2LinesMu.Unlock()
+	} else {
+		lines, err := a.marshalV2Lines()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
+			return
+		}
+		sum := sha256.New()
+		sum.Write(lines)
+		for _, s := range src {
+			fmt.Fprintf(sum, "|%s=%s", s.ID, s.State)
+			if s.State == model.Stale && s.UpdatedAt != nil {
+				fmt.Fprintf(sum, "@%d", *s.UpdatedAt)
+			}
+		}
+		key := hex.EncodeToString(sum.Sum(nil))
+		a.v2LinesMu.Lock()
+		b = a.v2Lines
+		if b == nil || b.versioned || b.key != key {
+			enc, err := encode(gzip.NewWriter(nil), map[string]any{"lines": json.RawMessage(lines), "sources": src})
+			if err != nil {
+				a.v2LinesMu.Unlock()
+				writeJSON(w, http.StatusInternalServerError, minMaxAge, map[string]string{"error": "internal"})
+				return
+			}
+			b = &v2LinesBody{key: key, enc: enc}
+			a.v2Lines = b
+		}
+		a.v2LinesMu.Unlock()
+	}
+
+	if !model.Complete(src) {
+		serveEncoded(w, r, b.enc, v2IncompleteAge, false)
+		return
+	}
+	serveEncoded(w, r, b.enc, v2ListMaxAge, true)
 }
 
 func (a *App) handleV2Line(w http.ResponseWriter, r *http.Request) {
