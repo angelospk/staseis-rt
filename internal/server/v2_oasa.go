@@ -8,6 +8,7 @@ import (
 
 	"github.com/angelospk/athens-transit-rt/internal/gtfs"
 	"github.com/angelospk/athens-transit-rt/internal/match"
+	"github.com/angelospk/athens-transit-rt/internal/meta"
 	"github.com/angelospk/athens-transit-rt/internal/model"
 	"github.com/angelospk/athens-transit-rt/internal/quality"
 	"github.com/angelospk/athens-transit-rt/internal/staticsite"
@@ -126,10 +127,42 @@ func (w *world) lineModes() map[string]string {
 	return w.modes
 }
 
-func (o *oasaAdapter) lineModel(w *world, line string) model.Line {
+func (a *App) metaLines() []telematics.Line {
+	if a == nil || a.meta == nil {
+		return nil
+	}
+	return a.meta.Snapshot().Lines
+}
+
+func (a *App) metaLinesVersion() uint64 {
+	if a == nil || a.meta == nil {
+		return 0
+	}
+	return a.meta.LinesVersion()
+}
+
+type oasaLinesVersion struct {
+	w       *world
+	ns      string
+	meta    *meta.Store
+	metaVer uint64
+}
+
+func (o *oasaAdapter) linesVersion() any {
+	if o.a == nil {
+		return oasaLinesVersion{}
+	}
+	return oasaLinesVersion{
+		w:       o.a.world(),
+		ns:      o.a.busNS(),
+		meta:    o.a.meta,
+		metaVer: o.a.metaLinesVersion(),
+	}
+}
+
+func (o *oasaAdapter) lineModelFrom(li staticsite.Line) model.Line {
 	ns, prefix := o.a.busNS(), o.a.busPrefix()
-	li := staticsite.LineInfo(w.feed, o.a.meta.Snapshot().Lines, line)
-	out := model.Line{ID: prefix + line, Mode: li.Kind, Label: model.Ptr(line), Name: li.Name,
+	out := model.Line{ID: prefix + li.ID, Mode: li.Kind, Label: model.Ptr(li.ID), Name: li.Name,
 		Color: li.Color, TextColor: li.TextColor, Source: ns}
 	if li.NameEn != "" {
 		out.NameEn = model.Ptr(li.NameEn)
@@ -137,14 +170,19 @@ func (o *oasaAdapter) lineModel(w *world, line string) model.Line {
 	return out
 }
 
+func (o *oasaAdapter) lineModel(w *world, line string) model.Line {
+	return o.lineModelFrom(staticsite.LineInfo(w.feed, o.a.metaLines(), line))
+}
+
 func (o *oasaAdapter) Lines() ([]model.Line, error) {
 	w := o.a.world()
 	if w == nil {
 		return nil, errWarming
 	}
-	out := []model.Line{}
-	for _, l := range w.feed.Lines() {
-		out = append(out, o.lineModel(w, l))
+	infos := staticsite.LineInfos(w.feed, o.a.metaLines(), w.feed.Lines())
+	out := make([]model.Line, len(infos))
+	for i, li := range infos {
+		out[i] = o.lineModelFrom(li)
 	}
 	return out, nil
 }

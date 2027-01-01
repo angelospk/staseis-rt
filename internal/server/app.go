@@ -154,8 +154,14 @@ type App struct {
 	vehMu   sync.Mutex // lock order: vehMu, then mu
 	vehSnap *vehiclesSnapshot
 
+	v2LinesMu sync.Mutex // the /v2/lines body, rebuilt when its lines or Source states change
+	v2Lines   *v2LinesBody
+
 	v2StopsMu sync.Mutex // the /v2/stops body, rebuilt when its stops or Source states change
 	v2Stops   *v2StopsBody
+
+	staticLinesMu sync.Mutex // the /static/v1/lines.json body, rebuilt when feed or meta changes
+	staticLines   *staticLinesBody
 
 	adapters []Adapter  // the /v2 Sources, in the order of their "sources" entries
 	v2Mu     sync.Mutex // lock order: v2Mu, then mu
