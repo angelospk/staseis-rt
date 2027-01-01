@@ -180,6 +180,7 @@ type runLog struct {
 	Runs  map[string]*runSeen `json:"runs"`
 	file  string
 	dirty bool
+	gen   uint64
 }
 
 // loadRuns reads a runs.json; a missing or unreadable file gives an empty log. Runs older than
@@ -261,6 +262,7 @@ func (l *runLog) note(m *Model, s Sighting) bool {
 		l.Runs[k] = &runSeen{First: s.Seen, Last: s.Seen, Veh: s.ID}
 	}
 	l.dirty = true
+	l.gen++
 	return true
 }
 
@@ -269,23 +271,56 @@ func (l *runLog) seen(date, route string, dep int) *runSeen {
 	return l.Runs[runKey(date, route, dep)]
 }
 
-// save writes the log to its file through a .tmp and a rename, so a half-written file never
-// appears. Nothing noted since the last save writes nothing.
-func (l *runLog) save(now int64) error {
-	if !l.dirty || l.file == "" {
+type runsSnapshot struct {
+	Runs map[string]runSeen `json:"runs"`
+	file string
+	gen  uint64
+}
+
+func (l *runLog) snapshot(now int64) *runsSnapshot {
+	if l == nil || !l.dirty || l.file == "" {
 		return nil
 	}
 	l.dropBefore(serviceDays(athensClock(now))[0].date)
-	b, err := json.Marshal(l)
+	runs := make(map[string]runSeen, len(l.Runs))
+	for k, r := range l.Runs {
+		if r != nil {
+			runs[k] = *r
+		}
+	}
+	return &runsSnapshot{Runs: runs, file: l.file, gen: l.gen}
+}
+
+func (s *runsSnapshot) write() error {
+	if s == nil || s.file == "" {
+		return nil
+	}
+	b, err := json.Marshal(s)
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(l.file+".tmp", b, 0o644); err != nil {
+	if err := os.WriteFile(s.file+".tmp", b, 0o644); err != nil {
 		return err
 	}
-	if err := os.Rename(l.file+".tmp", l.file); err != nil {
+	return os.Rename(s.file+".tmp", s.file)
+}
+
+func (l *runLog) markSaved(gen uint64) {
+	if l != nil && l.gen == gen {
+		l.dirty = false
+	}
+}
+
+// save writes the log to its file through a .tmp and a rename, so a half-written file never
+// appears. Nothing noted since the last save writes nothing.
+func (l *runLog) save(now int64) error {
+	snap := l.snapshot(now)
+	if snap == nil {
+		return nil
+	}
+	if err := snap.write(); err != nil {
 		return err
 	}
-	l.dirty = false
+	l.markSaved(snap.gen)
 	return nil
 }

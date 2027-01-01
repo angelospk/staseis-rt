@@ -6,6 +6,7 @@ package citybus
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 )
 
@@ -69,20 +70,42 @@ func (h *LineHealth) timetableOnly(line string, now int64) bool {
 	return now-from >= Days*86400 && h.LastLive[line] < now-Days*86400
 }
 
-// save writes the file through a .tmp then renames it, so a half-written file never appears.
-func (h *LineHealth) save() error {
-	b, err := json.Marshal(struct {
-		Since     int64            `json:"since"`
-		LastLive  map[string]int64 `json:"lastLive"`
-		FirstSeen map[string]int64 `json:"firstSeen"`
-	}{h.Since, h.LastLive, h.FirstSeen})
+type healthSnapshot struct {
+	Since     int64            `json:"since"`
+	LastLive  map[string]int64 `json:"lastLive"`
+	FirstSeen map[string]int64 `json:"firstSeen"`
+	file      string
+}
+
+func (h *LineHealth) snapshot() *healthSnapshot {
+	if h == nil || h.file == "" {
+		return nil
+	}
+	return &healthSnapshot{
+		Since:     h.Since,
+		LastLive:  maps.Clone(h.LastLive),
+		FirstSeen: maps.Clone(h.FirstSeen),
+		file:      h.file,
+	}
+}
+
+func (s *healthSnapshot) write() error {
+	if s == nil || s.file == "" {
+		return nil
+	}
+	b, err := json.Marshal(s)
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(h.file+".tmp", b, 0o644); err != nil {
+	if err := os.WriteFile(s.file+".tmp", b, 0o644); err != nil {
 		return err
 	}
-	return os.Rename(h.file+".tmp", h.file)
+	return os.Rename(s.file+".tmp", s.file)
+}
+
+// save writes the file through a .tmp then renames it, so a half-written file never appears.
+func (h *LineHealth) save() error {
+	return h.snapshot().write()
 }
 
 // gapFor is the pause between probe boards of one city, in milliseconds, for a rotation over
