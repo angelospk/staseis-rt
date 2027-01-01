@@ -1,7 +1,10 @@
 package gtfs
 
 import (
+	"bytes"
+	"fmt"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 )
@@ -251,6 +254,284 @@ func TestShapesAround(t *testing.T) {
 	} {
 		if got := f.ShapesAround(c.line, c.now, 15*60, 60*60)[s1]; got != c.want {
 			t.Errorf("%s at %s: %v, want %v", c.line, c.now.Format("Mon 15:04"), got, c.want)
+		}
+	}
+}
+
+func TestFeedBoundsCachingAndEdgeCases(t *testing.T) {
+	t.Run("calendar-based", func(t *testing.T) {
+		f := load(t)
+		for i := 0; i < 3; i++ {
+			if got := f.FeedStart().Format("2006-01-02"); got != "2026-07-06" {
+				t.Fatalf("call %d: FeedStart = %s, want 2026-07-06", i, got)
+			}
+			if got := f.FeedEnd().Format("2006-01-02"); got != "2026-10-06" {
+				t.Fatalf("call %d: FeedEnd = %s, want 2026-10-06", i, got)
+			}
+		}
+		expired := time.Date(2026, 10, 12, 10, 0, 0, 0, Athens)
+		if got := f.PlanningTime(expired).Format("2006-01-02"); got != "2026-10-05" {
+			t.Fatalf("PlanningTime(%s) = %s, want 2026-10-05", expired.Format("2006-01-02"), got)
+		}
+	})
+
+	t.Run("empty-literal", func(t *testing.T) {
+		f := &Feed{}
+		if !f.FeedStart().IsZero() || !f.FeedEnd().IsZero() {
+			t.Fatalf("empty feed bounds = (%v, %v), want zero", f.FeedStart(), f.FeedEnd())
+		}
+		now := time.Date(2026, 10, 5, 10, 0, 0, 0, Athens)
+		if got := f.PlanningTime(now); !got.Equal(now) {
+			t.Fatalf("PlanningTime on empty feed = %v, want %v", got, now)
+		}
+	})
+
+	t.Run("removal-only-exceptions", func(t *testing.T) {
+		f := &Feed{
+			Services:   []Service{{ID: "s1"}},
+			Exceptions: map[int64]int8{int64(0)<<32 | 20261005: 2, int64(0)<<32 | 20261012: 2},
+		}
+		if !f.FeedStart().IsZero() || !f.FeedEnd().IsZero() {
+			t.Fatalf("removal-only feed bounds = (%v, %v), want zero", f.FeedStart(), f.FeedEnd())
+		}
+	})
+
+	t.Run("mixed-calendar-and-zero-date-service", func(t *testing.T) {
+		f := &Feed{
+			Services: []Service{
+				{ID: "cal", Days: [7]bool{true}, Start: 20260706, End: 20261006},
+				{ID: "exc_only"},
+			},
+			Exceptions: map[int64]int8{int64(1)<<32 | 20260801: 1},
+		}
+		// Exact existing behavior: zero Start on a subsequent service drives FeedStart to zero
+		// because the feed is not calendarLess, while FeedEnd takes the calendar end_date.
+		if !f.FeedStart().IsZero() {
+			t.Fatalf("mixed feed FeedStart = %v, want zero", f.FeedStart())
+		}
+		if got := f.FeedEnd().Format("2006-01-02"); got != "2026-10-06" {
+			t.Fatalf("mixed feed FeedEnd = %s, want 2026-10-06", got)
+		}
+		// Reverse order: zero-date service first, calendar service second.
+		fRev := &Feed{
+			Services: []Service{
+				{ID: "exc_only"},
+				{ID: "cal", Days: [7]bool{true}, Start: 20260706, End: 20261006},
+			},
+			Exceptions: map[int64]int8{int64(0)<<32 | 20260801: 1},
+		}
+		if got := fRev.FeedStart().Format("2006-01-02"); got != "2026-07-06" {
+			t.Fatalf("mixed reversed FeedStart = %s, want 2026-07-06", got)
+		}
+		if got := fRev.FeedEnd().Format("2006-01-02"); got != "2026-10-06" {
+			t.Fatalf("mixed reversed FeedEnd = %s, want 2026-10-06", got)
+		}
+	})
+
+	t.Run("calendar-less-literal", func(t *testing.T) {
+		f := &Feed{
+			Services: []Service{{ID: "s1"}},
+			Exceptions: map[int64]int8{
+				int64(0)<<32 | 20261005: 1, // Monday
+				int64(0)<<32 | 20261012: 1, // Monday
+				int64(0)<<32 | 20261014: 1, // Wednesday
+			},
+		}
+		if got := f.FeedStart().Format("2006-01-02"); got != "2026-10-05" {
+			t.Fatalf("literal FeedStart = %s, want 2026-10-05", got)
+		}
+		if got := f.FeedEnd().Format("2006-01-02"); got != "2026-10-14" {
+			t.Fatalf("literal FeedEnd = %s, want 2026-10-14", got)
+		}
+		// Expired Monday maps back into the feed.
+		if !f.ServiceActive(0, ServiceDay(time.Date(2026, 10, 19, 12, 0, 0, 0, Athens))) {
+			t.Fatal("expected service active on expired Monday")
+		}
+		if f.ServiceActive(0, ServiceDay(time.Date(2026, 10, 20, 12, 0, 0, 0, Athens))) {
+			t.Fatal("expected service inactive on expired Tuesday")
+		}
+	})
+}
+
+func TestCandidateTripsShiftedPerDayMemoization(t *testing.T) {
+	files := map[string]string{
+		"stops.txt":  "stop_id,stop_name,stop_lat,stop_lon\nA,A,37.94,23.64\nB,B,37.95,23.65\n",
+		"routes.txt": "route_id,route_short_name,route_long_name,route_type\nR,040,A - B,3\n",
+		"trips.txt": "route_id,service_id,trip_id\n" +
+			"R,mon,m_night\n" +
+			"R,tue,t_early1\n" +
+			"R,tue,t_early2\n" +
+			"R,mon,m_early\n",
+		"stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n" +
+			"m_night,24:20:00,24:20:00,A,1\nm_night,24:40:00,24:40:00,B,2\n" +
+			"t_early1,00:25:00,00:25:00,A,1\nt_early1,00:45:00,00:45:00,B,2\n" +
+			"t_early2,00:15:00,00:15:00,A,1\nt_early2,00:40:00,00:40:00,B,2\n" +
+			"m_early,00:20:00,00:20:00,A,1\nm_early,00:40:00,00:40:00,B,2\n",
+		"calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n" +
+			"mon,1,0,0,0,0,0,0,20261001,20261031\n" +
+			"tue,0,1,0,0,0,0,0,20261001,20261031\n",
+	}
+	f, err := LoadZip(writeZip(t, files), LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Tuesday 00:30: today is Tuesday (t_early1, t_early2 active; m_early inactive),
+	// yesterday is Monday (m_night active). Must not share memoized service state across days
+	// and must keep file order within each day (t_early1 before t_early2 even though t_early2 starts earlier).
+	now := time.Date(2026, 10, 6, 0, 30, 0, 0, Athens)
+	var got []string
+	for _, c := range f.CandidateTripsShifted("040", now, 15*60, 15*60, 0) {
+		got = append(got, f.Trip(c.Trip).ID+"@"+ServiceDate(c.Day))
+	}
+	want := []string{"t_early1@20261006", "t_early2@20261006", "m_night@20261005"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("shift=0 candidates = %v, want %v", got, want)
+	}
+
+	// With shift=-1 on Tuesday 00:30: today uses Monday's calendar (m_early active, tue inactive),
+	// yesterday uses Sunday's calendar (nothing active).
+	got = nil
+	for _, c := range f.CandidateTripsShifted("040", now, 15*60, 15*60, -1) {
+		got = append(got, f.Trip(c.Trip).ID+"@"+ServiceDate(c.Day))
+	}
+	want = []string{"m_early@20261006"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("shift=-1 candidates = %v, want %v", got, want)
+	}
+}
+
+func TestFeedBoundsConcurrentReads(t *testing.T) {
+	// Exercise lazy bounds initialization under concurrent readers on an un-indexed literal feed.
+	literal := &Feed{
+		Services: []Service{{ID: "s0"}, {ID: "s1"}},
+		Exceptions: map[int64]int8{
+			int64(0)<<32 | 20261005: 1,
+			int64(1)<<32 | 20261012: 1,
+			int64(1)<<32 | 20261014: 1,
+		},
+	}
+	loaded := load(t)
+	now := time.Date(2026, 10, 19, 10, 30, 0, 0, Athens)
+	day := ServiceDay(now)
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 32)
+	for g := 0; g < 16; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < 50; i++ {
+				if s := literal.FeedStart().Format("2006-01-02"); s != "2026-10-05" {
+					errs <- fmt.Errorf("literal FeedStart = %s", s)
+					return
+				}
+				if e := literal.FeedEnd().Format("2006-01-02"); e != "2026-10-14" {
+					errs <- fmt.Errorf("literal FeedEnd = %s", e)
+					return
+				}
+				if !literal.ServiceActive(1, day) {
+					errs <- fmt.Errorf("literal ServiceActive(1, %v) = false", day)
+					return
+				}
+				if got := loaded.CandidateTripsShifted("040", now, 15*60, 60*60, 0); len(got) != 1 {
+					errs <- fmt.Errorf("loaded candidates = %d, want 1", len(got))
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
+}
+
+func TestSnapshotRoundTripBounds(t *testing.T) {
+	files := sampleFiles()
+	files["calendar.txt"] = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+	files["calendar_dates.txt"] = "service_id,date,exception_type\n" +
+		"day_1,20261005,1\n" +
+		"day_1,20261014,1\n"
+	calLess, err := LoadZip(writeZip(t, files), LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		feed *Feed
+	}{
+		{"calendar-based", load(t)},
+		{"calendar-less", calLess},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := WriteSnapshot(&buf, tc.feed); err != nil {
+				t.Fatal(err)
+			}
+			got, err := ReadSnapshot(bytes.NewReader(buf.Bytes()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !got.FeedStart().Equal(tc.feed.FeedStart()) {
+				t.Fatalf("FeedStart = %v, want %v", got.FeedStart(), tc.feed.FeedStart())
+			}
+			if !got.FeedEnd().Equal(tc.feed.FeedEnd()) {
+				t.Fatalf("FeedEnd = %v, want %v", got.FeedEnd(), tc.feed.FeedEnd())
+			}
+			probe := ServiceDay(time.Date(2026, 10, 19, 10, 0, 0, 0, Athens))
+			if got.ServiceActive(0, probe) != tc.feed.ServiceActive(0, probe) {
+				t.Fatalf("ServiceActive mismatch after snapshot round-trip")
+			}
+		})
+	}
+}
+
+func BenchmarkCandidateTripsShiftedCalendarLess(b *testing.B) {
+	const (
+		numServices = 50
+		daysPerSvc  = 100 // 50 * 100 = 5,000 exceptions
+		numTrips    = 2000
+	)
+	f := &Feed{
+		Stops:      []Stop{{ID: "A"}, {ID: "B"}},
+		Routes:     []Route{{ID: "R", ShortName: "040"}},
+		Patterns:   []Pattern{{Stops: []int32{0, 1}, Seq: []int32{1, 2}}},
+		Profiles:   []Profile{{Arr: []uint16{0, 600}}},
+		Headsigns:  []string{"B"},
+		Services:   make([]Service, numServices),
+		Exceptions: make(map[int64]int8, numServices*daysPerSvc),
+		Trips:      make([]Trip, numTrips),
+	}
+	baseDate := time.Date(2026, 7, 1, 0, 0, 0, 0, Athens)
+	for s := 0; s < numServices; s++ {
+		f.Services[s] = Service{ID: fmt.Sprintf("svc_%d", s)}
+		for d := 0; d < daysPerSvc; d++ {
+			date := yyyymmdd(baseDate.AddDate(0, 0, d))
+			f.Exceptions[int64(s)<<32|int64(date)] = 1
+		}
+	}
+	for i := 0; i < numTrips; i++ {
+		f.Trips[i] = Trip{
+			ID:      fmt.Sprintf("t_%d", i),
+			Route:   0,
+			Service: int32(i % numServices),
+			Shape:   -1,
+			Pattern: 0,
+			Profile: 0,
+			Base:    int32(6*3600 + (i%600)*60),
+		}
+	}
+	f.index()
+
+	// Expired date after the 100-day feed span so PlanningTime exercises bounds.
+	now := time.Date(2026, 10, 19, 12, 0, 0, 0, Athens)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		cands := f.CandidateTripsShifted("040", now, 15*60, 48*3600, 0)
+		if len(cands) == 0 {
+			b.Fatal("expected candidates")
 		}
 	}
 }
