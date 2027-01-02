@@ -16,6 +16,9 @@ new or recovered.
   Good Friday, Easter Sunday/Monday, Whit Monday): the count-based `empty` check is skipped
   because small fleets legitimately run reduced or no service. HTTP errors, stale feed
   timestamps, `stale`/`down` sources, stale positions and missing positions are still checked.
+- `collector` (citybus only): checks `/readyz` so a stopped collector or upstream outage is
+  still caught on holidays, when the empty-fleet count exemption otherwise hides it. The
+  citybus follower marks its collector stream stale after 120 s without board events.
 - Other rules unchanged: `error`, `feed_old` (> 300 s), `source`, `no_position`, `stale`,
   `no_direction` (Athens/Thessaloniki).
 - An anomaly must hit `persistRuns` (2) consecutive hourly runs to become active and miss two

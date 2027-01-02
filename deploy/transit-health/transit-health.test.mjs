@@ -109,6 +109,33 @@ test("Greek holidays skip only the count-based empty check, keeping errors/stale
   assert.deepEqual(error.anomalies.map(a => a.code), ["error"]);
 });
 
+test("readiness probe catches collector outage on holidays while count checks still skip", () => {
+  const ready = evaluateCity(
+    { city: "citybus", kind: "readiness", error: null, ready: true, updatedAt: null, sources: [], vehicles: [] },
+    config, NOW, day("holiday"),
+  );
+  assert.deepEqual(ready.anomalies, []);
+  assert.ok(ready.checked.includes("collector"));
+
+  const down = evaluateCity(
+    { city: "citybus", kind: "readiness", error: null, ready: false, updatedAt: null, sources: [], vehicles: [] },
+    config, NOW, day("holiday"),
+  );
+  assert.deepEqual(down.anomalies.map(a => [a.code, a.detail]), [["collector", "collector feed not ready"]]);
+
+  const night = evaluateCity(
+    { city: "citybus", kind: "readiness", error: null, ready: false, updatedAt: null, sources: [], vehicles: [] },
+    config, NOW, day("holiday", false),
+  );
+  assert.deepEqual(night.anomalies, []);
+
+  const httpError = evaluateCity(
+    { city: "citybus", kind: "readiness", error: "HTTP 502", ready: undefined, updatedAt: null, sources: [], vehicles: [] },
+    config, NOW, day("holiday"),
+  );
+  assert.deepEqual(httpError.anomalies.map(a => a.code), ["error"]);
+});
+
 test("weekend thresholds still catch real emptiness for the larger fleets", () => {
   const her = evaluateCity(sample("heraklion", 1), config, NOW, day("weekend"));
   assert.deepEqual(her.anomalies.map(a => [a.code, a.detail]), [["empty", "1 vehicles < 2"]]);

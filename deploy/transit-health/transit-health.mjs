@@ -225,6 +225,23 @@ const ratio = (k, n) => n === 0 ? 0 : k / n;
 export function evaluateCity(sample, cfg, nowS, day) {
   const inServiceNow = typeof day === "object" ? day.inService : day;
   const dayType = typeof day === "object" ? (day.dayType ?? "weekday") : "weekday";
+  if (sample.kind === "readiness") {
+    if (sample.error !== null) {
+      return {
+        city: sample.city,
+        count: 0,
+        anomalies: inServiceNow ? [{ code: "error", detail: sample.error }] : [],
+        checked: ["error"],
+      };
+    }
+    if (!inServiceNow) return { city: sample.city, count: 0, anomalies: [], checked: ["error"] };
+    return {
+      city: sample.city,
+      count: 0,
+      anomalies: sample.ready === true ? [] : [{ code: "collector", detail: "collector feed not ready" }],
+      checked: ["error", "collector"],
+    };
+  }
   const count = sample.vehicles.length;
   if (sample.error !== null) {
     return { city: sample.city, count: 0, anomalies: [{ code: "error", detail: sample.error }], checked: ["error"] };
@@ -343,6 +360,10 @@ export function targets() {
       code: c.code,
       tiles: tilesFor(c.box, 9),
     })),
+    // The citybus follower's /readyz fails when its collector stream is stale (no board
+    // events for MaxAge=120 s). On holidays empty fleets skip the count check, so this
+    // detects a stopped collector or upstream outage while HTTP itself still answers.
+    { city: "citybus", kind: "readiness", url: `${CITYBUS_API}/readyz` },
   ];
 }
 
@@ -385,17 +406,50 @@ async function getJson(url) {
   }
 }
 
-const failed = (city, error) => ({ city, error, updatedAt: null, sources: [], vehicles: [] });
+const failed = (city, error, kind) => ({
+  city,
+  ...(kind ? { kind } : {}),
+  error,
+  updatedAt: null,
+  sources: [],
+  vehicles: [],
+});
 
 async function fetchCity(t) {
   try {
     return await fetchCityOrThrow(t);
   } catch (e) {
-    return failed(t.city, `bad body: ${e instanceof Error ? e.message : String(e)}`);
+    return failed(t.city, `bad body: ${e instanceof Error ? e.message : String(e)}`, t.kind);
   }
 }
 
 async function fetchCityOrThrow(t) {
+  if (t.kind === "readiness") {
+    try {
+      const r = await fetch(t.url, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        headers: { "user-agent": UA },
+      });
+      let body = null;
+      try {
+        body = await r.json();
+      } catch {}
+      if (body && typeof body.ready === "boolean") {
+        return {
+          city: t.city,
+          kind: "readiness",
+          error: null,
+          ready: body.ready,
+          updatedAt: null,
+          sources: [],
+          vehicles: [],
+        };
+      }
+      return failed(t.city, `HTTP ${r.status}`, "readiness");
+    } catch (e) {
+      return failed(t.city, e instanceof Error ? e.message : String(e), "readiness");
+    }
+  }
   if (t.kind === "v2") {
     const r = await getJson(t.url);
     return "error" in r ? failed(t.city, r.error) : fromV2(t.city, r.body);
