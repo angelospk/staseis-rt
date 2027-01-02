@@ -125,6 +125,15 @@ type City struct {
 	boardSink    func(uint64, Board)
 	streamSeq    uint64
 	collectorAt  int64
+
+	// Pre-encoded static catalog cache and lazy per-city tile snapshot.
+	// Lock order: tileMu -> mu; catMu is never held while acquiring mu or tileMu.
+	modelGen   atomic.Uint64
+	catalogGen atomic.Uint64
+	catMu      sync.RWMutex
+	cat        *catalogCache
+	tileMu     sync.Mutex
+	tileSnap   *tileSnapshot
 }
 
 // histFix is the last history row of one vehicle: where it was and when.
@@ -386,7 +395,6 @@ func (c *City) loadStatic(ctx context.Context, force bool, pri Priority) error {
 func (c *City) install(raw *RawCity) {
 	model := buildModel(raw)
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	old := c.live
 	c.model, c.live = model, newLiveCity(model)
 	if old != nil {
@@ -395,6 +403,17 @@ func (c *City) install(raw *RawCity) {
 		}
 	}
 	c.refreshProbesLocked(c.unix())
+	c.modelGen.Add(1)
+	c.catalogGen.Add(1)
+	c.mu.Unlock()
+
+	c.catMu.Lock()
+	c.cat = nil
+	c.catMu.Unlock()
+
+	c.tileMu.Lock()
+	c.tileSnap = nil
+	c.tileMu.Unlock()
 }
 
 // refreshProbesLocked splits the lines in two: the lines with a live bus (rotated every cycle) and
@@ -504,7 +523,10 @@ func (c *City) applyBoardLocked(b Board, record bool) []Sighting {
 			}
 		}
 	}
-	c.boarded = true
+	if !c.boarded {
+		c.boarded = true
+		c.catalogGen.Add(1)
+	}
 	if c.live == nil {
 		return nil
 	}

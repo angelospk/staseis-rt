@@ -1,8 +1,10 @@
 package citybus
 
 import (
+	"compress/gzip"
 	"fmt"
 	"math"
+	"net/http"
 	"regexp"
 	"sort"
 	"strings"
@@ -191,9 +193,30 @@ func (c *City) healthReport() obj {
 	return obj{"since": c.health.Since, "days": Days, "lines": lines}
 }
 
-func (c *City) staticLines() obj {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+// catalogCache holds pre-encoded static catalog responses for one (model, boarded) generation.
+type catalogCache struct {
+	gen         uint64
+	warm        bool
+	staticLines *encoded
+	staticLine  map[string]*encoded
+	v2Lines     *encoded
+	v2Stops     *encoded
+	v2Line      map[string]*encoded
+}
+
+const tileSnapshotTTL = 5 * time.Second
+
+type tileKey struct{ z, x, y int }
+
+// tileSnapshot holds pre-encoded z9 and z13 vehicle tiles built from a single liveCity.placed pass.
+type tileSnapshot struct {
+	built time.Time
+	gen   uint64
+	tiles map[tileKey]*encoded
+	empty *encoded
+}
+
+func (c *City) staticLinesLocked() obj {
 	lines := []obj{}
 	for _, l := range c.model.Lines {
 		lines = append(lines, obj{"id": l.Code, "name": l.Name, "name_en": "", "color": l.Color, "text_color": l.TextColor, "kind": "bus"})
@@ -201,9 +224,13 @@ func (c *City) staticLines() obj {
 	return obj{"gtfs_version": c.model.StopsVersion, "lines": lines}
 }
 
-func (c *City) staticLine(code string) obj {
+func (c *City) staticLines() obj {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.staticLinesLocked()
+}
+
+func (c *City) staticLineLocked(code string) obj {
 	l := c.model.LineByCode[code]
 	if l == nil {
 		return nil
@@ -220,9 +247,13 @@ func (c *City) staticLine(code string) obj {
 	return obj{"id": l.Code, "variants": variants, "stops": stops}
 }
 
-func (c *City) v2Lines() obj {
+func (c *City) staticLine(code string) obj {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.staticLineLocked(code)
+}
+
+func (c *City) v2LinesLocked() obj {
 	lines := []obj{}
 	for _, l := range c.model.Lines {
 		lines = append(lines, c.v2LineLocked(l.Code))
@@ -230,9 +261,13 @@ func (c *City) v2Lines() obj {
 	return obj{"lines": lines, "sources": c.sourcesLocked()}
 }
 
-func (c *City) v2Stops() obj {
+func (c *City) v2Lines() obj {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.v2LinesLocked()
+}
+
+func (c *City) v2StopsLocked() obj {
 	codes := make([]string, 0, len(c.model.Stops))
 	for k := range c.model.Stops {
 		codes = append(codes, k)
@@ -246,10 +281,13 @@ func (c *City) v2Stops() obj {
 	return obj{"sources": c.sourcesLocked(), "stops": stops}
 }
 
-func (c *City) v2LineDetail(id string) obj {
+func (c *City) v2Stops() obj {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	code := c.unNs(id)
+	return c.v2StopsLocked()
+}
+
+func (c *City) v2LineDetailLocked(code string) obj {
 	l := c.model.LineByCode[code]
 	if l == nil {
 		return nil
@@ -265,6 +303,365 @@ func (c *City) v2LineDetail(id string) obj {
 			"shape": shape5(r.Shape)})
 	}
 	return obj{"line": c.v2LineLocked(code), "patterns": patterns, "stops": stops, "sources": c.sourcesLocked()}
+}
+
+func (c *City) v2LineDetail(id string) obj {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.v2LineDetailLocked(c.unNs(id))
+}
+
+func (c *City) ensureCatalogCacheLocked(gen uint64, warm bool) *catalogCache {
+	if c.cat == nil || c.cat.gen != gen {
+		c.cat = &catalogCache{
+			gen:        gen,
+			warm:       warm,
+			staticLine: map[string]*encoded{},
+			v2Line:     map[string]*encoded{},
+		}
+	}
+	return c.cat
+}
+
+func (c *City) staticLinesEncoded() (*encoded, error) {
+	gen := c.catalogGen.Load()
+	c.catMu.RLock()
+	if c.cat != nil && c.cat.gen == gen && c.cat.staticLines != nil {
+		e := c.cat.staticLines
+		c.catMu.RUnlock()
+		return e, nil
+	}
+	c.catMu.RUnlock()
+
+	c.mu.Lock()
+	gen = c.catalogGen.Load()
+	warm := c.model != nil && c.boarded
+	body := c.staticLinesLocked()
+	c.mu.Unlock()
+
+	enc, err := encodeCatalog(body)
+	if err != nil {
+		return nil, err
+	}
+	c.catMu.Lock()
+	if c.catalogGen.Load() == gen {
+		c.ensureCatalogCacheLocked(gen, warm).staticLines = enc
+	}
+	c.catMu.Unlock()
+	return enc, nil
+}
+
+func (c *City) staticLineEncoded(code string) (*encoded, error) {
+	gen := c.catalogGen.Load()
+	c.catMu.RLock()
+	if c.cat != nil && c.cat.gen == gen {
+		if e := c.cat.staticLine[code]; e != nil {
+			c.catMu.RUnlock()
+			return e, nil
+		}
+	}
+	c.catMu.RUnlock()
+
+	c.mu.Lock()
+	gen = c.catalogGen.Load()
+	warm := c.model != nil && c.boarded
+	body := c.staticLineLocked(code)
+	c.mu.Unlock()
+	if body == nil {
+		return nil, nil
+	}
+
+	enc, err := encodeCatalog(body)
+	if err != nil {
+		return nil, err
+	}
+	c.catMu.Lock()
+	if c.catalogGen.Load() == gen {
+		c.ensureCatalogCacheLocked(gen, warm).staticLine[code] = enc
+	}
+	c.catMu.Unlock()
+	return enc, nil
+}
+
+func (c *City) v2LinesEncoded() (*encoded, bool, error) {
+	gen := c.catalogGen.Load()
+	c.catMu.RLock()
+	if c.cat != nil && c.cat.gen == gen && c.cat.v2Lines != nil {
+		e, warm := c.cat.v2Lines, c.cat.warm
+		c.catMu.RUnlock()
+		return e, warm, nil
+	}
+	c.catMu.RUnlock()
+
+	c.mu.Lock()
+	gen = c.catalogGen.Load()
+	warm := c.model != nil && c.boarded
+	body := c.v2LinesLocked()
+	c.mu.Unlock()
+
+	enc, err := encodeCatalog(body)
+	if err != nil {
+		return nil, false, err
+	}
+	c.catMu.Lock()
+	if c.catalogGen.Load() == gen {
+		c.ensureCatalogCacheLocked(gen, warm).v2Lines = enc
+	}
+	c.catMu.Unlock()
+	return enc, warm, nil
+}
+
+func (c *City) v2StopsEncoded() (*encoded, bool, error) {
+	gen := c.catalogGen.Load()
+	c.catMu.RLock()
+	if c.cat != nil && c.cat.gen == gen && c.cat.v2Stops != nil {
+		e, warm := c.cat.v2Stops, c.cat.warm
+		c.catMu.RUnlock()
+		return e, warm, nil
+	}
+	c.catMu.RUnlock()
+
+	c.mu.Lock()
+	gen = c.catalogGen.Load()
+	warm := c.model != nil && c.boarded
+	body := c.v2StopsLocked()
+	c.mu.Unlock()
+
+	enc, err := encodeCatalog(body)
+	if err != nil {
+		return nil, false, err
+	}
+	c.catMu.Lock()
+	if c.catalogGen.Load() == gen {
+		c.ensureCatalogCacheLocked(gen, warm).v2Stops = enc
+	}
+	c.catMu.Unlock()
+	return enc, warm, nil
+}
+
+func (c *City) v2LineDetailEncoded(id string) (*encoded, bool, error) {
+	code := c.unNs(id)
+	gen := c.catalogGen.Load()
+	c.catMu.RLock()
+	if c.cat != nil && c.cat.gen == gen {
+		if e := c.cat.v2Line[code]; e != nil {
+			warm := c.cat.warm
+			c.catMu.RUnlock()
+			return e, warm, nil
+		}
+	}
+	c.catMu.RUnlock()
+
+	c.mu.Lock()
+	gen = c.catalogGen.Load()
+	warm := c.model != nil && c.boarded
+	body := c.v2LineDetailLocked(code)
+	c.mu.Unlock()
+	if body == nil {
+		return nil, false, nil
+	}
+
+	enc, err := encodeCatalog(body)
+	if err != nil {
+		return nil, false, err
+	}
+	c.catMu.Lock()
+	if c.catalogGen.Load() == gen {
+		c.ensureCatalogCacheLocked(gen, warm).v2Line[code] = enc
+	}
+	c.catMu.Unlock()
+	return enc, warm, nil
+}
+
+func (c *City) serveStaticLines(w http.ResponseWriter, r *http.Request) {
+	e, err := c.staticLinesEncoded()
+	if err != nil {
+		writeErr(w, "internal", http.StatusInternalServerError)
+		return
+	}
+	serveEncoded(w, r, e, 3600, true)
+}
+
+func (c *City) serveStaticLine(w http.ResponseWriter, r *http.Request, code string) {
+	e, err := c.staticLineEncoded(code)
+	if err != nil {
+		writeErr(w, "internal", http.StatusInternalServerError)
+		return
+	}
+	if e == nil {
+		writeErr(w, "unknown_line", http.StatusNotFound)
+		return
+	}
+	serveEncoded(w, r, e, 3600, true)
+}
+
+func (c *City) serveV2Lines(w http.ResponseWriter, r *http.Request) {
+	e, warm, err := c.v2LinesEncoded()
+	if err != nil {
+		writeErr(w, "internal", http.StatusInternalServerError)
+		return
+	}
+	maxAge := 5
+	if warm {
+		maxAge = 3600
+	}
+	serveEncoded(w, r, e, maxAge, warm)
+}
+
+func (c *City) serveV2Stops(w http.ResponseWriter, r *http.Request) {
+	e, warm, err := c.v2StopsEncoded()
+	if err != nil {
+		writeErr(w, "internal", http.StatusInternalServerError)
+		return
+	}
+	maxAge := 5
+	if warm {
+		maxAge = 3600
+	}
+	serveEncoded(w, r, e, maxAge, warm)
+}
+
+func (c *City) serveV2LineDetail(w http.ResponseWriter, r *http.Request, id string) {
+	e, warm, err := c.v2LineDetailEncoded(id)
+	if err != nil {
+		writeErr(w, "internal", http.StatusInternalServerError)
+		return
+	}
+	if e == nil {
+		writeErr(w, "unknown_line", http.StatusNotFound)
+		return
+	}
+	maxAge := 5
+	if warm {
+		maxAge = 3600
+	}
+	serveEncoded(w, r, e, maxAge, warm)
+}
+
+type tileOverviewVehicle struct {
+	Line       string   `json:"line"`
+	ID         string   `json:"id"`
+	Lat        float64  `json:"lat"`
+	Lon        float64  `json:"lon"`
+	Bearing    *float64 `json:"bearing"`
+	PositionAt int64    `json:"position_at"`
+	Variant    string   `json:"variant"`
+	DelayS     *int     `json:"delay_s"`
+	Speed      *float64 `json:"speed"`
+}
+
+type tileDetailVehicle struct {
+	Line       string   `json:"line"`
+	ID         string   `json:"id"`
+	Lat        float64  `json:"lat"`
+	Lon        float64  `json:"lon"`
+	Bearing    *float64 `json:"bearing"`
+	PositionAt int64    `json:"position_at"`
+	Variant    string   `json:"variant"`
+	DelayS     *int     `json:"delay_s"`
+	Speed      *float64 `json:"speed"`
+	Path       []LL     `json:"path"`
+	PathBeyond []LL     `json:"path_beyond"`
+	PathStops  []int    `json:"path_stops"`
+	PathSpeeds *int     `json:"path_speeds"`
+}
+
+type tileResp[T any] struct {
+	UpdatedAt    int64 `json:"updated_at"`
+	NextUpdateAt int64 `json:"next_update_at"`
+	Vehicles     []T   `json:"vehicles"`
+}
+
+// tileSnapshot returns the current lazy per-city tile snapshot, rebuilding it at most once per
+// tileSnapshotTTL (or after a City.install model reload). Concurrent tile requests serialize on
+// tileMu during a rebuild and then share the pre-encoded z9/z13 tiles.
+func (c *City) tileSnapshot() (*tileSnapshot, error) {
+	c.tileMu.Lock()
+	defer c.tileMu.Unlock()
+	now := c.now()
+	gen := c.modelGen.Load()
+	if s := c.tileSnap; s != nil && s.gen == gen && now.Sub(s.built) < tileSnapshotTTL && !now.Before(s.built) {
+		return s, nil
+	}
+
+	nowUnix := now.Unix()
+	c.mu.Lock()
+	gen = c.modelGen.Load()
+	var placed []Placed
+	if c.live != nil {
+		placed = c.live.placed(nowUnix, "")
+	}
+	c.mu.Unlock()
+
+	sort.Slice(placed, func(i, j int) bool {
+		if placed[i].Route.Line != placed[j].Route.Line {
+			return placed[i].Route.Line < placed[j].Route.Line
+		}
+		return placed[i].S.ID < placed[j].S.ID
+	})
+
+	detail := make(map[tileKey][]tileDetailVehicle)
+	overview := make(map[tileKey][]tileOverviewVehicle)
+	for i := range placed {
+		p := &placed[i]
+		m := motion(p)
+		tx, ty := tileOf(p.Lat, p.Lon, 13)
+		k13 := tileKey{z: 13, x: tx, y: ty}
+		detail[k13] = append(detail[k13], tileDetailVehicle{
+			Line: p.Route.Line, ID: p.S.ID, Lat: p.Lat, Lon: p.Lon, Bearing: p.Bearing,
+			PositionAt: p.At, Variant: p.Route.Code, Speed: m.Speed,
+			Path: m.Path, PathBeyond: m.PathBeyond, PathStops: m.PathStops,
+		})
+
+		ox, oy := tileOf(p.Lat, p.Lon, 9)
+		k9 := tileKey{z: 9, x: ox, y: oy}
+		overview[k9] = append(overview[k9], tileOverviewVehicle{
+			Line: p.Route.Line, ID: p.S.ID, Lat: p.Lat, Lon: p.Lon, Bearing: p.Bearing,
+			PositionAt: p.At, Variant: p.Route.Code, Speed: p.S.Speed,
+		})
+	}
+
+	zw := gzipPool.Get().(*gzip.Writer)
+	defer gzipPool.Put(zw)
+
+	nextUpdate := nowUnix + 10
+	tiles := make(map[tileKey]*encoded, len(detail)+len(overview))
+	var err error
+	for k, vs := range detail {
+		tiles[k], err = encode(zw, tileResp[tileDetailVehicle]{UpdatedAt: nowUnix, NextUpdateAt: nextUpdate, Vehicles: vs})
+		if err != nil {
+			return nil, err
+		}
+	}
+	for k, vs := range overview {
+		tiles[k], err = encode(zw, tileResp[tileOverviewVehicle]{UpdatedAt: nowUnix, NextUpdateAt: nextUpdate, Vehicles: vs})
+		if err != nil {
+			return nil, err
+		}
+	}
+	empty, err := encode(zw, tileResp[tileOverviewVehicle]{UpdatedAt: nowUnix, NextUpdateAt: nextUpdate, Vehicles: []tileOverviewVehicle{}})
+	if err != nil {
+		return nil, err
+	}
+
+	s := &tileSnapshot{built: now, gen: gen, tiles: tiles, empty: empty}
+	if c.modelGen.Load() == gen {
+		c.tileSnap = s
+	}
+	return s, nil
+}
+
+func (c *City) serveTile(w http.ResponseWriter, r *http.Request, z, x, y int) {
+	s, err := c.tileSnapshot()
+	if err != nil {
+		writeErr(w, "internal", http.StatusInternalServerError)
+		return
+	}
+	e := s.tiles[tileKey{z: z, x: x, y: y}]
+	if e == nil {
+		e = s.empty
+	}
+	serveEncoded(w, r, e, 5, true)
 }
 
 func (c *City) v2LineVehicles(id string) obj {

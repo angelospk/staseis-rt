@@ -1,7 +1,11 @@
 package citybus
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -245,6 +249,122 @@ func (s *Service) runHTTPOnly(ctx context.Context, listen string) error {
 	return err
 }
 
+// encoded is one response body, raw and gzipped, with their ETags.
+type encoded struct {
+	raw, gz      []byte
+	etag, gzETag string
+}
+
+var gzipPool = sync.Pool{New: func() any {
+	zw, _ := gzip.NewWriterLevel(nil, gzip.BestSpeed)
+	return zw
+}}
+
+// gzipWriter compresses a response body (handlers never set Content-Length).
+type gzipWriter struct {
+	http.ResponseWriter
+	zw *gzip.Writer
+}
+
+func (g *gzipWriter) Write(b []byte) (int, error) { return g.zw.Write(b) }
+
+// Unwrap lets http.ResponseController reach the connection (read deadlines, flushing).
+func (g *gzipWriter) Unwrap() http.ResponseWriter { return g.ResponseWriter }
+
+// acceptsGzip reports whether an Accept-Encoding header allows gzip (q > 0 for gzip or *).
+func acceptsGzip(header string) bool {
+	star := false
+	for _, part := range strings.Split(header, ",") {
+		name, params, _ := strings.Cut(part, ";")
+		name = strings.ToLower(strings.TrimSpace(name))
+		if name != "gzip" && name != "*" {
+			continue
+		}
+		ok := true
+		if k, v, found := strings.Cut(strings.TrimSpace(params), "="); found && strings.TrimSpace(k) == "q" {
+			q, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+			ok = err == nil && q > 0
+		}
+		if name == "gzip" {
+			return ok
+		}
+		star = ok
+	}
+	return star
+}
+
+// etagMatch implements If-None-Match's weak comparison ("*", lists, W/ prefixes).
+func etagMatch(header, etag string) bool {
+	for _, t := range strings.Split(header, ",") {
+		t = strings.TrimPrefix(strings.TrimSpace(t), "W/")
+		if t == "*" || t == etag {
+			return true
+		}
+	}
+	return false
+}
+
+// encode marshals v and gzips it with zw.
+func encode(zw *gzip.Writer, v any) (*encoded, error) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	zw.Reset(&buf)
+	if _, err := zw.Write(raw); err != nil {
+		return nil, err
+	}
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(raw)
+	h := hex.EncodeToString(sum[:8])
+	return &encoded{raw: raw, gz: buf.Bytes(), etag: `"` + h + `"`, gzETag: `"` + h + `-gz"`}, nil
+}
+
+func encodeCatalog(v any) (*encoded, error) {
+	zw := gzip.NewWriter(nil)
+	return encode(zw, v)
+}
+
+// serveEncoded writes prebuilt bytes, gzipped when the client accepts it (Service.ServeHTTP does
+// not compress these paths again). With withETag, the body's strong ETag is set and a matching
+// If-None-Match gets 304.
+func serveEncoded(w http.ResponseWriter, r *http.Request, e *encoded, maxAge int, withETag bool) {
+	body, etag := e.raw, e.etag
+	gz := acceptsGzip(r.Header.Get("Accept-Encoding"))
+	if gz {
+		body, etag = e.gz, e.gzETag
+	}
+	h := w.Header()
+	h.Set("Cache-Control", "public, max-age="+strconv.Itoa(maxAge))
+	if withETag {
+		h.Set("ETag", etag)
+		if etagMatch(strings.Join(r.Header.Values("If-None-Match"), ","), etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+	}
+	h.Set("Content-Type", "application/json; charset=utf-8")
+	if gz {
+		h.Set("Content-Encoding", "gzip")
+	}
+	h.Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		w.Write(body)
+	}
+}
+
+func isPreEncodedCityPath(subpath string) bool {
+	switch subpath {
+	case "/static/v1/lines.json", "/v2/lines", "/v2/stops":
+		return true
+	}
+	return reStaticLine.MatchString(subpath) || reV2Line.MatchString(subpath) || reV1Tile.MatchString(subpath)
+}
+
 func writeJSON(w http.ResponseWriter, body any, status, maxAge int) {
 	h := w.Header()
 	h.Set("Content-Type", "application/json; charset=utf-8")
@@ -277,6 +397,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Access-Control-Allow-Origin", "*")
 	h.Set("Access-Control-Expose-Headers", "Date")
+	h.Add("Vary", "Accept-Encoding")
 	switch r.Method {
 	case http.MethodOptions:
 		h.Set("Access-Control-Allow-Methods", "GET")
@@ -288,6 +409,26 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := r.URL.Path
+	m := cityPath.FindStringSubmatch(path)
+	if m != nil && s.cities[m[1]] != nil && m[2] == planExportPath {
+		if exp := s.exports[m[1]]; exp != nil {
+			exp.ServeHTTP(w, r)
+		} else {
+			w.WriteHeader(http.StatusNotFound)
+		}
+		return
+	}
+	preEncoded := m != nil && s.cities[m[1]] != nil && isPreEncodedCityPath(m[2])
+	if r.Method == http.MethodGet && !preEncoded && acceptsGzip(r.Header.Get("Accept-Encoding")) {
+		zw := gzipPool.Get().(*gzip.Writer)
+		zw.Reset(w)
+		h.Set("Content-Encoding", "gzip")
+		w = &gzipWriter{ResponseWriter: w, zw: zw}
+		defer func() {
+			zw.Close()
+			gzipPool.Put(zw)
+		}()
+	}
 	if path == "/readyz" {
 		h.Set("Cache-Control", "no-store")
 		ready := s.readyForHandoff()
@@ -314,7 +455,6 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, obj{"cities": list}, http.StatusOK, 60)
 		return
 	}
-	m := cityPath.FindStringSubmatch(path)
 	if m == nil || s.cities[m[1]] == nil {
 		writeErr(w, "unknown_city", http.StatusNotFound)
 		return
@@ -325,14 +465,6 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, "internal", http.StatusInternalServerError)
 		}
 	}()
-	if m[2] == planExportPath {
-		if h := s.exports[m[1]]; h != nil {
-			h.ServeHTTP(w, r)
-		} else {
-			w.WriteHeader(http.StatusNotFound)
-		}
-		return
-	}
 	s.cities[m[1]].route(w, r, m[2])
 }
 
@@ -420,17 +552,17 @@ func (c *City) route(w http.ResponseWriter, r *http.Request, path string) {
 	match := func(re *regexp.Regexp) bool { m = re.FindStringSubmatch(path); return m != nil }
 	switch {
 	case path == "/static/v1/lines.json":
-		writeJSON(w, c.staticLines(), http.StatusOK, 3600)
+		c.serveStaticLines(w, r)
 	case match(reStaticLine):
-		ok(w, c.staticLine(dec(m[1])), "unknown_line", 3600)
+		c.serveStaticLine(w, r, dec(m[1]))
 	case path == "/v2/lines":
-		writeJSON(w, c.v2Lines(), http.StatusOK, age(3600))
+		c.serveV2Lines(w, r)
 	case path == "/v2/stops":
-		writeJSON(w, c.v2Stops(), http.StatusOK, age(3600))
+		c.serveV2Stops(w, r)
 	case match(reV2LineVeh):
 		ok(w, c.v2LineVehicles(dec(m[1])), "unknown_line", 5)
 	case match(reV2Line):
-		ok(w, c.v2LineDetail(dec(m[1])), "unknown_line", age(3600))
+		c.serveV2LineDetail(w, r, dec(m[1]))
 	case match(reV2Stop):
 		ok(w, c.v2StopBoard(dec(m[1])), "unknown_stop", age(15))
 	case match(reV2Run):
@@ -450,7 +582,7 @@ func (c *City) route(w http.ResponseWriter, r *http.Request, path string) {
 		z, _ := strconv.Atoi(m[1])
 		x, _ := strconv.Atoi(m[2])
 		y, _ := strconv.Atoi(m[3])
-		writeJSON(w, c.tile(z, x, y), http.StatusOK, 5)
+		c.serveTile(w, r, z, x, y)
 	default:
 		writeErr(w, errUnknownPath.Error(), http.StatusNotFound)
 	}
