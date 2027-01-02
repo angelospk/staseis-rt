@@ -247,8 +247,16 @@ func BenchmarkPlan(b *testing.B) {
 		b.Run(fmt.Sprint("last=", last), func(b *testing.B) {
 			for i := range b.N {
 				p := pairs[i%len(pairs)]
-				tt.Plan(plan.Query{From: plan.LatLon{Lat: p[0].lat, Lon: p[0].lon}, To: plan.LatLon{Lat: p[1].lat, Lon: p[1].lon},
-					After: clock(day, 8+i%14, 0).Unix(), Last: last, N: 3})
+				pool := 3
+				if !last {
+					pool = plan.MaxPool
+				}
+				its := tt.Plan(plan.Query{From: plan.LatLon{Lat: p[0].lat, Lon: p[0].lon}, To: plan.LatLon{Lat: p[1].lat, Lon: p[1].lon},
+					After: clock(day, 8+i%14, 0).Unix(), Last: last, N: pool, SkipShapes: !last}).Itineraries
+				if !last {
+					its = plan.RankAndGroup(its, 3)
+					tt.FillShapes(its)
+				}
 			}
 		})
 	}

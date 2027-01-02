@@ -77,6 +77,10 @@ type tripMeta struct {
 	route, slot                        int32
 }
 
+type snapKey struct {
+	shape, route int32
+}
+
 // Timetable is the planner's read-only data of one service day; Plan may run concurrently.
 type Timetable struct {
 	day    string
@@ -106,6 +110,11 @@ type Timetable struct {
 
 	stats Stats
 	pool  sync.Pool
+
+	shapeMu    sync.RWMutex
+	shapeLines map[int32]*geo.Polyline // lazy cache: shape index -> projected polyline (immutable after insert)
+	snapAlong  map[snapKey][]float64   // lazy cache: (shape, route) -> snapped stop distances (nil = unsnappable)
+	snapHook   func(shape, route int32)
 }
 
 // Day is the service day ("2026-11-03") and Ref its reference.
@@ -327,11 +336,12 @@ type LatLon struct{ Lat, Lon float64 }
 
 // Query is one /v2/plan question. After is Unix seconds; N is 1-5.
 type Query struct {
-	From, To LatLon
-	After    int64
-	Last     bool
-	N        int
-	Modes    []string // the rider's modes (see Allows); empty: all
+	From, To   LatLon
+	After      int64
+	Last       bool
+	N          int
+	Modes      []string // the rider's modes (see Allows); empty: all
+	SkipShapes bool     // leave Leg.Shape empty; call Timetable.FillShapes after ranking
 }
 
 // Allows tells whether a ride of this mode is one of the rider's modes. "bus" covers the trolley;
@@ -616,7 +626,7 @@ func (t *Timetable) Plan(q Query) Result {
 	}
 	sortJourneys(js, false)
 	for _, j := range js {
-		res.Itineraries = append(res.Itineraries, t.itinerary(j))
+		res.Itineraries = append(res.Itineraries, t.itinerary(j, q.SkipShapes))
 	}
 	return res
 }
@@ -893,22 +903,101 @@ func pareto(js []journey) []journey {
 	return out
 }
 
-func (t *Timetable) itinerary(j journey) Itinerary {
+func (t *Timetable) itinerary(j journey, skipShapes bool) Itinerary {
 	it := Itinerary{DepartAt: j.dep, ArriveAt: j.arr, DurationS: j.arr - j.dep, Transfers: j.rides - 1,
 		Modes: []string{}, Legs: j.legs}
 	for i := range it.Legs {
 		leg := &it.Legs[i]
 		if leg.Kind == KindWalk {
 			it.WalkM += leg.DistanceM
-			leg.Shape = [][2]float64{{leg.From.Lat, leg.From.Lon}, {leg.To.Lat, leg.To.Lon}}
+			if !skipShapes {
+				leg.Shape = [][2]float64{{leg.From.Lat, leg.From.Lon}, {leg.To.Lat, leg.To.Lon}}
+			}
 			continue
 		}
 		if !slices.Contains(it.Modes, leg.Mode) {
 			it.Modes = append(it.Modes, leg.Mode)
 		}
-		leg.Shape = t.rideShape(leg)
+		if !skipShapes {
+			leg.Shape = t.rideShape(leg)
+		}
 	}
 	return it
+}
+
+// FillShapes populates Leg.Shape for every walk and ride leg in its whose Shape is empty.
+// Intended for itineraries produced with Query.SkipShapes after RankAndGroup trims the pool.
+func (t *Timetable) FillShapes(its []Itinerary) {
+	for i := range its {
+		for j := range its[i].Legs {
+			leg := &its[i].Legs[j]
+			if len(leg.Shape) > 0 {
+				continue
+			}
+			if leg.Kind == KindWalk {
+				leg.Shape = [][2]float64{{leg.From.Lat, leg.From.Lon}, {leg.To.Lat, leg.To.Lon}}
+				continue
+			}
+			if leg.Kind == KindRide && leg.trip >= 0 && int(leg.trip) < len(t.trips) && t.trips[leg.trip].route >= 0 {
+				leg.Shape = t.rideShape(leg)
+			}
+		}
+	}
+}
+
+func (t *Timetable) shapeLine(shape int32) *geo.Polyline {
+	t.shapeMu.RLock()
+	line := t.shapeLines[shape]
+	t.shapeMu.RUnlock()
+	if line != nil {
+		return line
+	}
+	pts := t.shapes[shape]
+	xy := make([][2]float64, len(pts))
+	for i, p := range pts {
+		xy[i] = geo.XY(p[0], p[1])
+	}
+	line = geo.NewPolyline(xy)
+	t.shapeMu.Lock()
+	if t.shapeLines == nil {
+		t.shapeLines = map[int32]*geo.Polyline{}
+	}
+	if existing := t.shapeLines[shape]; existing != nil {
+		line = existing
+	} else {
+		t.shapeLines[shape] = line
+	}
+	t.shapeMu.Unlock()
+	return line
+}
+
+func (t *Timetable) snapStops(shape, route int32, line *geo.Polyline, stops []int32) []float64 {
+	k := snapKey{shape: shape, route: route}
+	t.shapeMu.RLock()
+	along, ok := t.snapAlong[k]
+	t.shapeMu.RUnlock()
+	if ok {
+		return along
+	}
+	sxy := make([][2]float64, len(stops))
+	for i, p := range stops {
+		sxy[i] = t.xy[p]
+	}
+	if t.snapHook != nil {
+		t.snapHook(shape, route)
+	}
+	along = geo.SnapStops(line, sxy)
+	t.shapeMu.Lock()
+	if t.snapAlong == nil {
+		t.snapAlong = map[snapKey][]float64{}
+	}
+	if existing, ok := t.snapAlong[k]; ok {
+		along = existing
+	} else {
+		t.snapAlong[k] = along
+	}
+	t.shapeMu.Unlock()
+	return along
 }
 
 // rideShape is the trip's shape cut from the board Stop to the alight Stop (the Stops snapped
@@ -918,19 +1007,11 @@ func (t *Timetable) rideShape(leg *Leg) [][2]float64 {
 	stops := t.rStops[t.rStopAt[m.route]:t.rStopAt[m.route+1]]
 	first, last := [2]float64{leg.From.Lat, leg.From.Lon}, [2]float64{leg.To.Lat, leg.To.Lon}
 	if m.shape >= 0 && int(m.shape) < len(t.shapes) && len(t.shapes[m.shape]) >= 2 {
-		pts := t.shapes[m.shape]
-		xy := make([][2]float64, len(pts))
-		for i, p := range pts {
-			xy[i] = geo.XY(p[0], p[1])
-		}
-		line := geo.NewPolyline(xy)
-		sxy := make([][2]float64, len(stops))
-		for i, p := range stops {
-			sxy[i] = t.xy[p]
-		}
-		if along := geo.SnapStops(line, sxy); along != nil {
+		line := t.shapeLine(m.shape)
+		if along := t.snapStops(m.shape, m.route, line, stops); along != nil {
 			cut := line.Slice(along[leg.board], along[leg.off])
-			out := [][2]float64{first}
+			out := make([][2]float64, 0, len(cut))
+			out = append(out, first)
 			for _, p := range cut[1 : len(cut)-1] {
 				lat, lon := geo.LatLon(p)
 				out = append(out, [2]float64{round5(lat), round5(lon)})
@@ -938,7 +1019,8 @@ func (t *Timetable) rideShape(leg *Leg) [][2]float64 {
 			return append(out, last)
 		}
 	}
-	out := [][2]float64{first}
+	out := make([][2]float64, 0, max(2, int(leg.off-leg.board+1)))
+	out = append(out, first)
 	for _, p := range stops[leg.board+1 : leg.off] {
 		out = append(out, [2]float64{round5(t.stops[p].Lat), round5(t.stops[p].Lon)})
 	}
