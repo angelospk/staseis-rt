@@ -271,63 +271,76 @@ func (s *Service) readStream(conn net.Conn) error {
 // replaySnapshot rebuilds a city's derived live state from a collector hello snapshot off-lock,
 // then swaps and merges it under a brief c.mu lock.
 func (c *City) replaySnapshot(snap streamSnapshot) {
-	c.mu.Lock()
-	model := c.model
-	c.mu.Unlock()
-	if model == nil {
-		return
-	}
+	for attempt := 0; attempt < 2; attempt++ {
+		c.mu.Lock()
+		model := c.model
+		if model == nil {
+			c.streamSeq = snap.Seq
+			c.collectorAt = time.Now().Unix()
+			c.mu.Unlock()
+			return
+		}
+		c.mu.Unlock()
 
-	live := newLiveCity(model)
-	health := map[string]int64{}
-	runs := &runLog{Runs: map[string]*runSeen{}}
-	for _, e := range snap.Boards {
-		found := live.add(e.Board)
-		for _, s := range found {
-			if r := model.Routes[s.Route]; r != nil {
-				health[r.Line] = max(health[r.Line], e.Board.At)
-			}
-			runs.note(model, s)
-		}
-	}
-
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.model != model {
-		return
-	}
-	if c.live != nil && c.live.shown != nil {
-		live.shown = c.live.shown
-	}
-	c.live = live
-	if c.health != nil {
-		for line, at := range health {
-			c.health.saw(line, at)
-		}
-	}
-	if c.runs != nil && len(runs.Runs) > 0 {
-		if c.runs.Runs == nil {
-			c.runs.Runs = map[string]*runSeen{}
-		}
-		for k, r := range runs.Runs {
-			if existing, ok := c.runs.Runs[k]; ok && existing != nil {
-				if r.First < existing.First {
-					existing.First = r.First
+		live := newLiveCity(model)
+		health := map[string]int64{}
+		runs := &runLog{Runs: map[string]*runSeen{}}
+		for _, e := range snap.Boards {
+			found := live.add(e.Board)
+			for _, s := range found {
+				if r := model.Routes[s.Route]; r != nil {
+					health[r.Line] = max(health[r.Line], e.Board.At)
 				}
-				if r.Last >= existing.Last {
-					existing.Last = r.Last
-					existing.Veh = r.Veh
-				}
-			} else {
-				c.runs.Runs[k] = r
+				runs.note(model, s)
 			}
 		}
-		c.runs.dirty = true
-		c.runs.gen++
+
+		c.mu.Lock()
+		if c.model != model {
+			if c.model != nil && attempt == 0 {
+				c.mu.Unlock()
+				continue
+			}
+			c.streamSeq = snap.Seq
+			c.collectorAt = time.Now().Unix()
+			c.mu.Unlock()
+			return
+		}
+		if c.live != nil && c.live.shown != nil {
+			live.shown = c.live.shown
+		}
+		c.live = live
+		if c.health != nil {
+			for line, at := range health {
+				c.health.saw(line, at)
+			}
+		}
+		if c.runs != nil && len(runs.Runs) > 0 {
+			if c.runs.Runs == nil {
+				c.runs.Runs = map[string]*runSeen{}
+			}
+			for k, r := range runs.Runs {
+				if existing, ok := c.runs.Runs[k]; ok && existing != nil {
+					if r.First < existing.First {
+						existing.First = r.First
+					}
+					if r.Last >= existing.Last {
+						existing.Last = r.Last
+						existing.Veh = r.Veh
+					}
+				} else {
+					c.runs.Runs[k] = r
+				}
+			}
+			c.runs.dirty = true
+			c.runs.gen++
+		}
+		if len(snap.Boards) > 0 {
+			c.markBoardedLocked()
+		}
+		c.streamSeq = snap.Seq
+		c.collectorAt = time.Now().Unix()
+		c.mu.Unlock()
+		return
 	}
-	if len(snap.Boards) > 0 {
-		c.boarded = true
-	}
-	c.streamSeq = snap.Seq
-	c.collectorAt = time.Now().Unix()
 }

@@ -599,3 +599,108 @@ func TestReadStreamClosesReaderCleanlyOnCursorGap(t *testing.T) {
 		t.Fatal("readStream hung waiting for socket reader goroutine to exit on cursor gap")
 	}
 }
+
+func TestReadStreamNilModelAdvancesCursorWithoutGap(t *testing.T) {
+	now := time.Unix(50_000, 0)
+	c := &City{Conf: Conf{ID: "her"}, now: func() time.Time { return now }}
+	s := &Service{cities: map[string]*City{"her": c}, order: []*City{c}}
+
+	serverConn, clientConn := net.Pipe()
+	go func() {
+		defer serverConn.Close()
+		enc := json.NewEncoder(serverConn)
+		_ = enc.Encode(streamMessage{
+			Type: "hello",
+			Cities: map[string]streamSnapshot{
+				"her": {
+					Seq: 3,
+					Boards: []streamEvent{
+						{City: "her", Seq: 3, Board: Board{Stop: "C", At: now.Unix()}},
+					},
+				},
+			},
+		})
+		_ = enc.Encode(streamMessage{
+			Type:  "board",
+			Event: &streamEvent{City: "her", Seq: 4, Board: Board{Stop: "D", At: now.Unix() + 1}},
+		})
+	}()
+
+	err := s.readStream(clientConn)
+	if err != nil && strings.Contains(err.Error(), "cursor gap") {
+		t.Fatalf("nil model triggered cursor gap: %v", err)
+	}
+	c.mu.Lock()
+	gotSeq := c.streamSeq
+	gotCollectorAt := c.collectorAt
+	c.mu.Unlock()
+	if gotSeq != 4 {
+		t.Fatalf("streamSeq = %d, want 4", gotSeq)
+	}
+	if gotCollectorAt == 0 {
+		t.Fatal("expected collectorAt to be updated")
+	}
+}
+
+func TestReadStreamModelSwapDuringReplayAdvancesCursorWithoutGap(t *testing.T) {
+	m1 := testRichModel()
+	m2 := testRichModel()
+	now := time.Unix(1_700_000_000, 0)
+	nowFn := func() time.Time { return now }
+
+	replayBoards := testRichBoards(300, now.Unix())
+	replayEvents := make([]streamEvent, len(replayBoards))
+	for i, b := range replayBoards {
+		replayEvents[i] = streamEvent{City: "her", Seq: uint64(i + 1), Board: b}
+	}
+	nextSeq := uint64(len(replayBoards) + 1)
+
+	c := &City{
+		Conf:   Conf{ID: "her"},
+		model:  m1,
+		live:   newLiveCity(m1),
+		health: &LineHealth{LastLive: map[string]int64{}, FirstSeen: map[string]int64{}},
+		runs:   &runLog{Runs: map[string]*runSeen{}},
+		now:    nowFn,
+	}
+	s := &Service{cities: map[string]*City{"her": c}, order: []*City{c}}
+
+	serverConn, clientConn := net.Pipe()
+	go func() {
+		defer serverConn.Close()
+		enc := json.NewEncoder(serverConn)
+		_ = enc.Encode(streamMessage{
+			Type:   "hello",
+			Cities: map[string]streamSnapshot{"her": {Seq: uint64(len(replayBoards)), Boards: replayEvents}},
+		})
+		_ = enc.Encode(streamMessage{
+			Type:  "board",
+			Event: &streamEvent{City: "her", Seq: nextSeq, Board: replayBoards[0]},
+		})
+	}()
+
+	// Swap model concurrently while replaySnapshot is in flight.
+	go func() {
+		time.Sleep(time.Millisecond)
+		c.mu.Lock()
+		c.model = m2
+		c.live = newLiveCity(m2)
+		c.mu.Unlock()
+	}()
+
+	err := s.readStream(clientConn)
+	if err != nil && strings.Contains(err.Error(), "cursor gap") {
+		t.Fatalf("model swap during replay triggered cursor gap: %v", err)
+	}
+	c.mu.Lock()
+	gotSeq := c.streamSeq
+	gotModel := c.model
+	gotLiveModel := c.live.model
+	c.mu.Unlock()
+	if gotSeq != nextSeq {
+		t.Fatalf("streamSeq = %d, want %d", gotSeq, nextSeq)
+	}
+	if gotLiveModel != gotModel {
+		t.Fatalf("c.live.model does not match current c.model")
+	}
+}

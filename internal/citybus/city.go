@@ -493,6 +493,16 @@ func (c *City) board(ctx context.Context, stop string, pri Priority) (Board, err
 	return b, nil
 }
 
+// markBoardedLocked records that at least one stop board has been applied. The caller holds c.mu.
+// Centralizing this transition ensures any state derived from c.boarded (such as cached catalogs)
+// can be invalidated in one place.
+func (c *City) markBoardedLocked() {
+	if c.boarded {
+		return
+	}
+	c.boarded = true
+}
+
 // applyBoardLocked applies one raw board to the derived live state. The caller holds c.mu.
 // record controls whether the board becomes available to followers. Replay calls this with false.
 func (c *City) applyBoardLocked(b Board, record bool) []Sighting {
@@ -504,7 +514,7 @@ func (c *City) applyBoardLocked(b Board, record bool) []Sighting {
 			}
 		}
 	}
-	c.boarded = true
+	c.markBoardedLocked()
 	if c.live == nil {
 		return nil
 	}
