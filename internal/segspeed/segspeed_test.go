@@ -94,10 +94,17 @@ func TestSlot(t *testing.T) {
 		want int
 	}{
 		{mon0800, 8},
-		{time.Date(2026, 10, 17, 9, 0, 0, 0, time.UTC), 24 + 12},   // Saturday 12:00
-		{time.Date(2026, 10, 18, 9, 0, 0, 0, time.UTC), 2*24 + 12}, // Sunday 12:00
-		{time.Date(2026, 10, 18, 21, 30, 0, 0, time.UTC), 0},       // Monday 00:30 local
-		{time.Date(2026, 10, 26, 6, 0, 0, 0, time.UTC), 8},         // after the DST change: UTC+2
+		{time.Date(2026, 10, 17, 9, 0, 0, 0, time.UTC), 24 + 12},    // Saturday 12:00
+		{time.Date(2026, 10, 18, 9, 0, 0, 0, time.UTC), 2*24 + 12},  // Sunday 12:00
+		{time.Date(2026, 10, 18, 21, 30, 0, 0, time.UTC), 0},        // Monday 00:30 local
+		{time.Date(2026, 10, 26, 6, 0, 0, 0, time.UTC), 8},          // after the DST change: UTC+2
+		{time.Date(2026, 10, 28, 7, 0, 0, 0, time.UTC), 2*24 + 9},   // Ohi Day (Wed) -> Sunday 09:00
+		{time.Date(2026, 12, 25, 8, 0, 0, 0, time.UTC), 2*24 + 10},  // Christmas Day (Fri) -> Sunday 10:00
+		{time.Date(2026, 12, 26, 8, 0, 0, 0, time.UTC), 2*24 + 10},  // Dec 26 (Sat) -> Sunday 10:00
+		{time.Date(2026, 4, 13, 6, 0, 0, 0, time.UTC), 2*24 + 9},    // Easter Monday -> Sunday 09:00
+		{time.Date(2026, 12, 25, 22, 30, 0, 0, time.UTC), 2*24 + 0}, // Sat Dec 26 00:30 local -> Sunday 00:00 (calendar date, not 04:00 service day)
+		{time.Date(2026, 12, 26, 22, 30, 0, 0, time.UTC), 2*24 + 0}, // Sun Dec 27 00:30 local -> Sunday 00:00
+		{time.Date(2026, 12, 27, 22, 30, 0, 0, time.UTC), 0},        // Mon Dec 28 00:30 local -> Weekday 00:00
 	} {
 		if got := Slot(c.at, athens); got != c.want {
 			t.Errorf("Slot(%v) = %d, want %d", c.at, got, c.want)
@@ -370,5 +377,51 @@ func TestBetween(t *testing.T) {
 	var nilTab *Table
 	if _, ok := nilTab.Between("SH", 0, 400, 8); ok {
 		t.Error("nil table")
+	}
+}
+
+// TestSpeedSameDayTypeFallback: a thin Sunday hour uses nearby Sunday hours (±1h, ±2h) and
+// whole-Sunday average before falling back to weekday-dominated allHours.
+func TestSpeedSameDayTypeFallback(t *testing.T) {
+	cells := make([]float32, slots)
+	for i := range cells {
+		cells[i] = -1
+	}
+	// Weekday 08:00 slow (2 m/s), allHours slow (2.5 m/s), Sunday 09:00 fast (8 m/s),
+	// Sunday 12:00 fast (6 m/s), whole-Sunday aggregate (7 m/s).
+	cells[8] = 2
+	cells[dayAllBase+0] = 2
+	cells[2*24+9] = 8
+	cells[2*24+12] = 6
+	cells[dayAllBase+2] = 7
+	cells[allHours] = 2.5
+	tab := &Table{shapes: map[string][]float32{"SH": cells}}
+
+	for _, c := range []struct {
+		name string
+		slot int
+		want float64
+	}{
+		{"exact Sunday 09:00", 2*24 + 9, 8},
+		{"Sunday 10:00 -> ±1h (09:00)", 2*24 + 10, 8},
+		{"Sunday 11:00 -> ±1h (12:00)", 2*24 + 11, 6},
+		{"Sunday 07:00 -> ±2h (09:00)", 2*24 + 7, 8},
+		{"Sunday 16:00 -> whole Sunday", 2*24 + 16, 7},
+		{"Saturday 16:00 -> allHours (no Saturday data)", 1*24 + 16, 2.5},
+	} {
+		got, ok := tab.Speed("SH", 0, c.slot)
+		if !ok || !near(got, c.want) {
+			t.Errorf("%s: Speed(SH, 0, %d) = %v, %v; want %v", c.name, c.slot, got, ok, c.want)
+		}
+	}
+	// When both -1h and +1h exist, Speed averages them.
+	cells[2*24+11] = 10
+	got, ok := tab.Speed("SH", 0, 2*24+10) // neighbors: 09:00 (8) and 11:00 (10)
+	if !ok || !near(got, 9) {
+		t.Errorf("Sunday 10:00 with both ±1h = %v, %v; want 9", got, ok)
+	}
+	// Between stays exact-slot only (no same-day-type fallback).
+	if _, ok := tab.Between("SH", 0, 200, 2*24+10); ok {
+		t.Error("Between should not fall back to ±1h")
 	}
 }
