@@ -85,6 +85,8 @@ func (h *boardStream) remove(c *boardStreamClient) {
 	c.close()
 }
 
+const streamReadBuf = 4096
+
 func (h *boardStream) serve(ctx context.Context, socket string) error {
 	if err := os.MkdirAll(filepath.Dir(socket), 0o755); err != nil {
 		return err
@@ -135,17 +137,22 @@ func (h *boardStream) serve(ctx context.Context, socket string) error {
 		h.mu.Lock()
 		h.clients[c] = struct{}{}
 		h.mu.Unlock()
-		// Snapshot outside h.mu. Polling holds c.mu while it publishes, so taking h.mu and
-		// then c.mu here would deadlock. Events queued during the snapshot are harmless because
-		// the follower ignores sequences at or below the hello cursor.
-		hello := h.snapshot()
-		hello.Boot = h.boot
-		go h.writeClient(c, hello)
+		go h.writeClient(c)
 	}
 }
 
-func (h *boardStream) writeClient(c *boardStreamClient, hello streamMessage) {
+func (h *boardStream) writeClient(c *boardStreamClient) {
 	defer h.remove(c)
+	// Snapshot outside h.mu. Polling holds c.mu while it publishes, so taking h.mu and
+	// then c.mu here would deadlock. Events queued during the snapshot are harmless because
+	// the follower ignores sequences at or below the hello cursor.
+	hello := h.snapshot()
+	hello.Boot = h.boot
+	select {
+	case <-c.done:
+		return
+	default:
+	}
 	enc := json.NewEncoder(c.conn)
 	if err := enc.Encode(hello); err != nil {
 		return
@@ -165,7 +172,6 @@ func (h *boardStream) writeClient(c *boardStreamClient, hello streamMessage) {
 func (s *Service) streamSnapshot() streamMessage {
 	m := streamMessage{Type: "hello", Cities: map[string]streamSnapshot{}}
 	for _, c := range s.order {
-		c.mu.Lock()
 		var next uint64
 		var boards []boardEvent
 		if c.boardsLog != nil {
@@ -175,7 +181,6 @@ func (s *Service) streamSnapshot() streamMessage {
 		for _, e := range boards {
 			items = append(items, streamEvent{City: c.Conf.ID, Seq: e.Seq, Board: e.Board})
 		}
-		c.mu.Unlock()
 		m.Cities[c.Conf.ID] = streamSnapshot{Seq: next, Boards: items}
 	}
 	return m
@@ -204,27 +209,44 @@ func (s *Service) readStream(conn net.Conn) error {
 	if hello.Type != "hello" || len(hello.Cities) == 0 {
 		return errors.New("collector stream has no hello snapshot")
 	}
+
+	msgs := make(chan streamMessage, streamReadBuf)
+	stop := make(chan struct{})
+	readerDone := make(chan struct{})
+	var readErr error
+	go func() {
+		defer close(readerDone)
+		defer close(msgs)
+		for {
+			var m streamMessage
+			if err := dec.Decode(&m); err != nil {
+				readErr = err
+				return
+			}
+			if m.Type != "board" || m.Event == nil {
+				continue
+			}
+			select {
+			case msgs <- m:
+			case <-stop:
+				return
+			}
+		}
+	}()
+	defer func() {
+		close(stop)
+		_ = conn.Close()
+		<-readerDone
+	}()
+
 	for id, snap := range hello.Cities {
 		c := s.cities[id]
 		if c == nil {
 			continue
 		}
-		c.mu.Lock()
-		for _, e := range snap.Boards {
-			c.applyReplayLocked(e.Board)
-		}
-		c.streamSeq = snap.Seq
-		c.collectorAt = time.Now().Unix()
-		c.mu.Unlock()
+		c.replaySnapshot(snap)
 	}
-	for {
-		var m streamMessage
-		if err := dec.Decode(&m); err != nil {
-			return err
-		}
-		if m.Type != "board" || m.Event == nil {
-			continue
-		}
+	for m := range msgs {
 		c := s.cities[m.Event.City]
 		if c == nil {
 			continue
@@ -243,4 +265,69 @@ func (s *Service) readStream(conn net.Conn) error {
 		c.collectorAt = time.Now().Unix()
 		c.mu.Unlock()
 	}
+	return readErr
+}
+
+// replaySnapshot rebuilds a city's derived live state from a collector hello snapshot off-lock,
+// then swaps and merges it under a brief c.mu lock.
+func (c *City) replaySnapshot(snap streamSnapshot) {
+	c.mu.Lock()
+	model := c.model
+	c.mu.Unlock()
+	if model == nil {
+		return
+	}
+
+	live := newLiveCity(model)
+	health := map[string]int64{}
+	runs := &runLog{Runs: map[string]*runSeen{}}
+	for _, e := range snap.Boards {
+		found := live.add(e.Board)
+		for _, s := range found {
+			if r := model.Routes[s.Route]; r != nil {
+				health[r.Line] = max(health[r.Line], e.Board.At)
+			}
+			runs.note(model, s)
+		}
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.model != model {
+		return
+	}
+	if c.live != nil && c.live.shown != nil {
+		live.shown = c.live.shown
+	}
+	c.live = live
+	if c.health != nil {
+		for line, at := range health {
+			c.health.saw(line, at)
+		}
+	}
+	if c.runs != nil && len(runs.Runs) > 0 {
+		if c.runs.Runs == nil {
+			c.runs.Runs = map[string]*runSeen{}
+		}
+		for k, r := range runs.Runs {
+			if existing, ok := c.runs.Runs[k]; ok && existing != nil {
+				if r.First < existing.First {
+					existing.First = r.First
+				}
+				if r.Last >= existing.Last {
+					existing.Last = r.Last
+					existing.Veh = r.Veh
+				}
+			} else {
+				c.runs.Runs[k] = r
+			}
+		}
+		c.runs.dirty = true
+		c.runs.gen++
+	}
+	if len(snap.Boards) > 0 {
+		c.boarded = true
+	}
+	c.streamSeq = snap.Seq
+	c.collectorAt = time.Now().Unix()
 }
