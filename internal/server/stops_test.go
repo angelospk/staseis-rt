@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -400,6 +401,137 @@ func TestStopBoardTravelFollowsLiveSpeeds(t *testing.T) {
 	// A stretch nobody crossed: as before.
 	if got := boardTravel(f, g, f.ShapeID(trip), nil, roads, now, 0, trip, g.StopAlong[0], g.StopAlong[1]); math.Abs(got-base) > 1 {
 		t.Fatalf("no live speeds: %.0f s, want %.0f", got, base)
+	}
+}
+
+// referenceBoardTravel is the pre-optimization boardTravel using per-piece roads.Over and schedAt.
+func referenceBoardTravel(f *gtfs.Feed, g *geo.Geometry, shape string, tab *segspeed.Table, roads *livespeed.Grid, now int64, slot int, trip *gtfs.Trip, from, to float64) float64 {
+	if !g.FromShape {
+		tab, roads = nil, nil
+	}
+	if trip != nil && f.NumStops(trip) < 2 {
+		trip = nil
+	}
+	secs := 0.0
+	for x := from; x < to; {
+		bin := int(math.Floor(x / segspeed.BinM))
+		end := min(to, float64(bin+1)*segspeed.BinM)
+		var typical *float64
+		if v, ok := tab.Speed(shape, bin, slot); ok {
+			v = max(v, boardMinBinMS)
+			typical = &v
+		}
+		switch {
+		case typical != nil:
+			if v, ok := roads.Over(g.Line, x, end, typical, now); ok {
+				secs += (end - x) / max(v, boardMinBinMS)
+			} else {
+				secs += (end - x) / *typical
+			}
+		default:
+			for p := x; p < end; {
+				q := min(end, p+boardPieceM)
+				if v, ok := roads.Over(g.Line, p, q, nil, now); ok {
+					secs += (q - p) / max(v, boardMinBinMS)
+				} else if trip != nil {
+					secs += schedAt(f, g, trip, q, q == to) - schedAt(f, g, trip, p, false)
+				} else {
+					secs += (q - p) / boardDefaultMS
+				}
+				p = q
+			}
+		}
+		x = end
+	}
+	return secs
+}
+
+func TestBoardTravelParity(t *testing.T) {
+	f := gtfstest.StraightLine{Stops: 8, Trips: 6, First: 10 * 3600, Headway: 10, Leg: 4, Dwell: 60}.Feed(t)
+	trip := f.Trip(0)
+	shape := f.ShapeID(trip)
+	// Multi-vertex curved route with turns and duplicate zero-span vertices.
+	pts := [][2]float64{
+		{0, 0}, {0, 0}, {400, 0}, {400, 0}, {400, 500},
+		{900, 1000}, {900, 1000}, {1600, 1000}, {1600, 1800}, {2600, 1800},
+	}
+	line := geo.NewPolyline(pts)
+	length := line.Length()
+	stops := make([]float64, 8)
+	for i := range stops {
+		stops[i] = float64(i) * (length / 7.0)
+	}
+	// Include a duplicate zero-span stop pair in a separate geometry to test bisect_right parity.
+	stopsWithDup := slices.Clone(stops)
+	stopsWithDup[4] = stopsWithDup[3]
+
+	now := monday1020.Unix()
+	slot := segspeed.Slot(monday1020, gtfs.Athens)
+	tab := typicalTable(t, monday1020, "test")
+
+	partialRoads := livespeed.New()
+	for _, id := range []string{"A", "B"} {
+		// Cover parts of several 200 m bins, including across a stop and a slow < boardMinBinMS jam.
+		partialRoads.Pass(id, line, 150, 450, now-200, now-100)
+		partialRoads.Pass(id, line, 950, 1100, now-180, now-150)
+		partialRoads.Pass(id, line, 1750, 1850, now-360, now-100) // ~0.38 m/s < boardMinBinMS
+	}
+	emptyRoads := livespeed.New()
+
+	ranges := [][2]float64{
+		{stops[0], stops[7]},          // full route ending at stop (arrive=true)
+		{stops[1], stops[5]},          // stop-to-stop with dwells in between and at end
+		{stops[2] + 13, stops[4]},     // mid-segment to exact stop (q == to with dwell)
+		{stops[2] + 13, stops[4] + 7}, // mid-segment to mid-segment
+		{stops[3], stops[3]},          // zero distance (from == to)
+		{stops[5], stops[2]},          // inverted (from > to)
+		{-10, stops[2]},               // before first stop
+		{stops[6], length + 50},       // past last stop
+	}
+
+	for _, geomCase := range []struct {
+		name      string
+		stopAlong []float64
+		fromShape bool
+	}{
+		{"from_shape", stops, true},
+		{"from_shape_dup_stops", stopsWithDup, true},
+		{"not_from_shape", stops, false},
+	} {
+		g := &geo.Geometry{Line: line, StopAlong: geomCase.stopAlong, FromShape: geomCase.fromShape}
+		for _, tabCase := range []struct {
+			name string
+			tab  *segspeed.Table
+		}{
+			{"no_tab", nil},
+			{"with_tab", tab},
+		} {
+			for _, roadsCase := range []struct {
+				name  string
+				roads *livespeed.Grid
+			}{
+				{"nil_roads", nil},
+				{"empty_roads", emptyRoads},
+				{"partial_roads", partialRoads},
+			} {
+				for _, tripCase := range []struct {
+					name string
+					trip *gtfs.Trip
+				}{
+					{"with_trip", trip},
+					{"nil_trip", nil},
+				} {
+					for _, r := range ranges {
+						got := boardTravel(f, g, shape, tabCase.tab, roadsCase.roads, now, slot, tripCase.trip, r[0], r[1])
+						want := referenceBoardTravel(f, g, shape, tabCase.tab, roadsCase.roads, now, slot, tripCase.trip, r[0], r[1])
+						if math.Abs(got-want) > 1e-12 {
+							t.Fatalf("%s/%s/%s/%s [%.2f, %.2f]: got %.17g, want %.17g (diff %.3e)",
+								geomCase.name, tabCase.name, roadsCase.name, tripCase.name, r[0], r[1], got, want, got-want)
+						}
+					}
+				}
+			}
+		}
 	}
 }
 

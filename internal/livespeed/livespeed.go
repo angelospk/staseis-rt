@@ -48,8 +48,36 @@ type Grid struct {
 func New() *Grid { return &Grid{cells: map[key][]sample{}} }
 
 func sector(dx, dy float64) uint8 {
-	a := math.Atan2(dy, dx) // -π..π
-	return uint8(int(math.Floor((a+math.Pi)/(2*math.Pi)*sectors+0.5)) % sectors)
+	const tan225 = 0.41421356237309503 // tan(pi/8) = sqrt(2) - 1
+	ax, ay := dx, dy
+	if ax < 0 {
+		ax = -ax
+	}
+	if ay < 0 {
+		ay = -ay
+	}
+	if ay <= ax*tan225 {
+		if dx < 0 {
+			return 0
+		}
+		return 4
+	}
+	if ax <= ay*tan225 {
+		if dy < 0 {
+			return 2
+		}
+		return 6
+	}
+	if dx >= 0 {
+		if dy >= 0 {
+			return 5
+		}
+		return 3
+	}
+	if dy >= 0 {
+		return 7
+	}
+	return 1
 }
 
 func cellOf(p [2]float64, dir uint8) key {
@@ -80,31 +108,50 @@ func (c *polyCursor) at(along float64) [2]float64 {
 		return c.line.XY[0]
 	}
 	cum := c.line.Cum
-	if c.i > 1 && cum[c.i-1] >= along {
-		for c.i > 1 && cum[c.i-1] >= along {
-			c.i--
-		}
+	i := c.i
+	for i > 1 && cum[i-1] >= along {
+		i--
 	}
-	for c.i < len(cum) && cum[c.i] < along {
-		c.i++
+	for i < len(cum) && cum[i] < along {
+		i++
 	}
-	if c.i >= len(cum) {
+	c.i = i
+	if i >= len(cum) {
 		return c.line.XY[len(c.line.XY)-1]
 	}
-	a, b := c.line.XY[c.i-1], c.line.XY[c.i]
-	span := cum[c.i] - cum[c.i-1]
+	a, b := c.line.XY[i-1], c.line.XY[i]
+	span := cum[i] - cum[i-1]
 	if span == 0 {
 		return b
 	}
-	t := (along - cum[c.i-1]) / span
+	t := (along - cum[i-1]) / span
 	return [2]float64{a[0] + t*(b[0]-a[0]), a[1] + t*(b[1]-a[1])}
 }
 
 // cell returns the grid cell key at distance mid and its heading sector from [mid-5, mid+5].
 func (c *polyCursor) cell(mid float64) key {
-	a := c.at(mid - 5)
+	lo, hi := mid-5, mid+5
+	if lo > 0 && len(c.line.XY) > 1 {
+		cum := c.line.Cum
+		i := c.i
+		for i > 1 && cum[i-1] >= lo {
+			i--
+		}
+		for i < len(cum) && cum[i] < lo {
+			i++
+		}
+		c.i = i
+		if i < len(cum) && hi <= cum[i] {
+			a, b := c.line.XY[i-1], c.line.XY[i]
+			dx, dy := b[0]-a[0], b[1]-a[1]
+			t := (mid - cum[i-1]) / (cum[i] - cum[i-1])
+			p := [2]float64{a[0] + t*dx, a[1] + t*dy}
+			return cellOf(p, sector(dx, dy))
+		}
+	}
+	a := c.at(lo)
 	p := c.at(mid)
-	b := c.at(mid + 5)
+	b := c.at(hi)
 	return cellOf(p, sector(b[0]-a[0], b[1]-a[1]))
 }
 
@@ -218,6 +265,45 @@ func (g *Grid) Cells() int {
 	return len(g.cells)
 }
 
+// RouteCursor evaluates live road speeds along one polyline under a single read lock,
+// reusing both the polyline cursor and the last-cell speed cache across consecutive calls.
+// It is only valid inside the callback passed to Grid.WithRoute.
+type RouteCursor struct {
+	g       *Grid
+	cur     polyCursor
+	now     int64
+	lastKey key
+	lastV   float64
+	lastOK  bool
+	hasLast bool
+}
+
+// WithRoute acquires g.mu.RLock once, initializes a RouteCursor at from-5 along line, and
+// invokes fn. When g is nil, line is nil, or line has fewer than 2 points, fn is called with
+// a zero cursor without locking.
+func (g *Grid) WithRoute(line *geo.Polyline, from float64, now int64, fn func(RouteCursor)) {
+	if g == nil || line == nil || len(line.XY) < 2 {
+		fn(RouteCursor{})
+		return
+	}
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	fn(RouteCursor{
+		g:   g,
+		cur: newPolyCursor(line, from-5),
+		now: now,
+	})
+}
+
+// Over returns the speed over [from, to] along the cursor's polyline with today's traffic,
+// matching Grid.Over while reusing the cursor's read lock, polyline position, and cell cache.
+func (c *RouteCursor) Over(from, to float64, typical *float64) (float64, bool) {
+	if c == nil || c.g == nil || to <= from {
+		return 0, false
+	}
+	return c.stepSpeed(from, to, typical)
+}
+
 // Blend returns the steps ahead (segspeed.Steps: m/s per StepM from s along line, nil unknown)
 // with today's traffic: the road of a step with a live speed counts at LiveWeight of it and the
 // rest of the usual speed, the road without at the usual speed (stepSpeed). typical is not
@@ -232,7 +318,7 @@ func (g *Grid) Blend(typical []*float64, line *geo.Polyline, s float64, now int6
 	}
 	g.mu.RLock()
 	defer g.mu.RUnlock()
-	cur := newPolyCursor(line, s-5)
+	rc := RouteCursor{g: g, cur: newPolyCursor(line, s-5), now: now}
 	var out []*float64
 	seen := false
 	for k := 0; k < segspeed.NSteps; k++ {
@@ -244,7 +330,7 @@ func (g *Grid) Blend(typical []*float64, line *geo.Polyline, s float64, now int6
 		if k < len(typical) {
 			v = typical[k]
 		}
-		if b, ok := g.stepSpeed(&cur, start, math.Min(start+segspeed.StepM, length), v, now); ok {
+		if b, ok := rc.stepSpeed(start, math.Min(start+segspeed.StepM, length), v); ok {
 			b = math.Max(segspeed.MinBinSpeed, math.Round(b*10)/10)
 			v = &b
 		}
@@ -266,31 +352,28 @@ func (g *Grid) Over(line *geo.Polyline, from, to float64, typical *float64, now 
 	}
 	g.mu.RLock()
 	defer g.mu.RUnlock()
-	cur := newPolyCursor(line, from-5)
-	return g.stepSpeed(&cur, from, to, typical, now)
+	rc := RouteCursor{g: g, cur: newPolyCursor(line, from-5), now: now}
+	return rc.stepSpeed(from, to, typical)
 }
 
 // stepSpeed is the speed over [from, to] of line, time-weighted over its pieces: a piece with a
 // live speed at LiveWeight of it and the rest of typical (live alone without typical), a piece
 // without at typical. ok is false when no piece has a live speed. Without typical the pieces
 // with no live speed are left out: nothing is known there.
-// Caller must hold g.mu (at least for reading).
-func (g *Grid) stepSpeed(cur *polyCursor, from, to float64, typical *float64, now int64) (float64, bool) {
+// Caller must hold c.g.mu (at least for reading).
+func (c *RouteCursor) stepSpeed(from, to float64, typical *float64) (float64, bool) {
 	m, secs, live := 0.0, 0.0, false
-	var lastKey key
-	var lastV float64
-	var lastOK, hasLast bool
 	for a := from; a < to; a += pieceM {
-		b := math.Min(a+pieceM, to)
+		b := min(a+pieceM, to)
 		mid := (a + b) / 2
-		k := cur.cell(mid)
+		k := c.cur.cell(mid)
 		var v float64
 		var ok bool
-		if hasLast && k == lastKey {
-			v, ok = lastV, lastOK
+		if c.hasLast && k == c.lastKey {
+			v, ok = c.lastV, c.lastOK
 		} else {
-			v, ok = g.speedAtLocked(k, now)
-			lastKey, lastV, lastOK, hasLast = k, v, ok, true
+			v, ok = c.g.speedAtLocked(k, c.now)
+			c.lastKey, c.lastV, c.lastOK, c.hasLast = k, v, ok, true
 		}
 		switch {
 		case ok && typical != nil:
@@ -302,7 +385,7 @@ func (g *Grid) stepSpeed(cur *polyCursor, from, to float64, typical *float64, no
 		}
 		live = live || ok
 		m += b - a
-		secs += (b - a) / math.Max(v, segspeed.MinBinSpeed)
+		secs += (b - a) / max(v, segspeed.MinBinSpeed)
 	}
 	if !live || secs == 0 {
 		return 0, false
