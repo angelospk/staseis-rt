@@ -536,8 +536,8 @@ func TestWithRouteSingleLockAndCellCache(t *testing.T) {
 		}
 		go func() {
 			g.mu.Lock()
-			g.mu.Unlock()
 			close(writerDone)
+			g.mu.Unlock()
 		}()
 		// Wait until the writer is queued on g.mu.Lock() (TryRLock returns false once a writer waits).
 		for g.mu.TryRLock() {
