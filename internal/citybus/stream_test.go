@@ -255,7 +255,7 @@ func TestStreamSnapshotAndReplayDoNotHoldCityLock(t *testing.T) {
 
 	// Part 1: streamSnapshot must not acquire c.mu.Lock() across boardLog.snapshot().
 	// Holding c.mu while calling streamSnapshot verifies lock-free snapshotting deterministically,
-	// and concurrent v2Lines probes verify race-free low-latency reads.
+	// and concurrent staticLines probes verify race-free low-latency reads under c.mu.
 	boards := testRichBoards(200, now.Unix())
 	bl := newBoardLog(nowFn)
 	bl.maxAge = 24 * time.Hour
@@ -299,7 +299,7 @@ func TestStreamSnapshotAndReplayDoNotHoldCityLock(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for !stopSnapProbe.Load() {
-			_ = collectorCity.v2Lines()
+			_ = collectorCity.staticLines()
 			snapProbes.Add(1)
 			time.Sleep(time.Millisecond)
 		}
@@ -310,7 +310,7 @@ func TestStreamSnapshotAndReplayDoNotHoldCityLock(t *testing.T) {
 	stopSnapProbe.Store(true)
 	wg.Wait()
 	if snapProbes.Load() == 0 {
-		t.Fatal("expected concurrent v2Lines probes during streamSnapshot")
+		t.Fatal("expected concurrent staticLines probes during streamSnapshot")
 	}
 
 	// Part 2: single-city readStream replay must not hold c.mu across board replay.
@@ -349,7 +349,7 @@ func TestStreamSnapshotAndReplayDoNotHoldCityLock(t *testing.T) {
 		defer wg.Done()
 		for !stopReplayProbe.Load() {
 			t0 := time.Now()
-			_ = followerCity.v2Lines()
+			_ = followerCity.staticLines()
 			d := time.Since(t0).Nanoseconds()
 			for {
 				cur := maxProbeNS.Load()
@@ -380,12 +380,12 @@ func TestStreamSnapshotAndReplayDoNotHoldCityLock(t *testing.T) {
 		t.Fatalf("follower streamSeq = %d, want %d", gotSeq, len(replayBoards))
 	}
 	if probesDuringReplay.Load() < 5 {
-		t.Fatalf("expected v2Lines probes to succeed while replay was in flight (got %d during %v replay)",
+		t.Fatalf("expected staticLines probes to succeed while replay was in flight (got %d during %v replay)",
 			probesDuringReplay.Load(), replayDur)
 	}
 	maxProbe := time.Duration(maxProbeNS.Load())
 	if maxProbe >= replayDur/2 {
-		t.Fatalf("v2Lines stalled during replay: maxProbe=%v replayDur=%v", maxProbe, replayDur)
+		t.Fatalf("staticLines stalled during replay: maxProbe=%v replayDur=%v", maxProbe, replayDur)
 	}
 }
 
