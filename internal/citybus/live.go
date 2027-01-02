@@ -8,6 +8,7 @@ package citybus
 import (
 	"math"
 	"sort"
+	"sync/atomic"
 	"time"
 )
 
@@ -268,10 +269,11 @@ func motion(p *Placed) Motion {
 }
 
 type liveCity struct {
-	model  *Model
-	Buses  map[string]Sighting
-	Boards map[string]Board
-	shown  map[string]shownAt // bus id -> where placed last showed it
+	model       *Model
+	Buses       map[string]Sighting
+	Boards      map[string]Board
+	shown       map[string]shownAt // bus id -> where placed last showed it
+	placedCalls atomic.Int64
 }
 
 // shownAt is the last point placed gave for a bus: its route and metre.
@@ -383,6 +385,7 @@ func (l *liveCity) prune(now int64) {
 }
 
 func (l *liveCity) placed(now int64, line string) []Placed {
+	l.placedCalls.Add(1)
 	out := []Placed{}
 	for id, s := range l.Buses {
 		floor := -1.0

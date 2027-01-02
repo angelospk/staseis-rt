@@ -125,6 +125,15 @@ type City struct {
 	boardSink    func(uint64, Board)
 	streamSeq    uint64
 	collectorAt  int64
+
+	// Pre-encoded static catalog cache and lazy per-city tile snapshot.
+	// Lock order: tileMu -> mu; catMu is never held while acquiring mu or tileMu.
+	modelGen   atomic.Uint64
+	catalogGen atomic.Uint64
+	catMu      sync.RWMutex
+	cat        *catalogCache
+	tileMu     sync.Mutex
+	tileSnap   *tileSnapshot
 }
 
 // histFix is the last history row of one vehicle: where it was and when.
@@ -386,7 +395,6 @@ func (c *City) loadStatic(ctx context.Context, force bool, pri Priority) error {
 func (c *City) install(raw *RawCity) {
 	model := buildModel(raw)
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	old := c.live
 	c.model, c.live = model, newLiveCity(model)
 	if old != nil {
@@ -395,6 +403,17 @@ func (c *City) install(raw *RawCity) {
 		}
 	}
 	c.refreshProbesLocked(c.unix())
+	c.modelGen.Add(1)
+	c.catalogGen.Add(1)
+	c.mu.Unlock()
+
+	c.catMu.Lock()
+	c.cat = nil
+	c.catMu.Unlock()
+
+	c.tileMu.Lock()
+	c.tileSnap = nil
+	c.tileMu.Unlock()
 }
 
 // refreshProbesLocked splits the lines in two: the lines with a live bus (rotated every cycle) and
@@ -493,14 +512,13 @@ func (c *City) board(ctx context.Context, stop string, pri Priority) (Board, err
 	return b, nil
 }
 
-// markBoardedLocked records that at least one stop board has been applied. The caller holds c.mu.
-// Centralizing this transition ensures any state derived from c.boarded (such as cached catalogs)
-// can be invalidated in one place.
+// markBoardedLocked records that the city has received at least one stop board and bumps
+// catalogGen on the false -> true transition. The caller holds c.mu.
 func (c *City) markBoardedLocked() {
-	if c.boarded {
-		return
+	if !c.boarded {
+		c.boarded = true
+		c.catalogGen.Add(1)
 	}
-	c.boarded = true
 }
 
 // applyBoardLocked applies one raw board to the derived live state. The caller holds c.mu.
