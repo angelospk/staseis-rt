@@ -10,8 +10,8 @@ new or recovered.
 ## Rules
 
 - `empty`: vehicle count below the city's floor. Floors can differ by day type:
-  `{weekday, weekend}` (Ioannina 2/1, Heraklion/Larissa/Patras 3/2, Volos 2/2; Athens 100 and
-  Thessaloniki 30 every day).
+  `{weekday, weekend}` (Ioannina 2/0, so its tiny Saturday fleet of 0-1 buses never alerts;
+  Heraklion/Larissa/Patras 3/2, Volos 2/2; Athens 100 and Thessaloniki 30 every day).
 - **Greek public holidays** (fixed dates and movable Orthodox Easter holidays: Clean Monday,
   Good Friday, Easter Sunday/Monday, Whit Monday): the count-based `empty` check is skipped
   because small fleets legitimately run reduced or no service. HTTP errors, stale feed

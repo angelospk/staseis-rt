@@ -30,7 +30,8 @@ export const config = {
     heraklion: { weekday: 3, weekend: 2 },
     larissa: { weekday: 3, weekend: 2 },
     volos: { weekday: 2, weekend: 2 },
-    ioannina: { weekday: 2, weekend: 1 },
+    // Ioannina's tiny Saturday fleet is often 0-1 bus; only the weekday floor alerts.
+    ioannina: { weekday: 2, weekend: 0 },
   },
   checkDirection: ["athens", "thessaloniki"],
 };

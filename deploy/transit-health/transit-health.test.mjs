@@ -70,9 +70,9 @@ test("dayContext uses Athens local date, hour, weekend and holiday", () => {
   assert.equal(monday.inService, true);
 });
 
-test("weekend thresholds avoid Ioannina 1-vehicle false empty; weekday 2 floor still applies", () => {
+test("weekend thresholds avoid Ioannina 0-1 vehicle false empty; weekday 2 floor still applies", () => {
   assert.equal(minVehiclesFor("ioannina", config, "weekday"), 2);
-  assert.equal(minVehiclesFor("ioannina", config, "weekend"), 1);
+  assert.equal(minVehiclesFor("ioannina", config, "weekend"), 0);
   assert.equal(minVehiclesFor("athens", config, "weekend"), 100);
   assert.equal(minVehiclesFor("arta", config, "weekend"), undefined);
 
@@ -81,7 +81,7 @@ test("weekend thresholds avoid Ioannina 1-vehicle false empty; weekday 2 floor s
   assert.ok(one.checked.includes("empty"));
 
   const zero = evaluateCity(sample("ioannina", 0), config, NOW, day("weekend"));
-  assert.deepEqual(zero.anomalies.map(a => [a.code, a.detail]), [["empty", "0 vehicles < 1"]]);
+  assert.deepEqual(zero.anomalies, []);
 
   const weekdayOne = evaluateCity(sample("ioannina", 1), config, NOW, day("weekday"));
   assert.deepEqual(weekdayOne.anomalies.map(a => [a.code, a.detail]), [["empty", "1 vehicles < 2"]]);
