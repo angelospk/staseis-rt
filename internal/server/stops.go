@@ -448,44 +448,109 @@ func maxTime(a, b time.Time) time.Time {
 // the timetable's running time over that stretch (trip, nil for none), or boardDefaultMS.
 // Waits at stops and lights are in both. now is for the live speeds' window.
 func boardTravel(f *gtfs.Feed, g *geo.Geometry, shape string, tab *segspeed.Table, roads *livespeed.Grid, now int64, slot int, trip *gtfs.Trip, from, to float64) float64 {
+	if from >= to {
+		return 0
+	}
 	if !g.FromShape {
 		tab, roads = nil, nil
 	}
-	if trip != nil && f.NumStops(trip) < 2 {
+	if trip != nil && (f.NumStops(trip) < 2 || len(g.StopAlong) < 2) {
 		trip = nil
 	}
 	secs := 0.0
-	for x := from; x < to; {
-		bin := int(math.Floor(x / segspeed.BinM))
-		end := min(to, float64(bin+1)*segspeed.BinM)
-		var typical *float64
-		if v, ok := tab.Speed(shape, bin, slot); ok {
-			v = max(v, boardMinBinMS)
-			typical = &v
-		}
-		switch {
-		case typical != nil:
-			if v, ok := roads.Over(g.Line, x, end, typical, now); ok {
-				secs += (end - x) / max(v, boardMinBinMS)
-			} else {
-				secs += (end - x) / *typical
+	var sc schedCursor
+	scInit := false
+	var prevAlong, prevT float64
+	hasPrev := false
+	roads.WithRoute(g.Line, from, now, func(rc livespeed.RouteCursor) {
+		for x := from; x < to; {
+			bin := int(math.Floor(x / segspeed.BinM))
+			end := min(to, float64(bin+1)*segspeed.BinM)
+			var typical *float64
+			if v, ok := tab.Speed(shape, bin, slot); ok {
+				v = max(v, boardMinBinMS)
+				typical = &v
 			}
-		default: // piece by piece: live where buses crossed, else the timetable's own time there
-			for p := x; p < end; {
-				q := min(end, p+boardPieceM)
-				if v, ok := roads.Over(g.Line, p, q, nil, now); ok {
-					secs += (q - p) / max(v, boardMinBinMS)
-				} else if trip != nil {
-					secs += schedAt(f, g, trip, q, q == to) - schedAt(f, g, trip, p, false)
+			switch {
+			case typical != nil:
+				if v, ok := rc.Over(x, end, typical); ok {
+					secs += (end - x) / max(v, boardMinBinMS)
 				} else {
-					secs += (q - p) / boardDefaultMS
+					secs += (end - x) / *typical
 				}
-				p = q
+			default: // piece by piece: live where buses crossed, else the timetable's own time there
+				for p := x; p < end; {
+					q := min(end, p+boardPieceM)
+					if v, ok := rc.Over(p, q, nil); ok {
+						secs += (q - p) / max(v, boardMinBinMS)
+					} else if trip != nil {
+						if !scInit {
+							sc = newSchedCursor(f, g, trip, p)
+							scInit = true
+						}
+						var tStart float64
+						if hasPrev && prevAlong == p {
+							tStart = prevT
+						} else {
+							tStart = sc.at(p, false)
+						}
+						tEnd := sc.at(q, q == to)
+						secs += tEnd - tStart
+						if q != to {
+							prevAlong, prevT, hasPrev = q, tEnd, true
+						}
+					} else {
+						secs += (q - p) / boardDefaultMS
+					}
+					p = q
+				}
 			}
+			x = end
 		}
-		x = end
-	}
+	})
 	return secs
+}
+
+// schedCursor walks g.StopAlong in monotonically increasing distance order, binary-searching
+// once at construction and advancing linearly thereafter to match schedAt bit-for-bit.
+type schedCursor struct {
+	f      *gtfs.Feed
+	stops  []float64
+	t      *gtfs.Trip
+	maxSeg int
+	seg    int
+}
+
+func newSchedCursor(f *gtfs.Feed, g *geo.Geometry, t *gtfs.Trip, from float64) schedCursor {
+	a := g.StopAlong
+	seg := sort.SearchFloat64s(a, math.Nextafter(from, math.Inf(1))) - 1
+	seg = min(max(seg, 0), len(a)-2)
+	return schedCursor{
+		f:      f,
+		stops:  a,
+		t:      t,
+		maxSeg: f.NumStops(t) - 2,
+		seg:    seg,
+	}
+}
+
+func (c *schedCursor) at(along float64, arrive bool) float64 {
+	a := c.stops
+	for c.seg+1 < len(a)-1 && a[c.seg+1] <= along {
+		c.seg++
+	}
+	span := a[c.seg+1] - a[c.seg]
+	t := 0.0
+	if span > 0 {
+		t = max(0, min(1, (along-a[c.seg])/span))
+	}
+	p := float64(c.seg) + t
+	if k := int(p); arrive && float64(k) == p && k > 0 {
+		return float64(c.f.StopTime(c.t, k).Arr)
+	}
+	seg := min(int(p), c.maxSeg)
+	stA, stB := c.f.StopTime(c.t, seg), c.f.StopTime(c.t, seg+1)
+	return float64(stA.Dep) + (p-float64(seg))*float64(stB.Arr-stA.Dep)
 }
 
 // schedAt is the trip's scheduled time (seconds of its service day) at a point along g, between
