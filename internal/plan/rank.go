@@ -40,26 +40,34 @@ func rideLegs(it Itinerary) []int {
 
 // RiderScore computes a practical commuter cost in seconds: total duration plus penalties for
 // transfers, walking beyond a comfortable 800 m, short non-rail first legs (<= 2 hops when a
-// direct option exists), and transfers that save less than 8 minutes over the fastest direct option.
-func RiderScore(it Itinerary, bestDirectDurationS int64) int64 {
+// direct option exists), and transfers arriving within 8 minutes of the best direct option
+// (including its later departure wait). bestDirectArriveS is the direct option's duration +
+// departure, 0 when there is none.
+func RiderScore(it Itinerary, bestDirectArriveS int64) int64 {
 	walk := max(0, it.WalkM-comfortableWalkM)
 	score := it.DurationS + int64(it.Transfers)*transferPenaltyS + int64(walk*walkPenaltyPerM)
-	if bestDirectDurationS > 0 && it.Transfers > 0 {
+	if bestDirectArriveS > 0 && it.Transfers > 0 {
 		if first := firstRideLeg(it); first != nil && first.Hops > 0 && first.Hops <= 2 && !isRailMode(first.Mode) {
 			score += shortFirstBusPenaltyS
 		}
-		if it.DurationS >= bestDirectDurationS-transferPenaltyS {
+		if bestDirectArriveS-(it.DurationS+it.DepartAt) <= smallSavingPenaltyS {
 			score += smallSavingPenaltyS
 		}
 	}
 	return score
 }
 
-func bestDirectDuration(its []Itinerary) int64 {
+// bestDirectArrive is the earliest effective direct arrival (duration + departure) among direct
+// options; the earliest-departure clock cancels out of comparisons. 0 means no direct option.
+func bestDirectArrive(its []Itinerary) int64 {
 	var best int64
 	for _, it := range its {
-		if it.Transfers == 0 && (best == 0 || it.DurationS < best) {
-			best = it.DurationS
+		if it.Transfers != 0 {
+			continue
+		}
+		arrive := it.DurationS + it.DepartAt
+		if best == 0 || arrive < best {
+			best = arrive
 		}
 	}
 	return best
@@ -147,7 +155,7 @@ func RankAndGroup(its []Itinerary, n int) []Itinerary {
 	if len(its) == 0 {
 		return []Itinerary{}
 	}
-	bestDirect := bestDirectDuration(its)
+	bestDirect := bestDirectArrive(its)
 	first := its[0].DepartAt
 	for _, it := range its {
 		first = min(first, it.DepartAt)

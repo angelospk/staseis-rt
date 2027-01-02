@@ -33,6 +33,62 @@ func TestRankAndGroup_RiderScoreDemotesShortFirstBusTransfer(t *testing.T) {
 	}
 }
 
+func TestRiderScore_SmallSavingUsesDirectDepartureWait(t *testing.T) {
+	legs := []Leg{
+		{Kind: KindRide, Line: "oasa:040", Mode: "bus", Hops: 5, From: Place{Stop: strPtr("a"), Lat: 37.98, Lon: 23.73}, To: Place{Stop: strPtr("m"), Lat: 37.97, Lon: 23.72}},
+		{Kind: KindRide, Line: "oasa:52", Mode: "bus", Hops: 5, From: Place{Stop: strPtr("m"), Lat: 37.97, Lon: 23.72}, To: Place{Stop: strPtr("z"), Lat: 37.96, Lon: 23.71}},
+	}
+	directLegs := []Leg{
+		{Kind: KindRide, Line: "oasa:52", Mode: "bus", Hops: 12, From: Place{Stop: strPtr("a"), Lat: 37.98, Lon: 23.73}, To: Place{Stop: strPtr("z"), Lat: 37.96, Lon: 23.71}},
+	}
+	xfer := func(dur int64) Itinerary {
+		return Itinerary{DepartAt: 1000, ArriveAt: 1000 + dur, DurationS: dur, Transfers: 1, Legs: legs}
+	}
+	direct := func(dep, dur int64) Itinerary {
+		return Itinerary{DepartAt: dep, ArriveAt: dep + dur, DurationS: dur, Transfers: 0, Legs: directLegs}
+	}
+	anchor := func(it Itinerary) int64 { return it.DurationS + it.DepartAt }
+
+	// Exact 8 min saving (480 s) is penalized; 9 min (540 s) is not.
+	if got, want := RiderScore(xfer(22*60), anchor(direct(1000, 30*60))), int64(22*60+2*smallSavingPenaltyS); got != want {
+		t.Fatalf("exact 8 min score = %d, want %d", got, want)
+	}
+	if got, want := RiderScore(xfer(21*60), anchor(direct(1000, 30*60))), int64(21*60+transferPenaltyS); got != want {
+		t.Fatalf("9 min score = %d, want %d", got, want)
+	}
+	// A direct leaving 50 min later does not trigger the small-saving penalty on a 35 min transfer.
+	if got, want := RiderScore(xfer(35*60), anchor(direct(1000+50*60, 40*60))), int64(35*60+transferPenaltyS); got != want {
+		t.Fatalf("later direct score = %d, want %d", got, want)
+	}
+	// A direct leaving 12 min later (30 min ride) arrives after a 29 min transfer: not small-saving.
+	if got, want := RiderScore(xfer(29*60), anchor(direct(1000+12*60, 30*60))), int64(29*60+transferPenaltyS); got != want {
+		t.Fatalf("12 min later direct score = %d, want %d", got, want)
+	}
+}
+
+func TestRankAndGroup_SmallSavingUsesDirectAnchorNotShortestDuration(t *testing.T) {
+	// Direct now rides 30 min; a shorter 20 min direct leaves 60 min later (arrives 80 min);
+	// a 21 min transfer saves 9 min against the working direct now, so it must not be penalized
+	// just because the later direct has a shorter duration.
+	directNow := Itinerary{DepartAt: 1000, ArriveAt: 1000 + 30*60, DurationS: 30 * 60, Transfers: 0,
+		Legs: []Leg{{Kind: KindRide, Line: "oasa:040", Mode: "bus", Hops: 12,
+			From: Place{Stop: strPtr("a"), Lat: 37.98, Lon: 23.73}, To: Place{Stop: strPtr("z"), Lat: 37.96, Lon: 23.71}}}}
+	directLater := Itinerary{DepartAt: 1000 + 60*60, ArriveAt: 1000 + 80*60, DurationS: 20 * 60, Transfers: 0,
+		Legs: []Leg{{Kind: KindRide, Line: "oasa:A2", Mode: "bus", Hops: 12,
+			From: Place{Stop: strPtr("a"), Lat: 37.98, Lon: 23.73}, To: Place{Stop: strPtr("z"), Lat: 37.96, Lon: 23.71}}}}
+	transfer := Itinerary{DepartAt: 1000, ArriveAt: 1000 + 21*60, DurationS: 21 * 60, Transfers: 1,
+		Legs: []Leg{
+			{Kind: KindRide, Line: "oasa:040", Mode: "bus", Hops: 5,
+				From: Place{Stop: strPtr("a"), Lat: 37.98, Lon: 23.73}, To: Place{Stop: strPtr("m"), Lat: 37.97, Lon: 23.72}},
+			{Kind: KindRide, Line: "oasa:52", Mode: "bus", Hops: 5,
+				From: Place{Stop: strPtr("m"), Lat: 37.97, Lon: 23.72}, To: Place{Stop: strPtr("z"), Lat: 37.96, Lon: 23.71}},
+		}}
+	got := RankAndGroup([]Itinerary{directLater, directNow, transfer}, 3)
+	if len(got) != 3 || got[0].Transfers != 1 {
+		t.Fatalf("first option transfers = %d, want transfer first", got[0].Transfers)
+	}
+}
+
 func TestRankAndGroup_LaterDeparturePaysWait(t *testing.T) {
 	// Same direct ride: the later bus is faster but arrives 100 s later. The wait for
 	// leaving later counts, so the option that arrives first stays first.
