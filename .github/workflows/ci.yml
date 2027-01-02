@@ -23,6 +23,8 @@ jobs:
           "$(go env GOPATH)/bin/staticcheck" ./...
       - run: go test -race -shuffle=on -count=1 ./...
       - run: go build ./cmd/atrt
+      - name: Run transit-health monitor tests
+        run: node --test deploy/transit-health/transit-health.test.mjs
   workflow-lint:
     runs-on: ubuntu-latest
     steps:
