@@ -360,7 +360,7 @@ func TestConcurrentReadWrite(t *testing.T) {
 			}
 		}(w)
 	}
-	// Readers: Blend, Over, Speed, Cells.
+	// Readers: Blend, Over, WithRoute, Speed, Cells.
 	for r := 0; r < 8; r++ {
 		wg.Add(1)
 		go func(id int) {
@@ -370,10 +370,219 @@ func TestConcurrentReadWrite(t *testing.T) {
 				s := float64((id*90 + i*13) % 1500)
 				_ = g.Blend(typical, route, s, now)
 				_, _ = g.Over(route, s, s+400, &five, now)
+				g.WithRoute(route, s, now, func(rc RouteCursor) {
+					for p := s; p < s+400; p += pieceM {
+						_, _ = rc.Over(p, min(s+400, p+pieceM), nil)
+					}
+				})
 				_, _ = g.Speed([2]float64{250, 0}, 0, now)
 				_ = g.Cells()
 			}
 		}(r)
 	}
 	wg.Wait()
+}
+
+func TestSectorParity(t *testing.T) {
+	ref := func(dx, dy float64) uint8 {
+		a := math.Atan2(dy, dx)
+		return uint8(int(math.Floor((a+math.Pi)/(2*math.Pi)*sectors+0.5)) % sectors)
+	}
+	for _, pt := range [][2]float64{
+		{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1},
+		{1, 1}, {-1, 1}, {-1, -1}, {1, -1},
+	} {
+		if got, want := sector(pt[0], pt[1]), ref(pt[0], pt[1]); got != want {
+			t.Fatalf("sector(%v,%v) = %d, want %d", pt[0], pt[1], got, want)
+		}
+	}
+	for deg := 0.0; deg < 360.0; deg += 1.0 {
+		// Skip exact half-octant boundaries (22.5 + 45*k) where float rounding differs by 1 ULP.
+		if math.Mod(deg+22.5, 45.0) == 0 {
+			continue
+		}
+		rad := deg * math.Pi / 180
+		dx, dy := math.Cos(rad), math.Sin(rad)
+		if got, want := sector(dx, dy), ref(dx, dy); got != want {
+			t.Fatalf("sector(%.1f deg) = %d, want %d", deg, got, want)
+		}
+	}
+}
+
+func TestWithRouteParity(t *testing.T) {
+	curved := geo.NewPolyline([][2]float64{
+		{0, 0},
+		{0, 0},
+		{250, 0},
+		{250, 0},
+		{250, 300},
+		{550, 600},
+		{550, 600},
+		{900, 600},
+		{900, 200},
+		{1200, 200},
+	})
+	g := New()
+	// Populate straight and curved routes with partial and overlapping passes.
+	pass(g, "e1", east, 0, 1000, 7, 1000)
+	pass(g, "e2", east, 0, 1000, 11, 1020)
+	pass(g, "c1", curved, 0, 600, 6, 1000)
+	pass(g, "c2", curved, 0, 600, 9, 1020)
+	pass(g, "c3", curved, 500, 1300, 12, 1040)
+	pass(g, "c4", curved, 500, 1300, 4, 1060)
+	cLen := curved.Length()
+	g.Pass("c5", curved, cLen-12, cLen, 1000, 1020)
+	g.Pass("c6", curved, cLen-12, cLen, 1010, 1030)
+
+	six := 6.0
+	for _, tc := range []struct {
+		name string
+		line *geo.Polyline
+	}{
+		{"straight", east},
+		{"curved_zero_span", curved},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			length := tc.line.Length()
+			for _, typ := range []*float64{nil, &six} {
+				// Consecutive 25 m pieces along the full route (as in boardTravel).
+				g.WithRoute(tc.line, 0, 1060, func(rc RouteCursor) {
+					for p := 0.0; p < length+25; p += pieceM {
+						q := p + pieceM
+						gotV, gotOK := rc.Over(p, q, typ)
+						overV, overOK := g.Over(tc.line, p, q, typ, 1060)
+						refV, refOK := referenceStepSpeed(g, tc.line, p, q, typ, 1060)
+						if gotOK != overOK || gotV != overV {
+							t.Fatalf("WithRoute.Over(%.1f..%.1f, typ=%v) = (%.17g, %v), Grid.Over = (%.17g, %v)",
+								p, q, typ != nil, gotV, gotOK, overV, overOK)
+						}
+						if gotOK != refOK || gotV != refV {
+							t.Fatalf("WithRoute.Over(%.1f..%.1f, typ=%v) = (%.17g, %v), ref = (%.17g, %v)",
+								p, q, typ != nil, gotV, gotOK, refV, refOK)
+						}
+					}
+					// Zero-span and inverted ranges.
+					if v, ok := rc.Over(100, 100, typ); ok || v != 0 {
+						t.Fatalf("zero-span Over(100, 100) = (%v, %v), want (0, false)", v, ok)
+					}
+					if v, ok := rc.Over(200, 100, typ); ok || v != 0 {
+						t.Fatalf("inverted Over(200, 100) = (%v, %v), want (0, false)", v, ok)
+					}
+				})
+				// 200 m bins starting mid-route.
+				g.WithRoute(tc.line, 137, 1060, func(rc RouteCursor) {
+					for p := 137.0; p < length; p += 200 {
+						q := min(length, p+200)
+						gotV, gotOK := rc.Over(p, q, typ)
+						overV, overOK := g.Over(tc.line, p, q, typ, 1060)
+						if gotOK != overOK || gotV != overV {
+							t.Fatalf("bin Over(%.1f..%.1f, typ=%v) = (%.17g, %v), Grid.Over = (%.17g, %v)",
+								p, q, typ != nil, gotV, gotOK, overV, overOK)
+						}
+					}
+				})
+			}
+		})
+	}
+
+	// Nil grid and nil/short polylines must invoke fn without locking and return (0, false).
+	var nilGrid *Grid
+	called := false
+	nilGrid.WithRoute(east, 0, 1060, func(rc RouteCursor) {
+		called = true
+		if v, ok := rc.Over(0, 100, &six); ok || v != 0 {
+			t.Fatalf("nil grid Over = (%v, %v), want (0, false)", v, ok)
+		}
+	})
+	if !called {
+		t.Fatal("nil grid WithRoute did not invoke callback")
+	}
+	for _, line := range []*geo.Polyline{nil, {}, geo.NewPolyline([][2]float64{{10, 20}})} {
+		called = false
+		g.WithRoute(line, 0, 1060, func(rc RouteCursor) {
+			called = true
+			// Must not hold g.mu.RLock on invalid polyline.
+			if !g.mu.TryLock() {
+				t.Fatal("WithRoute held lock for nil/short polyline")
+			}
+			g.mu.Unlock()
+			if v, ok := rc.Over(0, 100, &six); ok || v != 0 {
+				t.Fatalf("short/nil polyline Over = (%v, %v), want (0, false)", v, ok)
+			}
+		})
+		if !called {
+			t.Fatal("WithRoute did not invoke callback for nil/short polyline")
+		}
+	}
+}
+
+// TestWithRouteSingleLockAndCellCache regresses both core guarantees of WithRoute:
+//  1. A single g.mu.RLock is held across all consecutive 25 m Over calls (no per-piece locking).
+//  2. The 100 m cell cache is carried across consecutive 25 m Over calls inside the same cell.
+func TestWithRouteSingleLockAndCellCache(t *testing.T) {
+	g := New()
+	pass(g, "a", east, 0, 600, 8, 1000)
+	pass(g, "b", east, 0, 600, 8, 1000)
+
+	// Part 1: Single-lock guarantee.
+	// While inside WithRoute, queue a writer on g.mu.Lock(). Once a writer is waiting on
+	// sync.RWMutex, any new RLock() call blocks until the writer runs. Walking 20 consecutive
+	// 25 m stretches must complete without deadlocking, proving Over never re-acquires RLock.
+	writerDone := make(chan struct{})
+	g.WithRoute(east, 0, 1000, func(rc RouteCursor) {
+		if g.mu.TryLock() {
+			g.mu.Unlock()
+			t.Fatal("WithRoute did not hold g.mu.RLock inside callback")
+		}
+		go func() {
+			g.mu.Lock()
+			close(writerDone)
+			g.mu.Unlock()
+		}()
+		// Wait until the writer is queued on g.mu.Lock() (TryRLock returns false once a writer waits).
+		for g.mu.TryRLock() {
+			g.mu.RUnlock()
+		}
+		// Walk 20 consecutive 25 m stretches while the writer is queued.
+		for p := 0.0; p < 500; p += pieceM {
+			v, ok := rc.Over(p, p+pieceM, nil)
+			if !ok {
+				t.Fatalf("Over(%.0f, %.0f) returned !ok", p, p+pieceM)
+			}
+			near(t, v, 8)
+		}
+		select {
+		case <-writerDone:
+			t.Fatal("writer acquired lock before WithRoute returned")
+		default:
+		}
+	})
+	<-writerDone
+
+	// Part 2: Cell-cache reuse across consecutive 25 m pieces in the same 100 m cell.
+	// Single goroutine, so mutating g.cells after the first lookup is race-free and proves
+	// subsequent pieces in [0, 100) hit the cached (lastKey, lastV, lastOK) instead of the map.
+	g.WithRoute(east, 0, 1000, func(rc RouteCursor) {
+		v1, ok1 := rc.Over(0, 25, nil)
+		if !ok1 || !rc.hasLast {
+			t.Fatalf("first piece: ok=%v hasLast=%v", ok1, rc.hasLast)
+		}
+		firstCell := rc.lastKey
+		delete(g.cells, firstCell)
+
+		for _, r := range [][2]float64{{25, 50}, {50, 75}, {75, 100}} {
+			v, ok := rc.Over(r[0], r[1], nil)
+			if !ok || v != v1 || rc.lastKey != firstCell {
+				t.Fatalf("piece [%.0f, %.0f) dropped cell cache: got (%v, %v, key=%v), want (%v, true, key=%v)",
+					r[0], r[1], v, ok, rc.lastKey, v1, firstCell)
+			}
+		}
+
+		// Crossing into [100, 200) must miss the cache, update lastKey, and read from g.cells.
+		vNext, okNext := rc.Over(100, 125, nil)
+		if !okNext || rc.lastKey == firstCell {
+			t.Fatalf("next cell [100, 125): ok=%v key=%v (same as first=%v)", okNext, rc.lastKey, rc.lastKey == firstCell)
+		}
+		near(t, vNext, 8)
+	})
 }

@@ -628,9 +628,10 @@ func (a *App) handleV2Plan(w http.ResponseWriter, r *http.Request) {
 		if !last {
 			pool = max(n*4, plan.MaxPool)
 		}
-		its := s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: pool, Modes: modes}).Itineraries
+		its := s.tt.Plan(plan.Query{From: pf, To: pt, After: after, Last: last, N: pool, Modes: modes, SkipShapes: !last}).Itineraries
 		if !last {
 			its = plan.RankAndGroup(its, n)
+			s.tt.FillShapes(its)
 		}
 		body.Itineraries = its
 	}
