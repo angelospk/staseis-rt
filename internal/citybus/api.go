@@ -257,6 +257,12 @@ func (c *City) v2LinesLocked() obj {
 	return obj{"lines": lines, "sources": c.sourcesLocked()}
 }
 
+func (c *City) v2Lines() obj {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.v2LinesLocked()
+}
+
 func (c *City) v2StopsLocked() obj {
 	codes := make([]string, 0, len(c.model.Stops))
 	for k := range c.model.Stops {

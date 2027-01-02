@@ -579,5 +579,16 @@ func TestFollowerCachedCatalogAcrossHelloReplay(t *testing.T) {
 		followerCity.mu.Unlock()
 
 		assertBoardedCached(t, follower)
+
+		// v2Lines() wrapper matches the pre-encoded /v2/lines catalog payload.
+		wantBytes, err := json.Marshal(followerCity.v2Lines())
+		if err != nil {
+			t.Fatalf("marshal v2Lines: %v", err)
+		}
+		enc, warm, err := followerCity.v2LinesEncoded()
+		if err != nil || !warm {
+			t.Fatalf("v2LinesEncoded: warm=%v err=%v", warm, err)
+		}
+		assertJSONEqual(t, "v2Lines vs v2LinesEncoded", wantBytes, enc.raw)
 	})
 }
