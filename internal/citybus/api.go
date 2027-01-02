@@ -247,24 +247,12 @@ func (c *City) staticLineLocked(code string) obj {
 	return obj{"id": l.Code, "variants": variants, "stops": stops}
 }
 
-func (c *City) staticLine(code string) obj {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.staticLineLocked(code)
-}
-
 func (c *City) v2LinesLocked() obj {
 	lines := []obj{}
 	for _, l := range c.model.Lines {
 		lines = append(lines, c.v2LineLocked(l.Code))
 	}
 	return obj{"lines": lines, "sources": c.sourcesLocked()}
-}
-
-func (c *City) v2Lines() obj {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.v2LinesLocked()
 }
 
 func (c *City) v2StopsLocked() obj {
@@ -279,12 +267,6 @@ func (c *City) v2StopsLocked() obj {
 		stops = append(stops, []any{c.lid(s.Code), s.Name, s.Lat, s.Lon, []string{"bus"}, c.lids(s.Lines)})
 	}
 	return obj{"sources": c.sourcesLocked(), "stops": stops}
-}
-
-func (c *City) v2Stops() obj {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.v2StopsLocked()
 }
 
 func (c *City) v2LineDetailLocked(code string) obj {
@@ -303,12 +285,6 @@ func (c *City) v2LineDetailLocked(code string) obj {
 			"shape": shape5(r.Shape)})
 	}
 	return obj{"line": c.v2LineLocked(code), "patterns": patterns, "stops": stops, "sources": c.sourcesLocked()}
-}
-
-func (c *City) v2LineDetail(id string) obj {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.v2LineDetailLocked(c.unNs(id))
 }
 
 func (c *City) ensureCatalogCacheLocked(gen uint64, warm bool) *catalogCache {
@@ -703,21 +679,6 @@ func (c *City) v1Line(code string) obj {
 		vs = append(vs, o)
 	}
 	return obj{"line": code, "updated_at": now, "next_update_at": now + 10, "vehicles": vs}
-}
-
-func (c *City) tile(z, x, y int) obj {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	now := c.unix()
-	vs := []obj{}
-	if c.live != nil {
-		for _, p := range c.live.placed(now, "") {
-			if tx, ty := tileOf(p.Lat, p.Lon, z); tx == x && ty == y {
-				vs = append(vs, v1Vehicle(p, z >= 13))
-			}
-		}
-	}
-	return obj{"updated_at": now, "next_update_at": now + 10, "vehicles": vs}
 }
 
 func (c *City) hasStop(code string) bool {
