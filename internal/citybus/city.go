@@ -512,6 +512,15 @@ func (c *City) board(ctx context.Context, stop string, pri Priority) (Board, err
 	return b, nil
 }
 
+// markBoardedLocked records that the city has received at least one stop board and bumps
+// catalogGen on the false -> true transition. The caller holds c.mu.
+func (c *City) markBoardedLocked() {
+	if !c.boarded {
+		c.boarded = true
+		c.catalogGen.Add(1)
+	}
+}
+
 // applyBoardLocked applies one raw board to the derived live state. The caller holds c.mu.
 // record controls whether the board becomes available to followers. Replay calls this with false.
 func (c *City) applyBoardLocked(b Board, record bool) []Sighting {
@@ -523,10 +532,7 @@ func (c *City) applyBoardLocked(b Board, record bool) []Sighting {
 			}
 		}
 	}
-	if !c.boarded {
-		c.boarded = true
-		c.catalogGen.Add(1)
-	}
+	c.markBoardedLocked()
 	if c.live == nil {
 		return nil
 	}

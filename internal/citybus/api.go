@@ -193,10 +193,12 @@ func (c *City) healthReport() obj {
 	return obj{"since": c.health.Since, "days": Days, "lines": lines}
 }
 
-// catalogCache holds pre-encoded static catalog responses for one (model, boarded) generation.
+// catalogCache holds pre-encoded static catalog responses for one model generation.
+// v2* entries are only cached once the city is warm (c.boarded == true), so warming_up
+// responses can never stick in the cache across any boarded transition (including
+// off-lock follower snapshot replay).
 type catalogCache struct {
 	gen         uint64
-	warm        bool
 	staticLines *encoded
 	staticLine  map[string]*encoded
 	v2Lines     *encoded
@@ -287,11 +289,10 @@ func (c *City) v2LineDetailLocked(code string) obj {
 	return obj{"line": c.v2LineLocked(code), "patterns": patterns, "stops": stops, "sources": c.sourcesLocked()}
 }
 
-func (c *City) ensureCatalogCacheLocked(gen uint64, warm bool) *catalogCache {
+func (c *City) ensureCatalogCacheLocked(gen uint64) *catalogCache {
 	if c.cat == nil || c.cat.gen != gen {
 		c.cat = &catalogCache{
 			gen:        gen,
-			warm:       warm,
 			staticLine: map[string]*encoded{},
 			v2Line:     map[string]*encoded{},
 		}
@@ -311,7 +312,6 @@ func (c *City) staticLinesEncoded() (*encoded, error) {
 
 	c.mu.Lock()
 	gen = c.catalogGen.Load()
-	warm := c.model != nil && c.boarded
 	body := c.staticLinesLocked()
 	c.mu.Unlock()
 
@@ -321,7 +321,7 @@ func (c *City) staticLinesEncoded() (*encoded, error) {
 	}
 	c.catMu.Lock()
 	if c.catalogGen.Load() == gen {
-		c.ensureCatalogCacheLocked(gen, warm).staticLines = enc
+		c.ensureCatalogCacheLocked(gen).staticLines = enc
 	}
 	c.catMu.Unlock()
 	return enc, nil
@@ -340,7 +340,6 @@ func (c *City) staticLineEncoded(code string) (*encoded, error) {
 
 	c.mu.Lock()
 	gen = c.catalogGen.Load()
-	warm := c.model != nil && c.boarded
 	body := c.staticLineLocked(code)
 	c.mu.Unlock()
 	if body == nil {
@@ -353,7 +352,7 @@ func (c *City) staticLineEncoded(code string) (*encoded, error) {
 	}
 	c.catMu.Lock()
 	if c.catalogGen.Load() == gen {
-		c.ensureCatalogCacheLocked(gen, warm).staticLine[code] = enc
+		c.ensureCatalogCacheLocked(gen).staticLine[code] = enc
 	}
 	c.catMu.Unlock()
 	return enc, nil
@@ -363,9 +362,9 @@ func (c *City) v2LinesEncoded() (*encoded, bool, error) {
 	gen := c.catalogGen.Load()
 	c.catMu.RLock()
 	if c.cat != nil && c.cat.gen == gen && c.cat.v2Lines != nil {
-		e, warm := c.cat.v2Lines, c.cat.warm
+		e := c.cat.v2Lines
 		c.catMu.RUnlock()
-		return e, warm, nil
+		return e, true, nil
 	}
 	c.catMu.RUnlock()
 
@@ -379,11 +378,13 @@ func (c *City) v2LinesEncoded() (*encoded, bool, error) {
 	if err != nil {
 		return nil, false, err
 	}
-	c.catMu.Lock()
-	if c.catalogGen.Load() == gen {
-		c.ensureCatalogCacheLocked(gen, warm).v2Lines = enc
+	if warm {
+		c.catMu.Lock()
+		if c.catalogGen.Load() == gen {
+			c.ensureCatalogCacheLocked(gen).v2Lines = enc
+		}
+		c.catMu.Unlock()
 	}
-	c.catMu.Unlock()
 	return enc, warm, nil
 }
 
@@ -391,9 +392,9 @@ func (c *City) v2StopsEncoded() (*encoded, bool, error) {
 	gen := c.catalogGen.Load()
 	c.catMu.RLock()
 	if c.cat != nil && c.cat.gen == gen && c.cat.v2Stops != nil {
-		e, warm := c.cat.v2Stops, c.cat.warm
+		e := c.cat.v2Stops
 		c.catMu.RUnlock()
-		return e, warm, nil
+		return e, true, nil
 	}
 	c.catMu.RUnlock()
 
@@ -407,11 +408,13 @@ func (c *City) v2StopsEncoded() (*encoded, bool, error) {
 	if err != nil {
 		return nil, false, err
 	}
-	c.catMu.Lock()
-	if c.catalogGen.Load() == gen {
-		c.ensureCatalogCacheLocked(gen, warm).v2Stops = enc
+	if warm {
+		c.catMu.Lock()
+		if c.catalogGen.Load() == gen {
+			c.ensureCatalogCacheLocked(gen).v2Stops = enc
+		}
+		c.catMu.Unlock()
 	}
-	c.catMu.Unlock()
 	return enc, warm, nil
 }
 
@@ -421,9 +424,8 @@ func (c *City) v2LineDetailEncoded(id string) (*encoded, bool, error) {
 	c.catMu.RLock()
 	if c.cat != nil && c.cat.gen == gen {
 		if e := c.cat.v2Line[code]; e != nil {
-			warm := c.cat.warm
 			c.catMu.RUnlock()
-			return e, warm, nil
+			return e, true, nil
 		}
 	}
 	c.catMu.RUnlock()
@@ -441,11 +443,13 @@ func (c *City) v2LineDetailEncoded(id string) (*encoded, bool, error) {
 	if err != nil {
 		return nil, false, err
 	}
-	c.catMu.Lock()
-	if c.catalogGen.Load() == gen {
-		c.ensureCatalogCacheLocked(gen, warm).v2Line[code] = enc
+	if warm {
+		c.catMu.Lock()
+		if c.catalogGen.Load() == gen {
+			c.ensureCatalogCacheLocked(gen).v2Line[code] = enc
+		}
+		c.catMu.Unlock()
 	}
-	c.catMu.Unlock()
 	return enc, warm, nil
 }
 

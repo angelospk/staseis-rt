@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -438,4 +439,145 @@ func TestHeraklionCatalogGzipSavingsOver80Percent(t *testing.T) {
 			t.Fatalf("%s: missing gzip/ETag headers", path)
 		}
 	}
+}
+
+func TestFollowerCachedCatalogAcrossHelloReplay(t *testing.T) {
+	v2Paths := []string{"/her/v2/lines", "/her/v2/stops", "/her/v2/lines/her:1"}
+
+	assertWarmingUp := func(t *testing.T, s *Service) {
+		t.Helper()
+		// Also populate /static/v1/lines.json so c.cat is allocated before boarded flips.
+		staticRec := httptest.NewRecorder()
+		s.ServeHTTP(staticRec, httptest.NewRequest(http.MethodGet, "/her/static/v1/lines.json", nil))
+		if staticRec.Code != http.StatusOK {
+			t.Fatalf("static lines while warming_up: status %d", staticRec.Code)
+		}
+		for _, path := range v2Paths {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.Header.Set("Accept-Encoding", "gzip")
+			s.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("warming_up %s: status %d", path, rec.Code)
+			}
+			if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=5" {
+				t.Fatalf("warming_up %s: Cache-Control = %q, want public, max-age=5", path, cc)
+			}
+			if etag := rec.Header().Get("ETag"); etag != "" {
+				t.Fatalf("warming_up %s: ETag = %q, want empty", path, etag)
+			}
+			var body map[string]any
+			if err := json.Unmarshal(gunzipBody(t, rec.Body.Bytes()), &body); err != nil {
+				t.Fatalf("warming_up %s: %v", path, err)
+			}
+			src := body["sources"].([]any)[0].(map[string]any)
+			if src["state"] != "warming_up" {
+				t.Fatalf("warming_up %s: state = %v, want warming_up", path, src["state"])
+			}
+		}
+	}
+
+	assertBoardedCached := func(t *testing.T, s *Service) {
+		t.Helper()
+		for _, path := range v2Paths {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.Header.Set("Accept-Encoding", "gzip")
+			s.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("boarded %s: status %d", path, rec.Code)
+			}
+			if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=3600" {
+				t.Fatalf("boarded %s: Cache-Control = %q, want public, max-age=3600", path, cc)
+			}
+			etag := rec.Header().Get("ETag")
+			if etag == "" {
+				t.Fatalf("boarded %s: missing ETag", path)
+			}
+			var body map[string]any
+			if err := json.Unmarshal(gunzipBody(t, rec.Body.Bytes()), &body); err != nil {
+				t.Fatalf("boarded %s: %v", path, err)
+			}
+			src := body["sources"].([]any)[0].(map[string]any)
+			if src["state"] != "ok" {
+				t.Fatalf("boarded %s: state = %v, want ok", path, src["state"])
+			}
+
+			// Second request with matching ETag serves 304 from the cached warm entry.
+			rec304 := httptest.NewRecorder()
+			req304 := httptest.NewRequest(http.MethodGet, path, nil)
+			req304.Header.Set("Accept-Encoding", "gzip")
+			req304.Header.Set("If-None-Match", etag)
+			s.ServeHTTP(rec304, req304)
+			if rec304.Code != http.StatusNotModified || rec304.Body.Len() != 0 {
+				t.Fatalf("boarded %s 304: code=%d body=%d", path, rec304.Code, rec304.Body.Len())
+			}
+		}
+	}
+
+	t.Run("hello_replay_via_readStream", func(t *testing.T) {
+		raw := lineRaw()
+		now := time.Unix(50_000, 0)
+
+		collectorCity := testCity(t, &fake{answers: answersOf(raw)}, t.TempDir())
+		collectorCity.Conf.ID = "her"
+		collectorCity.now = func() time.Time { return now }
+		collectorCity.boardsLog = newBoardLog(collectorCity.now)
+		collectorCity.install(raw)
+		collectorCity.mu.Lock()
+		collectorCity.applyBoardLocked(Board{
+			Stop: "D",
+			At:   now.Unix(),
+			Rows: []LiveRow{row("10", "35.3", "25.11", 2, "v1")},
+		}, true)
+		collectorCity.mu.Unlock()
+		collector := serviceWith(t, collectorCity)
+
+		followerCity := testCity(t, &fake{answers: answersOf(raw)}, t.TempDir())
+		followerCity.Conf.ID = "her"
+		followerCity.now = func() time.Time { return now }
+		followerCity.install(raw)
+		follower := serviceWith(t, followerCity)
+
+		// Serve catalogs before hello replay while boarded == false.
+		assertWarmingUp(t, follower)
+
+		// Deliver collector hello snapshot over a stream connection.
+		serverConn, clientConn := net.Pipe()
+		hello := collector.streamSnapshot()
+		go func() {
+			_ = json.NewEncoder(serverConn).Encode(hello)
+			_ = serverConn.Close()
+		}()
+		_ = follower.readStream(clientConn)
+		_ = clientConn.Close()
+
+		assertBoardedCached(t, follower)
+	})
+
+	t.Run("direct_boarded_without_catalogGen_bump", func(t *testing.T) {
+		raw := lineRaw()
+		now := time.Unix(50_000, 0)
+
+		followerCity := testCity(t, &fake{answers: answersOf(raw)}, t.TempDir())
+		followerCity.Conf.ID = "her"
+		followerCity.now = func() time.Time { return now }
+		followerCity.install(raw)
+		follower := serviceWith(t, followerCity)
+
+		// Serve catalogs while warming_up (allocating c.cat via /static/v1/lines.json too).
+		assertWarmingUp(t, follower)
+
+		// Simulate off-lock snapshot replay setting c.boarded = true directly without bumping catalogGen.
+		followerCity.mu.Lock()
+		followerCity.live.add(Board{
+			Stop: "D",
+			At:   now.Unix(),
+			Rows: []LiveRow{row("10", "35.3", "25.11", 2, "v1")},
+		})
+		followerCity.boarded = true
+		followerCity.mu.Unlock()
+
+		assertBoardedCached(t, follower)
+	})
 }
